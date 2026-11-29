@@ -1,0 +1,214 @@
+{
+  "surfaces": [
+    {
+      "name": "Upholstery",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.26225065752969623,
+        "g": 0.25415209433082675,
+        "b": 0.238397573812271,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    },
+    {
+      "name": "Walnut",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Oak",
+      "albedo": "Map4",
+      "normal": "Map5",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.55
+    },
+    {
+      "name": "Brass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5775804404296506,
+        "g": 0.35153259950043936,
+        "b": 0.08021982031446832,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Black_Metal",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.012983032342173012,
+        "g": 0.013702083047289686,
+        "b": 0.01599629336550963,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.6,
+      "roughness": 0.45
+    },
+    {
+      "name": "Bulb",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 0.9215818562772946,
+        "b": 0.7156935005064807,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 0.7454042095403874,
+        "b": 0.35153259950043936,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    },
+    {
+      "name": "Ceramic",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9215818562772946,
+        "g": 0.9215818562772946,
+        "b": 0.8879231178819663,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.12
+    },
+    {
+      "name": "Coffee",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.042311410620809675,
+        "g": 0.017641954488384078,
+        "b": 0.008023192985384994,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.15
+    },
+    {
+      "name": "Leather",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.06847816984440017,
+        "g": 0.027320891639074894,
+        "b": 0.012983032342173012,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.55
+    },
+    {
+      "name": "Leather_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.014443843596092545,
+        "g": 0.014443843596092545,
+        "b": 0.01599629336550963,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    }
+  ]
+}

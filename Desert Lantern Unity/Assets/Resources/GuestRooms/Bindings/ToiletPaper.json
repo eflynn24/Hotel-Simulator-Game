@@ -1,0 +1,67 @@
+{
+  "surfaces": [
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7379104087727308,
+        "g": 0.7605245046752924,
+        "b": 0.7835377915261935,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.06
+    },
+    {
+      "name": "Paper",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9301108583754237,
+        "g": 0.9215818562772946,
+        "b": 0.8796223968878317,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.95
+    },
+    {
+      "name": "Cardboard",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.39157247774972326,
+        "g": 0.23074004852434915,
+        "b": 0.10702310297826761,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    }
+  ]
+}

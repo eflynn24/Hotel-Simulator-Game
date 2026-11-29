@@ -324,7 +324,9 @@ namespace DesertLantern
             MotelWalker.Distance(position, MotelWorld.CarApproach(room)) < 1.45f;
 
         private static bool AtRack(int room, Vector3 position) =>
-            MotelWorld.InteriorRoom(position) == room && MotelWalker.Distance(position, MotelWorld.BagDrop(room)) < 1.35f;
+            MotelWorld.InteriorRoom(position) == room &&
+            MotelWorld.SameGuestRoomSection(room, position, MotelWorld.BagDrop(room)) &&
+            MotelWalker.Distance(position, MotelWorld.BagDrop(room)) < 1.35f;
 
         private bool TryLuggage(ulong player, Vector3 position)
         {

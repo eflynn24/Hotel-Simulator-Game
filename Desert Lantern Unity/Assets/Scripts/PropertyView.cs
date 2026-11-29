@@ -486,6 +486,14 @@ namespace DesertLantern
                 QueueDestination(walkRoute, caretaker.Position, destination);
         }
 
+        private static void QueueGuestRoomEntry(Queue<Vector3> route, int room, Vector3 destination)
+        {
+            Vector3 threshold = MotelWorld.GuestRoomThreshold(room);
+            route.Enqueue(MotelWorld.RoomApproach(room));
+            route.Enqueue(threshold);
+            MotelWorld.RouteInsideRoom(route, room, threshold, destination);
+        }
+
         private static void QueueDestination(Queue<Vector3> route, Vector3 origin, Vector3 destination)
         {
             route.Clear();
@@ -506,9 +514,14 @@ namespace DesertLantern
             }
             int fromRoom = MotelWorld.InteriorRoom(origin);
             int toRoom = MotelWorld.InteriorRoom(destination);
-            if (fromRoom != NoRoom && fromRoom != toRoom)
+            if (fromRoom != NoRoom)
             {
-                route.Enqueue(MotelWorld.RoomDoor(fromRoom) + Vector3.forward * .67f);
+                if (fromRoom == toRoom)
+                {
+                    MotelWorld.RouteInsideRoom(route, fromRoom, origin, destination);
+                    return;
+                }
+                MotelWorld.RouteInsideRoom(route, fromRoom, origin, MotelWorld.GuestRoomThreshold(fromRoom));
                 route.Enqueue(MotelWorld.RoomApproach(fromRoom));
             }
             Vector3 threshold = MotelWorld.OfficeApproach;
@@ -552,8 +565,8 @@ namespace DesertLantern
                     route.Enqueue(MotelWorld.StairTop);
                 if (toRoom != NoRoom && fromRoom != toRoom)
                 {
-                    route.Enqueue(MotelWorld.RoomApproach(toRoom));
-                    route.Enqueue(MotelWorld.RoomDoor(toRoom) + Vector3.forward * .67f);
+                    QueueGuestRoomEntry(route, toRoom, destination);
+                    return;
                 }
                 route.Enqueue(destination);
                 return;
@@ -597,8 +610,8 @@ namespace DesertLantern
             }
             if (toRoom != NoRoom && fromRoom != toRoom)
             {
-                route.Enqueue(MotelWorld.RoomApproach(toRoom));
-                route.Enqueue(MotelWorld.RoomDoor(toRoom) + Vector3.forward * .67f);
+                QueueGuestRoomEntry(route, toRoom, destination);
+                return;
             }
             if (towardDesk && !behindDesk)
             {

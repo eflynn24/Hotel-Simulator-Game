@@ -124,12 +124,12 @@ namespace DesertLantern
             else
             {
                 Transform bedding = Node("Premium bedding", new Vector3(x, 0, 0));
-                foreach (float bed in new[] { 8.20f, 11.34f })
-                    Piece(bedding, "Premium coverlet", new Vector3(-1.29f, .746f, bed),
-                        new Vector3(1.72f, .054f, .87f), teal);
+                foreach (float bed in GuestBeds)
+                    Piece(bedding, "Premium coverlet", new Vector3(-.98f, .636f, bed),
+                        new Vector3(1.18f, .035f, .90f), teal);
                 furnitureProps[location, 0] = bedding.gameObject;
 
-                Transform readingLamp = Node("Premium reading lamp", new Vector3(x - 1.88f, 0, 9.75f));
+                Transform readingLamp = Node("Premium reading lamp", new Vector3(x - 2.22f, 0, 9.17f));
                 Piece(readingLamp, "Reading lamp stand", new Vector3(0, .95f, 0), new Vector3(.075f, .39f, .075f), iron);
                 Piece(readingLamp, "Reading lamp shade", new Vector3(0, 1.17f, 0), new Vector3(.24f, .18f, .24f), lamp);
                 furnitureProps[location, 1] = readingLamp.gameObject;

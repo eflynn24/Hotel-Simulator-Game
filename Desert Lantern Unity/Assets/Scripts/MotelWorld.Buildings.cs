@@ -14,8 +14,8 @@ namespace DesertLantern
         public static readonly Vector3 ComputerScreen = new Vector3(-10.28f, 1.61f, 7.70f);
         public Transform ReceptionComputer { get; private set; }
         public static Vector3 RoomDoor(int room) => new Vector3(RoomX[room], FloorHeight(room), 6.43f);
-        public static Vector3 BagDrop(int room) => new Vector3(RoomX[room] + .48f, FloorHeight(room), 10.69f);
-        public static Vector3 RackPosition(int room) => new Vector3(RoomX[room] + 1.86f, FloorHeight(room) + .57f, 10.68f);
+        public static Vector3 BagDrop(int room) => RoomPoint(room, -1.43f, 11.83f);
+        public static Vector3 RackPosition(int room) => RoomPoint(room, -1.58f, 12.32f) + Vector3.up * .545f;
         public static int InteriorRoom(Vector3 position)
         {
             if (position.z < 6.50f || position.z > 13.35f)
@@ -57,14 +57,17 @@ namespace DesertLantern
         private void BuildRoom(int room, bool overview)
         {
             float x = RoomX[room];
-            Box("Room floor", new Vector3(x, -.04f, 9.91f), new Vector3(4.92f, .10f, 6.92f), carpet, GroundLayer);
-            Box("Room back wall", new Vector3(x, 1.45f, 13.30f), new Vector3(5, 2.9f, .15f), plaster, SolidLayer);
-            Box("Room west wall", new Vector3(x - 2.43f, 1.45f, 9.89f), new Vector3(.15f, 2.9f, 6.8f), plaster, SolidLayer);
+            if (!overview)
+                PrepareGuestFinishes();
+            Material wall = overview ? plaster : guestWall;
+            Box("Room floor", new Vector3(x, -.04f, 9.91f), new Vector3(4.92f, .10f, 6.92f), overview ? carpet : guestCarpet, GroundLayer);
+            Box("Room back wall", new Vector3(x, 1.45f, 13.30f), new Vector3(5, 2.9f, .15f), wall, SolidLayer);
+            Box("Room west wall", new Vector3(x - 2.43f, 1.45f, 9.89f), new Vector3(.15f, 2.9f, 6.8f), wall, SolidLayer);
             if (room == 3 || room == 7 || room == 9 || room == 11)
-                Box("Wing east wall", new Vector3(x + 2.43f, 1.45f, 9.89f), new Vector3(.15f, 2.9f, 6.8f), plaster, SolidLayer);
-            for (int side = -1; side <= 1; side += 2)
-                Box("Room front wall", new Vector3(x + side * 1.54f, 1.45f, 6.52f),
-                    new Vector3(1.91f, 2.9f, .19f), facade, SolidLayer);
+                Box("Wing east wall", new Vector3(x + 2.43f, 1.45f, 9.89f), new Vector3(.15f, 2.9f, 6.8f), wall, SolidLayer);
+            Box("Room entry wall", new Vector3(x - 1.54f, 1.45f, 6.52f),
+                new Vector3(1.91f, 2.9f, .19f), facade, SolidLayer);
+            BuildGuestFrontWindow(x, overview);
             Box("Door header", new Vector3(x, 2.54f, 6.52f), new Vector3(1.22f, .72f, .19f), siding, SolidLayer);
             Box("Room ceiling", new Vector3(x, 2.91f, 9.90f), new Vector3(5.01f, .12f, 6.93f), linen, SolidLayer);
             Box("Crown molding", new Vector3(x, 2.79f, 13.19f), new Vector3(4.8f, .13f, .065f), oak);
@@ -89,9 +92,6 @@ namespace DesertLantern
             Box("Stucco plinth", new Vector3(x + 1.50f, .151f, 6.414f), new Vector3(1.69f, .29f, .066f), exteriorConcrete);
             OutdoorLantern(new Vector3(x + .78f, 1.90f, 6.405f), 5.65f);
 
-            Box("Shadowed window recess", new Vector3(x + 1.54f, 1.64f, 6.396f), new Vector3(1.40f, 1.12f, .05f), window);
-            ExteriorModel("Sash", new Vector3(x + 1.54f, 1.071f, 6.355f),
-                new Vector3(1.11f, .61f, .79f), 180, new Color32(230, 219, 195, 255), "Paint_White");
             ExteriorModel("Condenser", new Vector3(x + 1.54f, -.03f, 6.38f),
                 new Vector3(.95f, .67f, .83f), 180);
             for (int side = -1; side <= 1; side += 2)
@@ -100,83 +100,9 @@ namespace DesertLantern
             if (overview)
                 return;
 
-            Box("Window sill", new Vector3(x + 1.54f, 1.02f, 6.68f), new Vector3(1.51f, .07f, .19f), oak);
-            Box("Curtain rail", new Vector3(x + 1.54f, 2.29f, 6.75f), new Vector3(1.52f, .034f, .049f), iron);
-            for (int fold = 0; fold < 7; fold++)
-                Box("Curtain fold", new Vector3(x + 1.16f + fold * .12f, 1.64f, 6.76f + fold % 2 * .035f),
-                    new Vector3(.17f, 1.22f, .085f), runner);
-            Bed(x, 8.20f);
-            Bed(x, 11.34f);
+            BuildGuestSuite(room);
             BuildRoomMess(room);
             BuildFurniture(room);
-            Box("Shared bedside cabinet", new Vector3(x - 2.00f, .38f, 9.76f),
-                new Vector3(.79f, .76f, .79f), oak, SolidLayer);
-            Box("Bedside drawer", new Vector3(x - 1.59f, .55f, 9.76f), new Vector3(.050f, .22f, .68f), trim);
-            Box("Drawer pull", new Vector3(x - 1.55f, .55f, 9.76f), new Vector3(.052f, .055f, .23f), iron);
-            Box("Reading light shade", new Vector3(x - 2.21f, 1.88f, 9.76f),
-                new Vector3(.30f, .37f, .30f), lamp);
-            WarmLight(new Vector3(x - 1.97f, 1.63f, 9.76f), 3.3f, .80f);
-
-            Box("Credenza", new Vector3(x + 1.26f, .43f, 12.85f), new Vector3(1.70f, .86f, .68f), oak, SolidLayer);
-            Box("Microwave", new Vector3(x + 1.46f, 1.05f, 12.78f), new Vector3(.66f, .37f, .38f), dark);
-            Box("Microwave window", new Vector3(x + 1.41f, 1.05f, 12.58f), new Vector3(.45f, .22f, .028f), window);
-            Box("Mini refrigerator", new Vector3(x + .03f, .38f, 12.87f), new Vector3(.60f, .76f, .62f), trim, SolidLayer);
-            Box("Refrigerator handle", new Vector3(x + .20f, .65f, 12.542f), new Vector3(.08f, .16f, .05f), dark);
-            Box("Window AC housing", new Vector3(x + 1.62f, 2.03f, 13.18f), new Vector3(.87f, .48f, .12f), trim);
-            for (int i = 0; i < 4; i++)
-                Box("AC grille", new Vector3(x + 1.62f, 1.93f + i * .064f, 13.109f),
-                    new Vector3(.66f, .018f, .025f), dark);
-            Box("Wall television", new Vector3(x + 2.30f, 1.70f, 9.13f),
-                new Vector3(.10f, .60f, 1.05f), dark);
-            Box("TV panel", new Vector3(x + 2.235f, 1.70f, 9.13f),
-                new Vector3(.026f, .51f, .94f), window);
-            tvIndicator[room] = Box("Activated television screen", new Vector3(x + 2.211f, 1.70f, 9.13f),
-                new Vector3(.011f, .29f, .47f), teal);
-            roomServiceTray[room] = Node("Room service tray", new Vector3(x + 1.71f, .778f, 7.61f)).gameObject;
-            Piece(roomServiceTray[room].transform, "Meal tray", new Vector3(0, .035f, 0),
-                new Vector3(.47f, .055f, .33f), iron);
-            Piece(roomServiceTray[room].transform, "Covered plate", new Vector3(-.08f, .14f, 0),
-                new Vector3(.28f, .17f, .23f), cream);
-            Piece(roomServiceTray[room].transform, "Drink", new Vector3(.14f, .14f, .01f),
-                new Vector3(.09f, .16f, .09f), teal);
-            tvIndicator[room].SetActive(false);
-            roomServiceTray[room].SetActive(false);
-            Cylinder("Round table top", new Vector3(x + 1.71f, .73f, 7.61f), new Vector3(.48f, .044f, .48f), siding, SolidLayer);
-            Cylinder("Table pedestal", new Vector3(x + 1.71f, .35f, 7.61f), new Vector3(.08f, .35f, .08f), iron);
-            Cylinder("Table foot", new Vector3(x + 1.71f, .035f, 7.61f), new Vector3(.30f, .035f, .30f), iron);
-
-            Vector3 rack = RackPosition(room) - roomBuildOffset;
-            Box("Luggage rack top", rack + Vector3.down * .08f, new Vector3(.68f, .095f, 1.03f), oak, SolidLayer);
-            for (int a = -1; a <= 1; a += 2)
-                for (int b = -1; b <= 1; b += 2)
-                    Box("Luggage rack leg", rack + new Vector3(a * .27f, -.32f, b * .43f),
-                        new Vector3(.07f, .48f, .07f), iron);
-
-            Vector3 fanPosition = new Vector3(x + .02f, 2.61f, 9.90f);
-            Transform fan = Node("Ceiling fan", fanPosition);
-            fans.Add(fan);
-            Cylinder("Fan motor", fanPosition + Vector3.up * .10f, new Vector3(.21f, .105f, .21f), iron);
-            Cylinder("Ceiling globe", fanPosition + Vector3.down * .05f, new Vector3(.13f, .066f, .13f), lamp);
-            for (int i = 0; i < 4; i++)
-            {
-                Quaternion angle = Quaternion.Euler(0, i * 90f, 0);
-                GameObject blade = Piece(fan, "Timber fan blade", angle * Vector3.right * .50f,
-                    new Vector3(.77f, .037f, .157f), oak);
-                blade.transform.localRotation = angle;
-            }
-            roomLighting[room] = WarmLight(new Vector3(x + .2f, 2.50f, 9.83f), 5.3f, 1.16f);
-            roomLighting[room].color = new Color(1f, .91f, .80f);
-        }
-
-        private void Bed(float x, float z)
-        {
-            Box("Twin upholstered bed base", new Vector3(x - 1.29f, .23f, z),
-                new Vector3(2.00f, .46f, 1.25f), runner, SolidLayer);
-            Box("Covered mattress", new Vector3(x - 1.26f, .54f, z),
-                new Vector3(2.07f, .24f, 1.28f), linen);
-            Box("Bed runner", new Vector3(x - .57f, .674f, z), new Vector3(.67f, .029f, 1.29f), runner);
-            Box("Linen pillow", new Vector3(x - 1.99f, .704f, z), new Vector3(.42f, .108f, .79f), linen);
-            Box("Oak headboard", new Vector3(x - 2.29f, .75f, z), new Vector3(.095f, .83f, 1.33f), oak);
         }
 
         private void BuildUpperWalkway()

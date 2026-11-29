@@ -42,13 +42,13 @@ namespace DesertLantern
             float level = MotelWorld.FloorHeight(room);
             return fixture switch
             {
-                Fixture.Toilet => new Vector3(x + .62f, level, 11.97f),
-                Fixture.Sink => new Vector3(x + 1.24f, level, 11.99f),
-                Fixture.Shower => new Vector3(x + 1.84f, level, 11.98f),
-                Fixture.AirConditioner => new Vector3(x + 1.2f, level, 12.30f),
-                Fixture.Television => new Vector3(x + 1.62f, level, 9.12f),
+                Fixture.Toilet => new Vector3(x + .04f, level, 12.26f),
+                Fixture.Sink => new Vector3(x + .78f, level, 12.39f),
+                Fixture.Shower => new Vector3(x + 1.71f, level, 11.97f),
+                Fixture.AirConditioner => new Vector3(x + 1.43f, level, 7.02f),
+                Fixture.Television => new Vector3(x + 1.38f, level, 9.42f),
                 Fixture.Lights => new Vector3(x, level, 9.90f),
-                Fixture.Fridge => new Vector3(x + .07f, level, 12.15f),
+                Fixture.Fridge => new Vector3(x + 1.40f, level, 9.62f),
                 _ => MotelWorld.RoomApproach(room)
             };
         }
@@ -56,7 +56,9 @@ namespace DesertLantern
         private static bool AtFixture(int room, Fixture fixture, Vector3 position)
         {
             Vector3 target = InspectionPoint(room, fixture);
-            return MotelWorld.NearFloor(position, target) && MotelWalker.Distance(position, target) < 1.12f;
+            return MotelWorld.NearFloor(position, target) && MotelWalker.Distance(position, target) < 1.12f &&
+                (fixture is Fixture.Washer or Fixture.Router or Fixture.DoorLock ||
+                    MotelWorld.SameGuestRoomSection(room, position, target));
         }
 
         private void RequestPropertyCare(int operation, int room = 0, Fixture fixture = Fixture.Toilet)
@@ -92,8 +94,7 @@ namespace DesertLantern
                 service.ToggleHousekeepingCart(worker);
             else if (operation == 8 && NearActiveGuest(room, position))
                 service.ResolveGuestIssue(room, (GuestIssue)(int)data.z);
-            else if (operation == 9 && MotelWorld.InteriorRoom(position) == room &&
-                MotelWalker.Distance(position, MotelWorld.BagDrop(room)) < 1.2f)
+            else if (operation == 9 && AtRack(room, position))
                 service.CollectForgottenItem(room);
             Service = service;
         }
@@ -167,7 +168,7 @@ namespace DesertLantern
             if (Service.ForgottenItem(room) && DrawWorldButton(MotelWorld.BagDrop(room) + Vector3.up * .82f,
                 "Collect lost property", 152 * scale, scale))
             {
-                if (MotelWalker.Distance(point, MotelWorld.BagDrop(room)) < 1.2f)
+                if (AtRack(room, point))
                     RequestPropertyCare(9, room);
                 else
                     SetDestination(MotelWorld.BagDrop(room));
@@ -178,7 +179,10 @@ namespace DesertLantern
             for (int index = 0; index < MotelService.RoomFixtureCount; index++)
             {
                 var fixture = (Fixture)index;
-                float candidate = MotelWalker.Distance(point, InspectionPoint(room, fixture));
+                Vector3 target = InspectionPoint(room, fixture);
+                if (fixture != Fixture.DoorLock && !MotelWorld.SameGuestRoomSection(room, point, target))
+                    continue;
+                float candidate = MotelWalker.Distance(point, target);
                 if (candidate < distance)
                 {
                     distance = candidate;

@@ -600,6 +600,33 @@ public static partial class CoreGameplayChecks
                 drive.Invoke(null, new object[] { walker, route, Vector3.zero, false, 1f / 60f });
             position = (Vector3)Property(walker, "Position");
             Check(Vector3.Distance(position, computer) < .35f, $"utility shelves can reach reception, reached {position}");
+
+            var cleaningPoint = world.GetMethod("CleaningPoint");
+            var roomThreshold = world.GetMethod("GuestRoomThreshold");
+            var bagDrop = world.GetMethod("BagDrop");
+            var atCleaningArea = view.GetMethod("AtCleaningArea", BindingFlags.Static | BindingFlags.NonPublic);
+            foreach (int room in new[] { 0, 4 })
+            {
+                Vector3 entry = (Vector3)roomThreshold.Invoke(null, new object[] { room });
+                Vector3 bath = (Vector3)cleaningPoint.Invoke(null, new[] { (object)room, EnumValue("CleaningTask", "Bathroom") });
+                Vector3 closet = (Vector3)bagDrop.Invoke(null, new object[] { room });
+                Call(walker, "Warp", entry);
+                Physics.SyncTransforms();
+                Vector3 oppositeWall = new Vector3(bath.x, bath.y, 11.23f);
+                Check(!(bool)atCleaningArea.Invoke(null, new object[] { room, oppositeWall, bath }),
+                    $"room {room + 101} bathroom cannot be cleaned through the partition");
+
+                position = entry;
+                foreach (Vector3 target in new[] { bath, closet, entry })
+                {
+                    routeMethod.Invoke(null, new object[] { route, position, target });
+                    for (int step = 0; step < 540 && route.Count > 0; step++)
+                        drive.Invoke(null, new object[] { walker, route, Vector3.zero, false, 1f / 60f });
+                    position = (Vector3)Property(walker, "Position");
+                    Check(Vector3.Distance(position, target) < .30f,
+                        $"room {room + 101} player route reaches {target}, reached {position}");
+                }
+            }
         }
         finally
         {

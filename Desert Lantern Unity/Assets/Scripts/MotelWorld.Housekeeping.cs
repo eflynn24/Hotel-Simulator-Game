@@ -15,18 +15,17 @@ namespace DesertLantern
 
         public static Vector3 CleaningPoint(int room, CleaningTask task)
         {
-            float x = RoomX[room];
-            Vector3 point = task switch
+            return task switch
             {
-                CleaningTask.Trash => new Vector3(x + .5f, 0, 11.62f),
-                CleaningTask.Wipe => new Vector3(x + .92f, 0, 7.62f),
-                CleaningTask.Vacuum => new Vector3(x + .59f, 0, 9.07f),
-                CleaningTask.Mop => new Vector3(x + .5f, 0, 8.15f),
-                CleaningTask.Bathroom => new Vector3(x + .63f, 0, 12.18f),
-                CleaningTask.Towels or CleaningTask.Restock => new Vector3(x + .54f, 0, 11.44f),
-                _ => new Vector3(x - .02f, 0, 10.41f)
+                CleaningTask.Trash => RoomPoint(room, .76f, 10.26f),
+                CleaningTask.Wipe => RoomPoint(room, .96f, 7.64f),
+                CleaningTask.Vacuum => RoomPoint(room, .49f, 9.01f),
+                CleaningTask.Mop => RoomPoint(room, .53f, 11.88f),
+                CleaningTask.Bathroom => RoomPoint(room, .38f, 12.15f),
+                CleaningTask.Towels => RoomPoint(room, 1.29f, 11.87f),
+                CleaningTask.Restock => RoomPoint(room, .76f, 12.38f),
+                _ => RoomPoint(room, .10f, 9.69f)
             };
-            return point + Vector3.up * FloorHeight(room);
         }
 
         private void BuildRoomMess(int room)
@@ -34,18 +33,10 @@ namespace DesertLantern
             float x = RoomX[room];
             doorNotices[room] = Sign("", new Vector3(x, 1.69f, 6.359f), .092f, new Color32(255, 214, 145, 255));
             doorNotices[room].gameObject.SetActive(false);
-            lostProperty[room] = Box("Forgotten travel pouch", new Vector3(x + 1.78f, .58f, 10.70f),
-                new Vector3(.27f, .19f, .30f), teal);
+            Vector3 rack = RackPosition(room) - roomBuildOffset;
+            lostProperty[room] = Box("Forgotten travel pouch", rack + new Vector3(.17f, .075f, .047f),
+                new Vector3(.23f, .15f, .21f), teal);
             lostProperty[room].SetActive(false);
-            Box("Bathroom tile", new Vector3(x + 1.36f, .012f, 12.04f), new Vector3(1.85f, .015f, 1.35f), tile);
-            Box("Toilet cistern", new Vector3(x + .55f, .65f, 12.29f), new Vector3(.30f, .41f, .22f), linen);
-            Cylinder("Toilet bowl", new Vector3(x + .55f, .37f, 12.12f), new Vector3(.31f, .10f, .38f), linen);
-            Box("Bathroom vanity", new Vector3(x + 1.16f, .63f, 12.25f), new Vector3(.49f, .70f, .36f), trim);
-            Cylinder("Sink basin", new Vector3(x + 1.16f, .99f, 12.23f), new Vector3(.33f, .036f, .26f), linen);
-            Box("Sink tap", new Vector3(x + 1.16f, 1.065f, 12.35f), new Vector3(.042f, .118f, .067f), iron);
-            Box("Shower mat", new Vector3(x + 1.90f, .043f, 12.18f), new Vector3(.55f, .035f, .51f), linen);
-            Box("Shower riser", new Vector3(x + 2.31f, 1.45f, 12.15f), new Vector3(.038f, 1.31f, .039f), iron);
-            Box("Shower head", new Vector3(x + 2.23f, 2.09f, 12.15f), new Vector3(.19f, .069f, .095f), iron);
             Material spill = Surface(new Color32(87, 62, 33, 255), .55f, 30);
             Material floorDirt = Surface(new Color32(76, 61, 52, 255), .64f, 24);
             Material dirtyLinen = Surface(new Color32(129, 115, 94, 255), .65f, 17);
@@ -60,7 +51,7 @@ namespace DesertLantern
             Piece(trash, "Empty tin", new Vector3(.08f, .063f, .19f),
                 new Vector3(.13f, .10f, .27f), iron).transform.localRotation = Quaternion.Euler(0, 32, 9);
 
-            Transform table = Node("Sticky tabletop spill", new Vector3(x + 1.71f, .779f, 7.61f));
+            Transform table = Node("Sticky tabletop spill", new Vector3(x + 1.94f, .777f, 7.65f));
             for (int i = 0; i < 5; i++)
                 Piece(table, "Coffee spill edge", new Vector3((i - 2) * .068f, 0, Mathf.Sin(i * 1.4f) * .069f),
                     new Vector3(.12f, .004f, .14f), spill).transform.localRotation = Quaternion.Euler(0, i * 23, 0);
@@ -76,24 +67,17 @@ namespace DesertLantern
             }
 
             Transform bedding = Node("Rumpled bedding", Vector3.zero);
-            Transform stripped = Node("Stripped beds", Vector3.zero);
-            foreach (float z in new[] { 8.20f, 11.34f })
+            for (int index = 0; index < GuestBeds.Length; index++)
             {
-                Piece(bedding, "Used sheet", new Vector3(x - 1.09f, .735f, z + .13f),
-                    new Vector3(1.29f, .055f, .68f), dirtyLinen).transform.localRotation = Quaternion.Euler(0, -9, 0);
-                Piece(bedding, "Twisted blanket", new Vector3(x - .91f, .80f, z - .14f),
-                    new Vector3(1.05f, .14f, .30f), runner).transform.localRotation = Quaternion.Euler(2, 28, 4);
-                Piece(bedding, "Folded blanket edge", new Vector3(x - .46f, .54f, z + .23f),
-                    new Vector3(.22f, .48f, .49f), runner).transform.localRotation = Quaternion.Euler(0, -18, -12);
-                Piece(stripped, "Bare mattress cover", new Vector3(x - 1.28f, .712f, z),
-                    new Vector3(1.97f, .035f, 1.22f), trim);
+                Transform sheet = GuestModel("RumpledLinen", new Vector3(x - 1.22f, .55f, GuestBeds[index]),
+                    new Vector3(1.04f, 1f, 1.06f), 94 + index * 5);
+                sheet.SetParent(bedding, true);
             }
 
             roomMess[room, (int)CleaningTask.Trash] = trash.gameObject;
             roomMess[room, (int)CleaningTask.Wipe] = table.gameObject;
             roomMess[room, (int)CleaningTask.Vacuum] = floor.gameObject;
             roomMess[room, (int)CleaningTask.Strip] = bedding.gameObject;
-            roomMess[room, (int)CleaningTask.MakeBeds] = stripped.gameObject;
             foreach (CleaningTask task in new[] { CleaningTask.Mop, CleaningTask.Bathroom, CleaningTask.Towels })
             {
                 Vector3 position = CleaningPoint(room, task) - roomBuildOffset;
@@ -305,12 +289,17 @@ namespace DesertLantern
                     sign.text = notice;
                 sign.gameObject.SetActive(notice.Length > 0);
                 lostProperty[room].SetActive(service.ForgottenItem(room));
+                bool made = !service.TaskPending(room, CleaningTask.Strip) && !service.TaskPending(room, CleaningTask.MakeBeds);
+                for (int bed = 0; bed < GuestBeds.Length; bed++)
+                {
+                    GameObject cover = guestCleanLinens[room, bed];
+                    if (cover != null && cover.activeSelf != made)
+                        cover.SetActive(made);
+                }
                 for (int i = 0; i < MotelService.CleaningTaskCount; i++)
                 {
                     CleaningTask task = (CleaningTask)i;
                     bool visible = service.TaskPending(room, task);
-                    if (task == CleaningTask.MakeBeds)
-                        visible &= !service.TaskPending(room, CleaningTask.Strip);
                     roomMess[room, i]?.SetActive(visible);
                 }
             }

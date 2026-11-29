@@ -217,6 +217,7 @@ namespace DesertLantern
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);
             UpdateExteriorLights(daylight);
+            UpdateGuestDaylight(daylight);
             UpdateReceptionLighting(daylight, warm, quality);
             clockHour.localRotation = Quaternion.Euler(0, 0, -hour * 30f);
             clockMinuteHand.localRotation = Quaternion.Euler(0, 0, -(absoluteMinute % 60) * 6f);

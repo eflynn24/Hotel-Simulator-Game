@@ -1,0 +1,256 @@
+{
+  "surfaces": [
+    {
+      "name": "Walnut",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Marble",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.15
+    },
+    {
+      "name": "Brass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5775804404296506,
+        "g": 0.35153259950043936,
+        "b": 0.08021982031446832,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6866853124353135,
+        "g": 0.7011018919329731,
+        "b": 0.7156935005064807,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.12
+    },
+    {
+      "name": "Plastic_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.009134058702220787,
+        "g": 0.00972121732023785,
+        "b": 0.010960094006488246,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.4
+    },
+    {
+      "name": "Plastic_White",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8549926081242338,
+        "g": 0.8549926081242338,
+        "b": 0.8227857543962835,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.35
+    },
+    {
+      "name": "Plastic_Grey",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.25415209433082675,
+        "g": 0.2704977910130658,
+        "b": 0.2874408377269175,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Shade",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8713671191987972,
+        "g": 0.7912979403326302,
+        "b": 0.6444796819705821,
+        "a": 1
+      },
+      "emission": {
+        "r": 0.1946178304415758,
+        "g": 0.10224173308810132,
+        "b": 0.02315336617811041,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    },
+    {
+      "name": "Bulb",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 0.9215818562772946,
+        "b": 0.7156935005064807,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 0.7454042095403874,
+        "b": 0.35153259950043936,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    },
+    {
+      "name": "Lamp_Ceramic",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7912979403326302,
+        "g": 0.7454042095403874,
+        "b": 0.6583748172794485,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.15
+    },
+    {
+      "name": "Clock_Face",
+      "albedo": "Map4",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.4
+    },
+    {
+      "name": "Paper",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.938685728457888,
+        "g": 0.9215818562772946,
+        "b": 0.8713671191987972,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.8
+    }
+  ]
+}

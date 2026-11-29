@@ -1,0 +1,298 @@
+{
+  "surfaces": [
+    {
+      "name": "Walnut",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6866853124353135,
+        "g": 0.7011018919329731,
+        "b": 0.7156935005064807,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.12
+    },
+    {
+      "name": "Steel",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.4793201831008268,
+        "g": 0.5028864580325687,
+        "b": 0.5271151257058131,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Plastic_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.009134058702220787,
+        "g": 0.00972121732023785,
+        "b": 0.010960094006488246,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.4
+    },
+    {
+      "name": "Plastic_White",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8549926081242338,
+        "g": 0.8549926081242338,
+        "b": 0.8227857543962835,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.35
+    },
+    {
+      "name": "Fridge_Light",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9046611743911496,
+        "g": 0.9215818562772946,
+        "b": 0.938685728457888,
+        "a": 1
+      },
+      "emission": {
+        "r": 0.042311410620809675,
+        "g": 0.04518620438567554,
+        "b": 0.05126945837404324,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.4
+    },
+    {
+      "name": "Glass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7758222183174236,
+        "g": 0.8549926081242338,
+        "b": 0.8713671191987972,
+        "a": 0.3
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.04
+    },
+    {
+      "name": "Bottle_Green",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.06847816984440017,
+        "g": 0.1946178304415758,
+        "b": 0.06847816984440017,
+        "a": 0.7
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.05
+    },
+    {
+      "name": "Bottle_Blue",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.39157247774972326,
+        "g": 0.6307571363461468,
+        "b": 0.8069522576692516,
+        "a": 0.45
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.05
+    },
+    {
+      "name": "Can_Red",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.4793201831008268,
+        "g": 0.021219010376003555,
+        "b": 0.02315336617811041,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Can_Silver",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5520114015120001,
+        "g": 0.5775804404296506,
+        "b": 0.6038273388553378,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.25
+    },
+    {
+      "name": "Can_Green",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.02315336617811041,
+        "g": 0.1946178304415758,
+        "b": 0.06847816984440017,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Cap_Gold",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5775804404296506,
+        "g": 0.35153259950043936,
+        "b": 0.05126945837404324,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Cap_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.010329823029626936,
+        "g": 0.010329823029626936,
+        "b": 0.010329823029626936,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    }
+  ]
+}

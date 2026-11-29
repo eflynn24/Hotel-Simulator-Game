@@ -1,0 +1,46 @@
+{
+  "surfaces": [
+    {
+      "name": "Joinery_Walnut",
+      "albedo": "Walnut",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.2800000011920929,
+        "g": 0.14499999582767487,
+        "b": 0.06499999761581421,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.49000000953674316
+    },
+    {
+      "name": "Threshold_Oak",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.38999998569488525,
+        "g": 0.23000000417232513,
+        "b": 0.11999999731779099,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5699999928474426
+    }
+  ]
+}

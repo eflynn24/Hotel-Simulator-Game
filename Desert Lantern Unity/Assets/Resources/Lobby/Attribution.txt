@@ -29,3 +29,6 @@ https://polyhaven.com/a/patterned_terracotta_tiling
 
 Exterior model and texture credits:
 https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Unity/EXTERIOR_ASSETS.md
+
+Guest room furniture, fixtures, and finish credits:
+https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Unity/GUEST_ROOM_ASSETS.md

@@ -38,7 +38,10 @@ namespace DesertLantern
                 int bit = 1 << room;
                 tvIndicator[room].SetActive((service.ActiveRooms & service.TvPackages & bit) != 0 &&
                     !service.IsBroken(room, Fixture.Television));
-                roomLighting[room].enabled = !service.IsBroken(room, Fixture.Lights);
+                bool lightsWorking = !service.IsBroken(room, Fixture.Lights);
+                roomLighting[room].enabled = lightsWorking;
+                guestBathLights[room].enabled = lightsWorking;
+                guestReadingLights[room].enabled = lightsWorking;
                 roomServiceTray[room].SetActive((service.ActiveRooms & service.MealOrders & bit) != 0);
             }
         }

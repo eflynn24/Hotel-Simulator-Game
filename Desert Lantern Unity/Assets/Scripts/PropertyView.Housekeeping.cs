@@ -30,10 +30,14 @@ namespace DesertLantern
             MotelWorld.NearFloor(point, MotelWorld.LaundryApproach) &&
             MotelWalker.Distance(point, MotelWorld.LaundryApproach) < .66f;
 
+        private static bool AtCleaningArea(int room, Vector3 position, Vector3 target) =>
+            MotelWorld.InteriorRoom(position) == room &&
+            MotelWorld.SameGuestRoomSection(room, position, target) &&
+            MotelWalker.Distance(position, target) <= CleaningReach;
+
         private void HandleCleaning(ulong worker, int room, CleaningTask task, Vector3 position)
         {
-            if (MotelWorld.InteriorRoom(position) != room ||
-                MotelWalker.Distance(position, MotelWorld.CleaningPoint(room, task)) > CleaningReach)
+            if (!AtCleaningArea(room, position, MotelWorld.CleaningPoint(room, task)))
                 return;
             MotelService service = Service;
             service.CleanFor(room, task, worker);
@@ -63,8 +67,7 @@ namespace DesertLantern
         private bool RequestClean(int room, CleaningTask task)
         {
             Vector3 position = caretaker.Position;
-            if (MotelWorld.InteriorRoom(position) != room ||
-                MotelWalker.Distance(position, MotelWorld.CleaningPoint(room, task)) > CleaningReach)
+            if (!AtCleaningArea(room, position, MotelWorld.CleaningPoint(room, task)))
                 return false;
             if (!Service.CanCleanFor(room, task, LocalWorker))
                 return true;
@@ -94,7 +97,10 @@ namespace DesertLantern
                     (candidate == CleaningTask.MakeBeds && service.TaskPending(room, CleaningTask.Strip)) ||
                     (candidate == CleaningTask.Restock && service.TaskPending(room, CleaningTask.Towels)))
                     continue;
-                float distance = MotelWalker.Distance(caretaker.Position, MotelWorld.CleaningPoint(room, candidate));
+                Vector3 target = MotelWorld.CleaningPoint(room, candidate);
+                if (!MotelWorld.SameGuestRoomSection(room, caretaker.Position, target))
+                    continue;
+                float distance = MotelWalker.Distance(caretaker.Position, target);
                 if (distance >= closest)
                     continue;
                 task = candidate;

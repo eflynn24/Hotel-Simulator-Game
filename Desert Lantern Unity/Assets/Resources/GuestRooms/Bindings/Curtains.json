@@ -1,0 +1,67 @@
+{
+  "surfaces": [
+    {
+      "name": "Velvet_Wine",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.95
+    },
+    {
+      "name": "Bronze",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.10224173308810132,
+        "g": 0.06124605423161761,
+        "b": 0.03189603307301153,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.9,
+      "roughness": 0.35
+    },
+    {
+      "name": "Cord_Gold",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6307571363461468,
+        "g": 0.3762621229909065,
+        "b": 0.06480326669290577,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.3,
+      "roughness": 0.6
+    }
+  ]
+}

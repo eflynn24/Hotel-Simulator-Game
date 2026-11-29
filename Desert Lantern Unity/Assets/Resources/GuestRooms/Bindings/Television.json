@@ -1,0 +1,214 @@
+{
+  "surfaces": [
+    {
+      "name": "Plastic_Trim",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.4178850708481375,
+        "g": 0.3467040563550296,
+        "b": 0.23074004852434915,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Plastic_Dark",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.06847816984440017,
+        "g": 0.06124605423161761,
+        "b": 0.05126945837404324,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.55
+    },
+    {
+      "name": "Slot",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.004391442037410293,
+        "g": 0.004391442037410293,
+        "b": 0.004391442037410293,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.7
+    },
+    {
+      "name": "LED_Red",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 0.06847816984440017,
+        "b": 0.02315336617811041,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 0.0295568344378088,
+        "b": 0.005181516702338386,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    },
+    {
+      "name": "Rubber",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.011612245179743885,
+        "g": 0.011612245179743885,
+        "b": 0.011612245179743885,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.85
+    },
+    {
+      "name": "Cable",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6239603916750761,
+        "g": 0.5647115057049292,
+        "b": 0.4286904966139066,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.6
+    },
+    {
+      "name": "Wood_Vinyl",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.45
+    },
+    {
+      "name": "CRT_Glass",
+      "albedo": "Map4",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.1,
+      "roughness": 0.06
+    },
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6866853124353135,
+        "g": 0.7011018919329731,
+        "b": 0.7156935005064807,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.14
+    },
+    {
+      "name": "Knob",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.012286488356915872,
+        "g": 0.012286488356915872,
+        "b": 0.012983032342173012,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.38
+    }
+  ]
+}

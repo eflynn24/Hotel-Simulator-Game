@@ -1,0 +1,67 @@
+{
+  "surfaces": [
+    {
+      "name": "Mirror",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8549926081242338,
+        "g": 0.8962693533742664,
+        "b": 0.9130986517934192,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.02
+    },
+    {
+      "name": "Gloss_White",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8713671191987972,
+        "g": 0.8713671191987972,
+        "b": 0.8549926081242338,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.22
+    },
+    {
+      "name": "LED",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9046611743911496,
+        "g": 0.938685728457888,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0.8069522576692516,
+        "g": 0.8713671191987972,
+        "b": 1,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    }
+  ]
+}
