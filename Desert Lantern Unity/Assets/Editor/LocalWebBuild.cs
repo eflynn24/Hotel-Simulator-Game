@@ -78,6 +78,9 @@ namespace DesertLantern.Editor
             html = html.Replace("script.src = loaderUrl;",
                 "script.src = loaderUrl;\n      script.onerror = showLaunchFailure;");
             html = html.Replace("alert(message);", "showLaunchFailure(message);");
+            const string credits = "<a href=\"https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Unity/Assets/Resources/Lobby/Attribution.txt\" target=\"_blank\" rel=\"noopener noreferrer\">Art credits</a>";
+            html = html.Replace("<div id=\"unity-build-title\">Desert Lantern Unity</div>",
+                "<div id=\"unity-build-title\">Desert Lantern Motel · " + credits + "</div>");
             File.WriteAllText(path, html);
         }
     }

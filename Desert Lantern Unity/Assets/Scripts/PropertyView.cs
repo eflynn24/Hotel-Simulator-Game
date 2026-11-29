@@ -189,6 +189,8 @@ namespace DesertLantern
             bool indoors = InsideOffice(caretaker.Position) || MotelWorld.InsideUtility(caretaker.Position) ||
                 MotelWorld.InteriorRoom(caretaker.Position) != NoRoom;
             UpdateMotelSounds(indoors, Time.unscaledDeltaTime);
+            if (colorGrade != null && colorGrade.enabled)
+                colorGrade.SetOcclusion(InsideOffice(caretaker.Position) ? (graphicsQuality == 2 ? 8 : 4) : 0);
             Vector3 focus = caretaker.Position + Vector3.up * (firstPerson ? 1.62f : 1.43f);
             Quaternion orbit = Quaternion.Euler(firstPerson ? firstPersonPitch : pitch, yaw, 0);
             Transform cameraTransform = view.transform;

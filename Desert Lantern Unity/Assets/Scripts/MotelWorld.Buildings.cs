@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace DesertLantern
@@ -237,16 +238,9 @@ namespace DesertLantern
         private void BuildReception(bool overview)
         {
             const float x = -9.65f;
-            Material officePlaster = overview ? oak : Surface(new Color32(198, 180, 157, 255), .19f, 34, .16f);
-            Material officeCeiling = overview ? linen : Surface(new Color32(218, 203, 177, 255), .15f, 23, .13f);
-            if (!overview)
-            {
-                ApplySurfaceDetail(officePlaster, "Plaster", 1.05f, .67f);
-                ApplySurfaceDetail(officeCeiling, "Plaster", .82f, .30f);
-                officePlaster.SetFloat("_LobbyContact", 1);
-                officeCeiling.SetFloat("_LobbyContact", .52f);
-            }
-            Box("Office floor", new Vector3(x, -.04f, 6.43f + ReceptionExtension / 2), new Vector3(4.65f, .095f, 4.65f + ReceptionExtension), overview ? tile : ReceptionFloor(), GroundLayer);
+            Material officePlaster = overview ? oak : LobbySurface("Plaster", LobbyCream, new Vector2(.77f, .77f), .45f, 0, .81f);
+            Material officeCeiling = overview ? linen : LobbySurface("Plaster", LobbyCream, new Vector2(.65f, .65f), .26f, 0, .61f);
+            Box("Office floor", new Vector3(x, -.04f, 6.43f + ReceptionExtension / 2), new Vector3(4.65f, .095f, 4.65f + ReceptionExtension), overview ? tile : LobbySurface("Tile", LobbyClay * 1.40f, new Vector2(1.10f, 1.10f), .88f, 0, 1f), GroundLayer);
             Box("Rear office wall", new Vector3(x, 1.48f, 8.68f + ReceptionExtension), new Vector3(4.79f, 2.96f, .2f), officePlaster, SolidLayer);
             Box("West wall window base", new Vector3(-12, .38f, 6.42f + ReceptionExtension / 2), new Vector3(.20f, .76f, 4.69f + ReceptionExtension), officePlaster, SolidLayer);
             Box("West wall window header", new Vector3(-12, 2.68f, 6.42f + ReceptionExtension / 2), new Vector3(.20f, .56f, 4.69f + ReceptionExtension), officePlaster, SolidLayer);
@@ -262,17 +256,15 @@ namespace DesertLantern
             Box("East window header", new Vector3(-7.31f, 2.57f, windowZ), new Vector3(.20f, .78f, 1.17f), officePlaster, SolidLayer);
             Box("East glazing collision", new Vector3(-7.31f, 1.66f, windowZ),
                 new Vector3(.15f, 1.06f, 1.17f), shadowGlass, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
-            Box("East window stool", new Vector3(-7.43f, 1.125f, windowZ), new Vector3(.27f, .061f, 1.23f), oak);
-            Box("East window mullion", new Vector3(-7.375f, 1.66f, windowZ), new Vector3(.13f, 1.06f, .041f), trim);
-            Box("East window upper casing", new Vector3(-7.40f, 2.19f, windowZ), new Vector3(.12f, .062f, 1.23f), oak);
-            for (int side = -1; side <= 1; side += 2)
-                Box("East window side casing", new Vector3(-7.40f, 1.66f, windowZ + side * .57f),
-                    new Vector3(.13f, 1.06f, .072f), oak);
             Box("Entrance left jamb wall", new Vector3(-11.27f, 1.48f, 4.10f), new Vector3(1.65f, 2.96f, .20f), facade, SolidLayer);
-            Box("Entrance right jamb wall", new Vector3(-8.14f, 1.48f, 4.10f), new Vector3(1.86f, 2.96f, .20f), facade, SolidLayer);
+            if (overview)
+                Box("Entrance right jamb wall", new Vector3(-8.14f, 1.48f, 4.10f), new Vector3(1.86f, 2.96f, .20f), facade, SolidLayer);
+            else
+                BuildReceptionFrontWindow(facade);
             Box("Entrance header", new Vector3(-9.75f, 2.64f, 4.10f), new Vector3(1.45f, .64f, .22f), siding, SolidLayer);
             Box("Office ceiling", new Vector3(x, 2.96f, 6.36f + ReceptionExtension / 2), new Vector3(4.95f, .15f, 4.98f + ReceptionExtension), officeCeiling, SolidLayer);
-            Glazing(-8.18f, 1.55f, 3.96f, 1.35f, .91f);
+            if (overview)
+                Glazing(-8.18f, 1.55f, 3.96f, 1.35f, .91f);
             GableRoof("Office main roof", x, 3.03f, 6.31f + ReceptionExtension / 2, 5.25f, 5.50f + ReceptionExtension, 1.39f, true);
             GableRoof("Office entry porch", x, 2.62f, 3.62f, 5.28f, 2.13f, 1.03f, true);
             for (int side = -1; side <= 1; side += 2)
@@ -283,47 +275,32 @@ namespace DesertLantern
             }
             Box("Motel timber sign board", new Vector3(x, 3.15f, 2.48f), new Vector3(2.87f, .79f, .09f), siding);
             Box("Sign brass inlay", new Vector3(x, 2.78f, 2.427f), new Vector3(2.74f, .027f, .025f), cream);
-            Sign("Desert Lantern", new Vector3(x, 3.31f, 2.419f), .30f, new Color32(247, 215, 156, 255));
-            Sign("M O T E L", new Vector3(x, 3.03f, 2.419f), .23f, new Color32(247, 215, 156, 255));
+            LobbyLettering("Desert Lantern", new Vector3(x, 3.31f, 2.419f), .30f, new Color32(247, 215, 156, 255));
+            LobbyLettering("M O T E L", new Vector3(x, 3.03f, 2.419f), .23f, new Color32(247, 215, 156, 255));
             Box("Reception plaque", new Vector3(x, 2.63f, 2.47f), new Vector3(1.23f, .21f, .08f), teal);
             Sign("RECEPTION", new Vector3(x, 2.63f, 2.42f), .16f, new Color32(250, 222, 170, 255));
             Box("Office entrance landing", new Vector3(-9.75f, -.045f, 3.3f), new Vector3(3.99f, .105f, 1.60f), tile, GroundLayer);
             if (overview)
                 return;
 
-            Material walnut = Surface(new Color32(86, 58, 40, 255), .34f, 14, .30f, grainStretch: .14f);
-            Material honey = Surface(new Color32(133, 91, 55, 255), .31f, 15, .25f, grainStretch: .16f);
-            Material middleWood = Surface(new Color32(108, 73, 48, 255), .33f, 15, .26f, grainStretch: .15f);
-            ApplySurfaceDetail(walnut, "Wood", 1.36f, .78f);
-            ApplySurfaceDetail(honey, "Wood", 1.36f, .58f);
-            ApplySurfaceDetail(middleWood, "Wood", 1.36f, .70f);
-            walnut.SetFloat("_LobbyContact", .8f);
-            honey.SetFloat("_LobbyContact", .56f);
-            middleWood.SetFloat("_LobbyContact", .75f);
-            Material granite = Surface(new Color32(165, 150, 134, 255), .39f, 42, .43f);
-            Material brass = Surface(new Color32(174, 128, 64, 255), .21f, 14, .45f, .65f);
-            Material green = Surface(new Color32(39, 106, 39, 255), .10f, 0);
-            Material[] wallStains = { middleWood, middleWood, honey, middleWood, walnut, middleWood };
-            for (int board = 0; board < 32; board++)
-                Box("Walnut wall panel", new Vector3(-11.90f + board * .145f, 1.46f, 8.573f + ReceptionExtension),
-                    new Vector3(.144f, 2.91f, .011f), wallStains[board % wallStains.Length]);
+            Material walnut = LobbySurface("Wood", LobbyWalnut * 1.20f, new Vector2(1.8f, .65f), .52f, .13f);
+            Material honey = LobbySurface("Wood", LobbyHoney, new Vector2(1.8f, .65f), .45f, .04f);
+            Material paneling = LobbySurface("Wood", LobbyHoney * .94f, new Vector2(.75f, .58f), .57f, .85f, .82f);
+            Material tealPaint = LobbySurface("Plaster", LobbyTeal * 1.34f, new Vector2(1.05f, 1.05f), .41f, 0, .56f);
+            Material brass = Surface(new Color32(173, 128, 72, 255), .31f, 20, .54f, .79f);
+            ApplySurfaceDetail(brass, "Wood", 2.4f, .09f);
+            Box("Walnut rear paneling", new Vector3(-9.66f, 1.46f, 9.474f),
+                new Vector3(4.54f, 2.89f, .015f), paneling);
+            Box("Walnut waiting wall paneling", new Vector3(-11.884f, 1.55f, 8.01f),
+                new Vector3(.021f, 2.65f, 2.23f), paneling);
+            Box("Painted teal wainscot", new Vector3(-7.416f, .532f, 6.76f),
+                new Vector3(.014f, 1.02f, 5.18f), tealPaint);
             Box("Counter collision", new Vector3(-9.37f, .54f, 7.43f),
                 new Vector3(2.87f, 1.08f, .79f), oak, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
-            Box("Counter return", new Vector3(-7.90f, .51f, 7.87f), new Vector3(.55f, 1.02f, 1.54f), oak, SolidLayer);
-            Box("Return countertop", new Vector3(-7.90f, 1.04f, 7.87f), new Vector3(.63f, .10f, 1.59f), granite);
-            BuildReceptionFinish(walnut, honey, granite, brass);
+            BuildReceptionFinish(walnut, honey, paneling);
             BuildReceptionComputer();
-            Box("Desk blotter", new Vector3(-9.42f, 1.098f, 7.29f), new Vector3(.64f, .016f, .37f), dark);
-            Box("Guest ledger", new Vector3(-8.99f, 1.111f, 7.43f), new Vector3(.23f, .035f, .29f), walnut);
-            Box("Ledger pages", new Vector3(-8.99f, 1.133f, 7.43f), new Vector3(.20f, .012f, .25f), cream);
-            Cylinder("Service bell base", new Vector3(-9.83f, 1.109f, 7.23f), new Vector3(.077f, .017f, .077f), dark);
-            Cylinder("Brass service bell", new Vector3(-9.83f, 1.143f, 7.23f), new Vector3(.052f, .021f, .052f), brass);
-            Cylinder("Banker lamp base", new Vector3(-8.25f, 1.107f, 7.27f), new Vector3(.122f, .02f, .122f), brass);
-            Cylinder("Banker lamp stem", new Vector3(-8.25f, 1.27f, 7.27f), new Vector3(.019f, .16f, .019f), brass);
-            Primitive(PrimitiveType.Sphere, "Green banker shade", new Vector3(-8.25f, 1.45f, 7.25f),
-                new Vector3(.35f, .15f, .18f), green);
-            Box("Banker shade lower rim", new Vector3(-8.25f, 1.422f, 7.25f), new Vector3(.32f, .019f, .135f), brass);
-            WarmLight(new Vector3(-8.25f, 1.39f, 7.18f), 1.5f, .75f);
+            BuildReceptionArchitecture(walnut, honey);
+            BuildReceptionGrille(tealPaint);
             heldReceptionKey = Node("Held room key", Vector3.zero);
             Piece(heldReceptionKey, "Held key bow", new Vector3(0, .045f, 0), new Vector3(.057f, .052f, .023f), brass);
             Piece(heldReceptionKey, "Held key shaft", new Vector3(0, -.024f, 0), new Vector3(.019f, .094f, .019f), brass);
@@ -334,7 +311,7 @@ namespace DesertLantern
             {
                 Vector3 key = ReceptionKey(room);
                 Box("Room number plate", key + Vector3.up * .09f, new Vector3(.18f, .072f, .025f), brass);
-                Sign((room + 101).ToString(), key + new Vector3(0, .09f, -.026f), .068f, Color.black);
+                LobbyLettering((room + 101).ToString(), key + new Vector3(0, .09f, -.026f), .080f, Color.black);
                 Transform hook = Node("Room key " + (room + 1), key);
                 Piece(hook, "Hanging brass key", Vector3.down * .044f, new Vector3(.019f, .11f, .021f), brass);
                 Piece(hook, "Key bow", Vector3.up * .015f, new Vector3(.053f, .049f, .024f), brass);
@@ -342,19 +319,19 @@ namespace DesertLantern
             }
             Box("Daily checklist frame", new Vector3(-8.56f, 1.86f, 8.53f + ReceptionExtension), new Vector3(.49f, .72f, .08f), walnut);
             Box("Daily checklist paper", new Vector3(-8.56f, 1.86f, 8.48f + ReceptionExtension), new Vector3(.42f, .65f, .02f), cream);
-            receptionChecklist = Sign("Today", new Vector3(-8.56f, 1.86f, 8.46f + ReceptionExtension), .071f, Color.black);
-            receptionChecklist.lineSpacing = 1.13f;
+            receptionChecklist = LobbyLettering("Today", new Vector3(-8.56f, 1.86f, 8.46f + ReceptionExtension), .071f, Color.black);
+            receptionChecklist.lineSpacing = 4.2f;
             GameObject signFrame = Cylinder("Oval motel sign frame", new Vector3(-9.64f, 2.36f, 8.511f + ReceptionExtension),
                 new Vector3(1.64f, .034f, .55f), walnut);
             signFrame.transform.rotation = Quaternion.Euler(90, 0, 0);
             GameObject signFace = Cylinder("Oval motel sign face", new Vector3(-9.64f, 2.36f, 8.471f + ReceptionExtension),
                 new Vector3(1.58f, .017f, .50f), honey);
             signFace.transform.rotation = signFrame.transform.rotation;
-            Sign("Desert Lantern", new Vector3(-9.64f, 2.41f, 8.444f + ReceptionExtension), .164f, Color.black).fontStyle = FontStyle.BoldAndItalic;
-            Sign("M O T E L", new Vector3(-9.64f, 2.24f, 8.444f + ReceptionExtension), .089f, Color.black);
+            LobbyLettering("Desert Lantern", new Vector3(-9.64f, 2.41f, 8.444f + ReceptionExtension), .193f, Color.black).fontStyle = TMPro.FontStyles.Bold;
+            LobbyLettering("M O T E L", new Vector3(-9.64f, 2.24f, 8.444f + ReceptionExtension), .089f, Color.black);
             Box("Motel license frame", new Vector3(-8.16f, 2.48f, 8.53f + ReceptionExtension), new Vector3(.46f, .25f, .065f), walnut);
             Box("License paper", new Vector3(-8.16f, 2.48f, 8.49f + ReceptionExtension), new Vector3(.37f, .18f, .021f), cream);
-            Sign("Motel License", new Vector3(-8.16f, 2.49f, 8.473f + ReceptionExtension), .059f, Color.black);
+            LobbyLettering("Motel License", new Vector3(-8.16f, 2.49f, 8.473f + ReceptionExtension), .059f, Color.black);
             Box("Reception shelving", new Vector3(-10.97f, 1.75f, 8.50f + ReceptionExtension), new Vector3(.71f, 1.18f, .14f), walnut);
             for (int shelf = 0; shelf < 3; shelf++)
             {
@@ -366,20 +343,10 @@ namespace DesertLantern
             }
             FloorRug(-9.76f, 4.74f, walnut, honey);
             BuildFurniture(MotelService.ReceptionFurniture);
-            Box("Picture window sill", new Vector3(-11.91f, .77f, 6.27f), new Vector3(.23f, .10f, 2.23f), walnut);
-            Box("Window mullion", new Vector3(-11.89f, 1.55f, 6.27f), new Vector3(.09f, 1.58f, .059f), walnut);
-            for (int slat = 0; slat < 8; slat++)
-                Box("Venetian blind slat", new Vector3(-11.86f, 2.34f - slat * .052f, 6.27f),
-                    new Vector3(.088f, .034f, 2.12f), honey);
             Box("Vacancy sign casing", new Vector3(-11.83f, 1.76f, 5.89f), new Vector3(.068f, .21f, .87f), dark);
-            receptionVacancy = Sign("VACANCY", new Vector3(-11.788f, 1.76f, 5.89f), .144f,
+            receptionVacancy = LobbyLettering("VACANCY", new Vector3(-11.788f, 1.76f, 5.89f), .144f,
                 new Color32(255, 102, 54, 255));
             receptionVacancy.transform.rotation = Quaternion.Euler(0, -90, 0);
-            Box("Staff door casing", new Vector3(-7.85f, 1.09f, 9.418f), new Vector3(.84f, 2.18f, .079f), honey);
-            Box("Staff door", new Vector3(-7.85f, 1.07f, 9.363f), new Vector3(.75f, 2.08f, .035f), walnut);
-            Box("Staff door kick plate", new Vector3(-7.85f, .20f, 9.341f), new Vector3(.65f, .24f, .012f), brass);
-            Box("Staff door latch", new Vector3(-8.13f, 1.02f, 9.315f), new Vector3(.10f, .03f, .065f), brass);
-            Sign("STAFF", new Vector3(-7.85f, 1.64f, 9.337f), .058f, cream.color);
             BuildLobbyFurniture();
             for (int fixture = 0; fixture < 2; fixture++)
             {
@@ -388,7 +355,7 @@ namespace DesertLantern
                 WarmLight(new Vector3(lightX, 2.70f, 7.74f), 2.9f, .40f);
             }
             GameObject clock = Cylinder("Wall clock face", new Vector3(-7.56f, 2.46f, 9.426f),
-                new Vector3(.30f, .031f, .30f), granite);
+                new Vector3(.30f, .031f, .30f), cream);
             clock.transform.rotation = Quaternion.Euler(90, 0, 0);
             clockMinuteHand = Node("Clock minute pivot", new Vector3(-7.56f, 2.46f, 9.382f));
             clockHour = Node("Clock hour pivot", new Vector3(-7.56f, 2.46f, 9.370f));
@@ -401,6 +368,7 @@ namespace DesertLantern
             WarmLight(new Vector3(-9.64f, 2.67f, 8.31f), 1.2f, .40f);
             Light windowFill = WarmLight(new Vector3(-11.78f, 2.03f, 6.25f), 6.2f, .45f);
             windowFill.type = LightType.Spot;
+            windowFill.renderMode = LightRenderMode.ForcePixel;
             windowFill.transform.rotation = Quaternion.LookRotation(new Vector3(.87f, -.38f, .36f));
             windowFill.spotAngle = 105f;
             windowFill.color = new Color(.82f, .90f, 1f);
@@ -412,8 +380,8 @@ namespace DesertLantern
             lobbyEastWindow.color = new Color(.85f, .90f, 1f);
         }
 
-        private TextMesh receptionChecklist;
-        private TextMesh receptionVacancy;
+        private TextMeshPro receptionChecklist;
+        private TextMeshPro receptionVacancy;
         private Transform heldReceptionKey;
         private readonly GameObject[] receptionKeys = new GameObject[MotelService.RoomCount];
 
@@ -447,51 +415,14 @@ namespace DesertLantern
 
         private void BuildReceptionComputer()
         {
-            ReceptionComputer = Node("Motel Manager computer", new Vector3(-10.28f, 1.09f, 7.47f));
-            Material plastic = Surface(new Color32(127, 119, 99, 255), .42f, 28, .37f);
-            Material charcoal = Surface(new Color32(65, 65, 61, 255), .32f, 40, .31f);
-            Vector3 machine = ReceptionComputer.position;
-            RoundedCounter("Rounded monitor pedestal", machine + new Vector3(0, .035f, -.035f),
-                new Vector3(.37f, .068f, .31f), .064f, plastic).SetParent(ReceptionComputer, true);
-            RoundedCounter("Tapered CRT rear housing", machine + new Vector3(0, .32f, .005f),
-                new Vector3(.48f, .36f, .37f), .074f, plastic).SetParent(ReceptionComputer, true);
-            RoundedCounter("Rounded CRT bezel", machine + new Vector3(0, .33f, -.153f),
-                new Vector3(.55f, .40f, .133f), .064f, plastic).SetParent(ReceptionComputer, true);
-            Piece(ReceptionComputer, "Computer interaction", new Vector3(0, .28f, -.075f),
-                new Vector3(.57f, .53f, .39f), plastic, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
-            Material screen = Surface(new Color32(41, 46, 83, 255), .14f, 7);
-            screen.SetColor("_EmissionColor", new Color(.09f, .10f, .22f));
-            Piece(ReceptionComputer, "Glowing monitor glass", new Vector3(0, .382f, -.205f),
-                new Vector3(.429f, .265f, .021f), screen);
-            TextMesh display = Sign("Motel Manager\nReservations\nGuests · Supplies\nStaff", ReceptionComputer.position + new Vector3(0, .385f, -.219f), .062f,
-                new Color32(195, 255, 208, 255));
-            display.transform.SetParent(ReceptionComputer, true);
-            RoundedCounter("Keyboard enclosure", machine + new Vector3(0, .026f, -.31f),
-                new Vector3(.48f, .052f, .195f), .024f, plastic).SetParent(ReceptionComputer, true);
-            for (int row = 0; row < 4; row++)
-                for (int key = 0; key < 13; key++)
-                    Piece(ReceptionComputer, "Keyboard key", new Vector3((key - 6) * .033f, .054f, -.362f + row * .037f),
-                        new Vector3(.029f, .013f, .031f), key == 12 ? plastic : charcoal);
-            RoundedCounter("Corded mouse", machine + new Vector3(-.34f, .023f, -.30f),
-                new Vector3(.071f, .046f, .112f), .03f, plastic).SetParent(ReceptionComputer, true);
-            Piece(ReceptionComputer, "Mouse button seam", new Vector3(-.34f, .046f, -.322f),
-                new Vector3(.003f, .003f, .042f), charcoal);
-            for (int vent = 0; vent < 8; vent++)
-                Piece(ReceptionComputer, "CRT air vent", new Vector3((vent - 3.5f) * .036f, .497f, .065f),
-                    new Vector3(.013f, .006f, .12f), charcoal);
-
-            Material greenRegisterKey = Surface(new Color32(64, 101, 79, 255), .21f, 36, .25f);
-            Vector3 till = new Vector3(-8.76f, 1.105f, 7.26f);
-            RoundedCounter("Till drawer", till + Vector3.up * .058f, new Vector3(.39f, .112f, .32f), .032f, charcoal);
-            RoundedCounter("Register keypad body", till + Vector3.up * .136f, new Vector3(.34f, .055f, .26f), .03f, plastic);
-            for (int key = 0; key < 12; key++)
-                Box("Register key", till + new Vector3((key % 4 - 1.5f) * .036f, .171f, (key / 4 - 1) * .037f),
-                    new Vector3(.029f, .013f, .031f), key == 11 ? greenRegisterKey : charcoal);
-            RoundedCounter("Payment terminal", till + new Vector3(.34f, .043f, -.068f),
-                new Vector3(.101f, .081f, .17f), .03f, charcoal);
-            Box("Payment status screen", till + new Vector3(.34f, .086f, -.034f),
-                new Vector3(.072f, .006f, .045f), screen);
-            ReceptionComputer.Rotate(0, 180, 0);
+            ReceptionComputer = Node("Motel Manager computer", new Vector3(-10.23f, 1.10f, 7.33f));
+            Transform model = ImportedLobbyModel("RetroWorkstation", "Wired CRT workstation",
+                ReceptionComputer.localPosition, new Vector3(.93f, .91f, .78f));
+            model.SetParent(ReceptionComputer, true);
+            Transform hitbox = Node("Reception computer interaction", ReceptionComputer.localPosition + new Vector3(0f, .235f, .01f));
+            hitbox.SetParent(ReceptionComputer, true);
+            hitbox.gameObject.layer = SolidLayer;
+            hitbox.gameObject.AddComponent<BoxCollider>().size = new Vector3(.60f, .51f, .56f);
         }
 
         private void GableRoof(string name, float x, float y, float z, float width, float depth, float rise, bool acrossFront)

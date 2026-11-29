@@ -184,7 +184,10 @@ namespace DesertLantern
             lobbyEastWindow.intensity = .64f * daylight;
             receptionWindowFill.intensity = 1.06f * daylight;
             receptionWindowFill.color = Color.Lerp(new Color(.78f, .87f, 1f), new Color(1f, .70f, .42f), warmth);
-            receptionWindowFill.shadows = quality == 2 ? LightShadows.Soft : LightShadows.None;
+            receptionWindowFill.shadows = quality > 0 && daylight > .35f ? LightShadows.Soft : LightShadows.None;
+            receptionWindowFill.shadowStrength = .60f;
+            receptionWindowFill.shadowBias = .09f;
+            receptionWindowFill.shadowResolution = quality == 2 ? LightShadowResolution.High : LightShadowResolution.Medium;
         }
     }
 }

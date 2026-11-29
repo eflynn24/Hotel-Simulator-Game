@@ -113,3 +113,7 @@ For browser co-op setup, see [Join from a browser](NETWORKING.md#join-from-githu
 
 See [Unity’s web deployment guide](https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-deploying.html)
 for details on build compression and server headers.
+
+## Lobby art credits
+
+[Model, texture, and art credits](Assets/Resources/Lobby/Attribution.txt) list the original sources, licenses, and motel adaptations.

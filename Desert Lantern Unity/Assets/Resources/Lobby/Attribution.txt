@@ -11,3 +11,18 @@ https://polyhaven.com/a/vintage_telephone_wall_clock
 
 Lobby print: U.S. National Park Service, Silhouetted sunset, Saguaro National Park (2014), public domain.
 https://npgallery.nps.gov/AssetDetail/000a7b431b7e4db98625b1f852f2f176
+
+Hotel Front Desk, Retro PC, Sash Window, Wooden Slat Blind, Wall Switches and Outlets,
+and Panel Door by Vinish.Dev. Models licensed under Creative Commons Attribution 4.0.
+https://vinish.dev/free-3d-models/
+https://creativecommons.org/licenses/by/4.0/
+Motel adaptation scales and recolors assets, extracts their maps for Unity texture import,
+and removes the duplicate workstation and the sample wall panel from the relevant models.
+
+Mounted Fluorescent Lights, American Walnut Veneer, Painted Plaster Wall, and Patterned
+Terracotta Tiling by Poly Haven, CC0. Motel adaptation selects two fluorescent tubes
+and incorporates them into the existing spotlight geometry.
+https://polyhaven.com/a/mounted_fluorescent_lights
+https://polyhaven.com/a/american_walnut_veneer
+https://polyhaven.com/a/painted_plaster_wall
+https://polyhaven.com/a/patterned_terracotta_tiling

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace DesertLantern
@@ -7,123 +6,46 @@ namespace DesertLantern
     {
         private Transform receptionFan;
 
-        private Material ReceptionFloor()
+        private void BuildReceptionFinish(Material walnut, Material honey, Material woodPanels)
         {
-            Material floor = Surface(new Color32(169, 106, 62, 255), .34f, 36, .29f);
-            floor.SetFloat("_Terracotta", 1);
-            floor.SetFloat("_LobbyContact", .88f);
-            return floor;
-        }
-
-        private void BuildReceptionFinish(Material walnut, Material honey, Material stone, Material brass)
-        {
-            Vector3 counter = new Vector3(-9.37f, 0, 7.43f);
-            RoundedCounter("Walnut cabinet", counter + Vector3.up * .50f, new Vector3(2.91f, .96f, .77f), .15f, walnut);
-            RoundedCounter("Walnut skirting", counter + Vector3.up * .10f, new Vector3(2.95f, .11f, .81f), .15f, dark);
-            RoundedCounter("Honey oak counter lip", counter + Vector3.up * 1.027f, new Vector3(3.13f, .112f, .94f), .21f, honey);
-            RoundedCounter("Cream polished worktop", counter + Vector3.up * 1.088f, new Vector3(3.08f, .028f, .89f), .19f, stone);
-            for (int rail = 0; rail < 2; rail++)
-                RoundedCounter("Curved cabinet trim", counter + Vector3.up * (.29f + rail * .40f),
-                    new Vector3(2.96f, .062f, .81f), .16f, honey);
-            for (int inset = 0; inset < 4; inset++)
-            {
-                float x = -10.36f + inset * .65f;
-                Box("Painted counter inset", new Vector3(x, .52f, 7.029f), new Vector3(.57f, .35f, .035f), stone);
-                Box("Cabinet divider", new Vector3(x - .319f, .52f, 7.007f), new Vector3(.044f, .38f, .022f), walnut);
-            }
+            Transform desk = ImportedLobbyModel("WalnutCounter", "Walnut hotel reception desk",
+                new Vector3(-9.37f, .009f, 7.43f), new Vector3(-1f, 1f, 1f), 180f);
+            TintImportedParts(desk, "Marble", LobbyCream);
+            TintImportedParts(desk, "Lamp_Green", LobbyTeal, .28f);
+            TintImportedParts(desk, "Bulb", LobbyCream, 1.7f);
+            Light banker = WarmLight(new Vector3(-8.26f, 1.33f, 7.44f), 2.45f, .67f);
+            banker.color = new Color(1f, .83f, .57f);
 
             for (int side = 0; side < 2; side++)
-                Box("Lobby baseboard", new Vector3(side == 0 ? -11.887f : -7.423f, .09f, 6.40f + ReceptionExtension / 2),
+                Box("Lobby walnut baseboard", new Vector3(side == 0 ? -11.887f : -7.423f, .09f, 6.40f + ReceptionExtension / 2),
                     new Vector3(.054f, .16f, 4.52f + ReceptionExtension), walnut);
-            for (int board = 0; board < 28; board++)
-            {
-                float along = 4.2f + board * (4.49f + ReceptionExtension) / 28;
-                Box("Oak wainscot panel", new Vector3(-7.424f, .57f, along), new Vector3(.024f, .96f, .168f),
-                    board % 4 == 0 ? honey : walnut);
-            }
-            Box("Wainscot cap rail", new Vector3(-7.425f, 1.065f, 6.4f + ReceptionExtension / 2),
-                new Vector3(.087f, .054f, 4.49f + ReceptionExtension), honey);
+            Box("East wainscot cap", new Vector3(-7.425f, 1.055f, 6.4f + ReceptionExtension / 2),
+                new Vector3(.079f, .058f, 4.49f + ReceptionExtension), honey);
+            Box("Low waiting wall wood panels", new Vector3(-11.88f, .38f, 5.78f),
+                new Vector3(.017f, .64f, 2.59f), woodPanels);
 
-            var signPosition = new Vector3(-11.11f, 2.57f, 8.54f + ReceptionExtension);
-            Material amber = Surface(new Color32(247, 137, 69, 255), 0, 0);
-            amber.SetColor("_EmissionColor", new Color(.85f, .22f, .065f));
-            Box("Welcome sign housing", signPosition, new Vector3(1.14f, .32f, .083f), dark);
-            Box("Welcome sign face", signPosition + new Vector3(0, 0, -.046f), new Vector3(1.078f, .264f, .014f), amber);
-            Sign("WELCOME", signPosition + new Vector3(0, 0, -.058f), .162f, new Color32(255, 244, 220, 255));
-            lobbyWelcomeGlow = WarmLight(signPosition + new Vector3(0, -.07f, -.31f), 2.5f, .52f);
-            lobbyWelcomeGlow.color = new Color(1f, .51f, .28f);
+            var signPosition = new Vector3(-11.11f, 2.56f, 9.39f);
+            Material enamel = Surface(LobbyClay, .21f, 17, .48f);
+            enamel.SetColor("_EmissionColor", new Color(.26f, .054f, .027f));
+            Box("Porcelain welcome sign body", signPosition, new Vector3(1.14f, .30f, .075f), enamel);
+            LobbyLettering("WELCOME", signPosition + Vector3.back * .043f, .184f, LobbyCream);
+            lobbyWelcomeGlow = WarmLight(signPosition + new Vector3(.04f, -.03f, -.19f), 2.46f, .62f);
+            lobbyWelcomeGlow.color = new Color(1f, .26f, .13f);
 
-            Vector3 strip = new Vector3(-9.79f, 2.862f, 7.66f);
-            Box("Ceiling strip housing", strip, new Vector3(1.11f, .07f, .22f), dark);
-            for (int tube = -1; tube <= 1; tube += 2)
-                Box("Fluorescent diffuser", strip + new Vector3(0, -.048f, tube * .056f),
-                    new Vector3(.99f, .035f, .07f), lamp);
-            lobbyTaskLight = WarmLight(strip + Vector3.down * .30f, 5f, 1.05f);
+            Vector3 strip = new Vector3(-9.72f, 2.864f, 7.31f);
+            Transform fixture = ImportedLobbyModel("Fluorescent", "Twin fluorescent ceiling fixture", strip,
+                new Vector3(1.33f, 1.33f, 1.32f));
+            TintImportedParts(fixture, "_glass", LobbyCream, 1.22f);
+            Box("Ceiling fixture backing", strip + new Vector3(0f, .006f, 0f), new Vector3(1.16f, .045f, .20f), dark);
+            lobbyTaskLight = WarmLight(strip + Vector3.down * .22f, 5.5f, 1.05f);
             lobbyTaskLight.type = LightType.Spot;
-            lobbyTaskLight.spotAngle = 115f;
+            lobbyTaskLight.renderMode = LightRenderMode.ForcePixel;
+            lobbyTaskLight.spotAngle = 117f;
             lobbyTaskLight.transform.rotation = Quaternion.Euler(90, 0, 0);
-            lobbyTaskLight.color = new Color(1f, .95f, .83f);
+            lobbyTaskLight.color = new Color(1f, .94f, .80f);
 
-            Box("Reception writing pad", new Vector3(-9.97f, 1.109f, 7.40f),
-                new Vector3(.39f, .014f, .27f), linen).transform.Rotate(0, -9f, 0);
-            Box("Pen on pad", new Vector3(-10.08f, 1.126f, 7.42f),
-                new Vector3(.017f, .017f, .18f), dark).transform.Rotate(0, -24f, 0);
-            Cylinder("Ceramic coffee mug", new Vector3(-8.64f, 1.155f, 7.51f),
-                new Vector3(.088f, .095f, .088f), linen);
-            Cylinder("Coffee in mug", new Vector3(-8.64f, 1.202f, 7.51f),
-                new Vector3(.067f, .006f, .067f), walnut);
-        }
-
-        private Transform RoundedCounter(string name, Vector3 center, Vector3 size, float radius, Material material)
-        {
-            const int segments = 6;
-            const int points = 4 * (segments + 1);
-            var vertices = new Vector3[4 * points + 2];
-            var uv = new Vector2[vertices.Length];
-            var triangles = new List<int>(points * 24);
-            for (int ring = 0; ring < 4; ring++)
-            {
-                float bevel = Mathf.Min(.017f, size.y * .23f);
-                float inset = ring == 0 || ring == 3 ? bevel : 0f;
-                float y = (ring < 2 ? -.5f : .5f) * size.y + (ring == 1 ? bevel : ring == 2 ? -bevel : 0);
-                for (int corner = 0; corner < 4; corner++)
-                {
-                    float middle = (corner + .5f) * Mathf.PI * .5f;
-                    Vector2 cornerCenter = new Vector2(Mathf.Sign(Mathf.Cos(middle)) * (size.x * .5f - radius),
-                        Mathf.Sign(Mathf.Sin(middle)) * (size.z * .5f - radius));
-                    for (int segment = 0; segment <= segments; segment++)
-                    {
-                        float angle = (corner + segment / (float)segments) * Mathf.PI * .5f;
-                        Vector2 point = cornerCenter + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius - inset);
-                        int index = ring * points + corner * (segments + 1) + segment;
-                        vertices[index] = new Vector3(point.x, y, point.y);
-                        uv[index] = point;
-                    }
-                }
-            }
-            vertices[4 * points] = Vector3.down * (size.y * .5f);
-            vertices[4 * points + 1] = Vector3.up * (size.y * .5f);
-            for (int i = 0; i < points; i++)
-            {
-                int next = (i + 1) % points;
-                triangles.AddRange(new[] { 4 * points, i, next, 4 * points + 1, 3 * points + next, 3 * points + i });
-                for (int ring = 0; ring < 3; ring++)
-                {
-                    int a = ring * points + i;
-                    int b = ring * points + next;
-                    triangles.AddRange(new[] { a, a + points, b + points, a, b + points, b });
-                }
-            }
-
-            var mesh = new Mesh { name = name, vertices = vertices, uv = uv };
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            meshes.Add(mesh);
-            Transform part = Node(name, center);
-            part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
-            return part;
+            Light wallBounce = WarmLight(new Vector3(-10.07f, 2.48f, 6.07f), 4.1f, .27f);
+            wallBounce.color = new Color(.78f, .86f, 1f);
         }
     }
 }
