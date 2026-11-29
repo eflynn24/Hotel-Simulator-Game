@@ -1,0 +1,193 @@
+{
+  "surfaces": [
+    {
+      "name": "Steel_Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.04518620438567554,
+        "g": 0.052860647023180246,
+        "b": 0.06124605423161761,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.6,
+      "roughness": 0.5
+    },
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7379104087727308,
+        "g": 0.768151147247507,
+        "b": 0.7912979403326302,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.12
+    },
+    {
+      "name": "Paint_Red",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5457244613701866,
+        "g": 0.0295568344378088,
+        "b": 0.02315336617811041,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.15,
+      "roughness": 0.42
+    },
+    {
+      "name": "Plastic_Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.018500220128379697,
+        "g": 0.021219010376003555,
+        "b": 0.02518685962736163,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.55
+    },
+    {
+      "name": "Plastic_White",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8549926081242338,
+        "g": 0.8713671191987972,
+        "b": 0.8796223968878317,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.45
+    },
+    {
+      "name": "Glass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.39675523072562685,
+        "g": 0.5457244613701866,
+        "b": 0.6239603916750761,
+        "a": 0.28
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.2,
+      "roughness": 0.05
+    },
+    {
+      "name": "Glass_Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.010960094006488246,
+        "g": 0.019382360956935723,
+        "b": 0.0295568344378088,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.4,
+      "roughness": 0.08
+    },
+    {
+      "name": "Screen",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.004024717018496307,
+        "g": 0.02315336617811041,
+        "b": 0.027320891639074894,
+        "a": 1
+      },
+      "emission": {
+        "r": 0.013702083047289686,
+        "g": 0.25415209433082675,
+        "b": 0.16826940018969075,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    },
+    {
+      "name": "Vend_Front",
+      "albedo": "Map0",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "Map0",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    }
+  ]
+}

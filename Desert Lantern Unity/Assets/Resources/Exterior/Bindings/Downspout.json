@@ -1,0 +1,130 @@
+{
+  "surfaces": [
+    {
+      "name": "Brick",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    },
+    {
+      "name": "Concrete",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    },
+    {
+      "name": "Zinc",
+      "albedo": "Map4",
+      "normal": "Map5",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.75,
+      "roughness": 0.45
+    },
+    {
+      "name": "Zinc_Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.10224173308810132,
+        "g": 0.1119324278369056,
+        "b": 0.11697066775851084,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.5,
+      "roughness": 0.6
+    },
+    {
+      "name": "Iron",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.019382360956935723,
+        "g": 0.021219010376003555,
+        "b": 0.02315336617811041,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.5,
+      "roughness": 0.55
+    },
+    {
+      "name": "Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.003676507324047436,
+        "g": 0.003676507324047436,
+        "b": 0.004391442037410293,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    }
+  ]
+}

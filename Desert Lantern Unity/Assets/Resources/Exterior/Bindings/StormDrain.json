@@ -1,0 +1,151 @@
+{
+  "surfaces": [
+    {
+      "name": "Slab",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.88
+    },
+    {
+      "name": "Slab_B",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.88
+    },
+    {
+      "name": "Joint",
+      "albedo": "Map4",
+      "normal": "Map5",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.95
+    },
+    {
+      "name": "Granite",
+      "albedo": "Map6",
+      "normal": "Map7",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.7
+    },
+    {
+      "name": "Gutter",
+      "albedo": "Map8",
+      "normal": "Map9",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.9
+    },
+    {
+      "name": "Iron",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.024157632448504756,
+        "g": 0.02518685962736163,
+        "b": 0.027320891639074894,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.6,
+      "roughness": 0.5
+    },
+    {
+      "name": "Drain_Dark",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.003346535763899161,
+        "g": 0.003346535763899161,
+        "b": 0.003676507324047436,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.95
+    }
+  ]
+}

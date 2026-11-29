@@ -51,21 +51,16 @@ namespace DesertLantern
             first = root.childCount;
             Box("Annex upper walkway and connector", new Vector3(21.47f, 2.97f, 5.79f),
                 new Vector3(11.68f, .22f, 2.05f), trim, GroundLayer);
-            Box("Annex balcony rail", new Vector3(21.48f, 4.12f, 4.72f), new Vector3(11.64f, .13f, .16f), trim, SolidLayer);
-            for (int post = 0; post < 22; post++)
-                Box("Annex balcony baluster", new Vector3(15.83f + post * .54f, 3.68f, 4.72f),
-                    new Vector3(.07f, .82f, .10f), trim);
+            BuildBalconyRails(15.66f, 11.64f, 4.72f, 5);
             Box("Annex end rail", new Vector3(27.27f, 4.10f, 5.75f), new Vector3(.11f, .16f, 2.13f), trim, SolidLayer);
             AttachExpansionObjects(first, Expansion.UpperAnnex);
 
             Vector3 machine = new Vector3(-6.7f, 0, 4.15f);
             first = root.childCount;
-            Box("Vending machine shell", machine + Vector3.up * .86f, new Vector3(.81f, 1.72f, .51f), teal, SolidLayer);
-            Box("Vending display", machine + new Vector3(0, 1.05f, -.262f), new Vector3(.65f, .81f, .025f), window);
-            for (int item = 0; item < 12; item++)
-                Box("Vending product", machine + new Vector3(-.25f + item % 4 * .163f, .79f + item / 4 * .22f, -.28f),
-                    new Vector3(.095f, .13f, .026f), item % 2 == 0 ? cream : linen);
-            Sign("COLD DRINKS", machine + new Vector3(0, 1.58f, -.28f), .094f, Color.white);
+            Box("Vending machine collision", machine + Vector3.up * .86f, new Vector3(.81f, 1.72f, .51f), teal, SolidLayer)
+                .GetComponent<MeshRenderer>().enabled = false;
+            ExteriorModel("Vending", machine, new Vector3(.90f, .93f, .66f), 180,
+                new Color32(143, 81, 58, 255), "Paint_Red");
             AttachExpansionObjects(first, Expansion.Vending);
 
             first = root.childCount;

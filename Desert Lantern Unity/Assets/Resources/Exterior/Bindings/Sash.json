@@ -1,0 +1,88 @@
+{
+  "surfaces": [
+    {
+      "name": "Paint_White",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.35
+    },
+    {
+      "name": "Stone",
+      "albedo": "Map2",
+      "normal": "Map3",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.85
+    },
+    {
+      "name": "Brass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5840784178911641,
+        "g": 0.3613067797835095,
+        "b": 0.08865558628577294,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.25
+    },
+    {
+      "name": "Glass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6583748172794485,
+        "g": 0.7758222183174236,
+        "b": 0.8227857543962835,
+        "a": 0.25
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.03
+    }
+  ]
+}

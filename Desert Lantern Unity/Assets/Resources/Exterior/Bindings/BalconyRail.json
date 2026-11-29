@@ -1,0 +1,25 @@
+{
+  "surfaces": [
+    {
+      "name": "Galvanized",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.386429433787049,
+        "g": 0.41254261348390375,
+        "b": 0.39675523072562685,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.8,
+      "roughness": 0.5
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "surfaces": [
+    {
+      "name": "Steel_Grey",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5840784178911641,
+        "g": 0.6038273388553378,
+        "b": 0.6104955708078648,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.2,
+      "roughness": 0.45
+    },
+    {
+      "name": "Steel_Dark",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.06847816984440017,
+        "g": 0.07618538148130785,
+        "b": 0.08650046203654976,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.3,
+      "roughness": 0.45
+    },
+    {
+      "name": "Steel_Orange",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7454042095403874,
+        "g": 0.1946178304415758,
+        "b": 0.01599629336550963,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.2,
+      "roughness": 0.45
+    },
+    {
+      "name": "Galv",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.45641102318040466,
+        "g": 0.4851499400560704,
+        "b": 0.5028864580325687,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.8,
+      "roughness": 0.35
+    },
+    {
+      "name": "Label_Blank",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9046611743911496,
+        "g": 0.8879231178819663,
+        "b": 0.8227857543962835,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.8
+    },
+    {
+      "name": "Rubber",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.011612245179743885,
+        "g": 0.011612245179743885,
+        "b": 0.012983032342173012,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.85
+    },
+    {
+      "name": "Screw",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.39675523072562685,
+        "g": 0.4232676699860717,
+        "b": 0.44520119451622786,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Slot",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.02315336617811041,
+        "g": 0.02518685962736163,
+        "b": 0.027320891639074894,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.6
+    },
+    {
+      "name": "Warn_Yellow",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8879231178819663,
+        "g": 0.5775804404296506,
+        "b": 0.011612245179743885,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Warn_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.009134058702220787,
+        "g": 0.009134058702220787,
+        "b": 0.010329823029626936,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    }
+  ]
+}

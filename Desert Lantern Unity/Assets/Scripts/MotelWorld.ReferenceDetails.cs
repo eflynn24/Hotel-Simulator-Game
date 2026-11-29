@@ -6,22 +6,6 @@ namespace DesertLantern
     {
         private void BuildForecourtDetails()
         {
-            Material crack = Surface(new Color32(46, 39, 35, 255), .66f, 36);
-            var random = new System.Random(615);
-            for (int seam = 0; seam < 11; seam++)
-            {
-                Vector3 start = new Vector3(-15.7f + seam * 2.66f, .012f, -.3f - (float)random.NextDouble() * 8f);
-                for (int section = 0; section < 5; section++)
-                {
-                    float length = .12f + (float)random.NextDouble() * .72f;
-                    Vector3 end = start + new Vector3((float)random.NextDouble() - .33f, 0, length);
-                    var mark = Box("Asphalt hairline crack", (start + end) * .5f,
-                        new Vector3(.012f + section % 3 * .007f, .002f, Vector3.Distance(start, end)), crack);
-                    mark.transform.rotation = Quaternion.LookRotation(end - start);
-                    start = end;
-                }
-            }
-
             Material enamel = Surface(new Color32(71, 87, 97, 255), .32f, 21, .27f);
             Vector3 ice = new Vector3(-16.04f, .72f, 3.81f);
             Box("Ice machine cabinet", ice, new Vector3(.72f, 1.43f, .55f), enamel, SolidLayer);
@@ -30,14 +14,7 @@ namespace DesertLantern
             Box("Ice machine handle", ice + new Vector3(0, -.03f, -.338f), new Vector3(.16f, .034f, .052f), trim);
             Sign("ICE", ice + new Vector3(0, .43f, -.318f), .23f, new Color32(225, 238, 239, 255));
 
-            Vector3 bench = new Vector3(-11.05f, 0, 3.60f);
-            for (int slat = 0; slat < 3; slat++)
-            {
-                Box("Bench seat slat", bench + new Vector3(0, .45f, (slat - 1) * .105f), new Vector3(1.03f, .075f, .09f), oak);
-                Box("Bench back slat", bench + new Vector3(0, .61f + slat * .105f, .16f), new Vector3(1.03f, .09f, .055f), oak);
-            }
-            for (int side = -1; side <= 1; side += 2)
-                Box("Bench steel end", bench + new Vector3(side * .43f, .23f, 0), new Vector3(.07f, .45f, .32f), railPaint);
+
         }
 
         private void BuildUtilityFixtures()

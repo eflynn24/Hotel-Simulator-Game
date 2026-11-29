@@ -1,0 +1,109 @@
+{
+  "surfaces": [
+    {
+      "name": "Steel",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.4851499400560704,
+        "g": 0.5088813208549338,
+        "b": 0.5394794890121072,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Brass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5775804404296506,
+        "g": 0.35153259950043936,
+        "b": 0.08021982031446832,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Iron_Black",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.4,
+      "roughness": 0.5
+    },
+    {
+      "name": "Lamp_Warm",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 0.7912979403326302,
+        "b": 0.43415363617474895,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 0.5520114015120001,
+        "b": 0.14412847085805777,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.3
+    },
+    {
+      "name": "Glass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.8549926081242338,
+        "g": 0.9046611743911496,
+        "b": 0.9215818562772946,
+        "a": 0.16
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.03
+    }
+  ]
+}

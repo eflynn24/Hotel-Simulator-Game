@@ -45,39 +45,35 @@ namespace DesertLantern
 
         private void BuildOutdoorLights()
         {
-            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 8);
-            OutdoorLamp(new Vector3(-9.75f, 2.23f, 3.45f), 6.1f);
-            OutdoorLamp(new Vector3(-14.55f, 2.31f, 3.95f), 4.1f);
-            for (int room = 0; room < RoomX.Length; room++)
-                OutdoorLamp(new Vector3(RoomX[room] + .82f, FloorHeight(room) + 2.56f, 5.98f), 6.2f);
-            foreach (float x in new[] { -13.85f, 13.10f })
+            OutdoorLantern(new Vector3(-10.36f, 1.89f, 3.99f), 6.1f);
+            OutdoorLantern(new Vector3(-15.33f, 1.88f, 3.99f), 4.1f);
+            foreach (float x in new[] { -12.15f, 13.10f })
             {
-                Box("Parking lamp pole", new Vector3(x, 2.18f, -.85f),
-                    new Vector3(.16f, 4.36f, .16f), iron, SolidLayer);
-                OutdoorLamp(new Vector3(x, 4.30f, -.85f), 10f);
+                var foot = new Vector3(x, 0f, -.85f);
+                ExteriorModel("ParkingLight", foot, new Vector3(.67f, .60f, .66f), 180);
+                Box("Parking pole foot collision", foot + Vector3.up * 2.18f,
+                    new Vector3(.19f, 4.36f, .19f), iron, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
+                OutdoorLamp(foot + new Vector3(0, 5.20f, -1.62f), 11f);
             }
+        }
+
+        private void OutdoorLantern(Vector3 basePosition, float range)
+        {
+            ExteriorModel("Lantern", basePosition, Vector3.one * .72f, 180);
+            OutdoorLamp(basePosition + new Vector3(0, .37f, -.42f), range);
         }
 
         private void OutdoorLamp(Vector3 position, float range)
         {
-            if (range < 8f)
+            Light light = Node("Outdoor light", position).gameObject.AddComponent<Light>();
+            light.type = range >= 8f ? LightType.Spot : LightType.Point;
+            if (light.type == LightType.Spot)
             {
-                Box("Lantern cap", position + Vector3.up * .10f, new Vector3(.23f, .071f, .20f), dark);
-                Box("Lantern diffuser", position, new Vector3(.16f, .17f, .14f), lamp);
-                Box("Lantern base", position + Vector3.down * .105f, new Vector3(.21f, .047f, .182f), dark);
-                Box("Lantern wall arm", position + new Vector3(0, .093f, .18f), new Vector3(.051f, .056f, .37f), iron);
-                for (int side = -1; side <= 1; side += 2)
-                    Box("Lantern metal stile", position + new Vector3(side * .085f, 0, -.067f),
-                        new Vector3(.017f, .18f, .019f), dark);
+                light.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                light.spotAngle = 115f;
+                light.renderMode = LightRenderMode.ForcePixel;
             }
-            else
-            {
-                Box("Parking lamp shade", position + Vector3.up * .115f, new Vector3(.43f, .14f, .33f), iron);
-                Box("Parking lamp glass", position, new Vector3(.33f, .10f, .25f), cream);
-            }
-            Light light = Node("Outdoor light", position + Vector3.down * .12f).gameObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, .79f, .54f);
+            light.color = new Color(1f, .78f, .50f);
             light.range = range;
             light.intensity = 0f;
             light.shadows = LightShadows.None;
@@ -200,15 +196,11 @@ namespace DesertLantern
                 carriedCrates[index].gameObject.SetActive(false);
         }
 
-        private Material rubber, chrome, bark, shrub;
+        private Material bark;
 
         private void BuildRoadsideFeatures()
         {
-            Box("Roadside sign timber", new Vector3(-14, 2.48f, -2.2f), new Vector3(.36f, 4.96f, .33f), siding, SolidLayer);
-            Box("Roadside sign board", new Vector3(-14, 4.87f, -2.2f), new Vector3(3.30f, 1.44f, .30f), dark);
-            Box("Sign lower border", new Vector3(-14, 4.14f, -2.36f), new Vector3(3.31f, .054f, .045f), cream);
-            Sign("MOTEL", new Vector3(-14, 4.68f, -2.36f), .57f, new Color32(255, 219, 139, 255));
-            Sign("DESERT LANTERN", new Vector3(-14, 5.15f, -2.36f), .19f, Color.white);
+            BuildRoadsideNeon();
             Box("Roadside planter curb", new Vector3(-13.35f, .11f, -9.9f),
                 new Vector3(3.71f, .22f, 2.65f), stone, SolidLayer);
             Box("Planter topsoil", new Vector3(-13.35f, .205f, -9.9f),
@@ -225,8 +217,6 @@ namespace DesertLantern
         private void BuildPlanting()
         {
             bark = Surface(new Color32(106, 93, 73, 255), .71f, 14);
-            shrub = Surface(new Color32(81, 107, 70, 255), .53f, 9);
-            Palm(new Vector3(-13.64f, .24f, -10.12f), 4.8f);
             Palm(new Vector3(-15.6f, 0, -1.23f), 5.72f);
             Palm(new Vector3(19.2f, 0, 2.80f), 5.41f);
             Palm(new Vector3(15.34f, 0, -6.90f), 4.68f);
@@ -256,14 +246,7 @@ namespace DesertLantern
                     cluster.gameObject.AddComponent<MeshRenderer>().sharedMaterial = branch < 2 ? shadedLeaves : sunlitLeaves;
                 }
             }
-            for (int i = 0; i < 19; i++)
-            {
-                float x = -12f - (float)rng.NextDouble() * 2.90f;
-                float z = -10.98f + (float)rng.NextDouble() * 2.10f;
-                float size = .18f + (float)rng.NextDouble() * .54f;
-                Primitive(PrimitiveType.Sphere, "Roadside shrub", new Vector3(x, .31f, z),
-                    new Vector3(1.2f * size, .67f * size, size), i % 3 == 0 ? leaf : shrub);
-            }
+
         }
 
         private void BuildTreeLimb(Vector3 start, Vector3 end, float radius)
@@ -371,22 +354,32 @@ namespace DesertLantern
 
         private void BuildParking(bool overview)
         {
-            rubber = Surface(new Color32(33, 35, 34, 255), .31f, 8);
-            chrome = Surface(new Color32(154, 160, 154, 255), .33f, 7);
-            var vehicleBlue = Surface(new Color32(62, 101, 110, 255), .28f, 9);
-            var vehicleTan = Surface(new Color32(155, 129, 98, 255), .30f, 9);
-            var vehicleWine = Surface(new Color32(104, 54, 51, 255), .29f, 9);
-            var vehicleSage = Surface(new Color32(79, 103, 76, 255), .33f, 9);
-            Material[] palette = { vehicleBlue, vehicleTan, vehicleWine, vehicleSage };
-            for (int car = 0; car < (overview ? MotelService.BaseRoomCount : ParkingX.Length); car++)
+            Color32[] finishes = { new(76, 112, 123, 255), new(170, 146, 112, 255),
+                new(132, 64, 51, 255), new(86, 102, 75, 255) };
+            for (int room = 0; room < (overview ? MotelService.BaseRoomCount : ParkingX.Length); room++)
             {
-                trunks[car] = Sedan("Guest " + (car + 1) + " parked sedan",
-                    new Vector3(ParkingX[car], 0, -4.63f + ParkingRow(car)), palette[car % palette.Length]);
+                Vector3 position = new Vector3(ParkingX[room], 0, -4.63f + ParkingRow(room));
+                Transform car = Node("Guest vehicle for room " + (room + 101), position);
+                const float scale = .886f;
+                Transform visual = ExteriorModel("Sedan", position, Vector3.one * scale, 0, finishes[room % finishes.Length]);
+                visual.SetParent(car, true);
+                Transform trunk = Node("Luggage compartment hinge", position + new Vector3(0, .85f, -1.30f));
+                trunk.SetParent(car, true);
+                foreach (Transform part in visual.GetComponentsInChildren<Transform>())
+                    if (part.name == "Trunk_Deck")
+                    {
+                        part.SetParent(trunk, true);
+                        break;
+                    }
+                trunks[room] = trunk;
                 if (!overview)
                 {
-                    Transform sedan = trunks[car].parent;
-                    carColliders[car] = sedan.Find("Lower chassis").GetComponent<BoxCollider>();
-                    sedan.gameObject.SetActive(false);
+                    Transform collision = Node("Guest vehicle chassis collision", position + Vector3.up * .52f);
+                    collision.SetParent(car, true);
+                    collision.gameObject.layer = SolidLayer;
+                    carColliders[room] = collision.gameObject.AddComponent<BoxCollider>();
+                    carColliders[room].size = new Vector3(1.69f, .46f, 4.19f);
+                    car.gameObject.SetActive(false);
                 }
             }
             if (overview)
@@ -415,43 +408,6 @@ namespace DesertLantern
                 bags[room] = body;
                 shell.gameObject.SetActive(false);
             }
-        }
-
-        private Transform Sedan(string name, Vector3 center, Material paint)
-        {
-            Transform model = Node(name, center);
-            Piece(model, "Lower chassis", new Vector3(0, .52f, 0), new Vector3(1.69f, .46f, 4.19f), paint, SolidLayer);
-            Piece(model, "Belt line", new Vector3(0, .78f, .29f), new Vector3(1.66f, .24f, 3.60f), paint);
-            Piece(model, "Cabin roof", new Vector3(0, 1.39f, .14f), new Vector3(1.30f, .14f, 1.65f), paint);
-            Piece(model, "Cabin side glazing", new Vector3(0, 1.135f, .14f), new Vector3(1.33f, .42f, 1.48f), window);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                GameObject glass = Piece(model, "Sloped cabin glass", new Vector3(0, 1.07f, .14f + side * .893f),
-                    new Vector3(1.29f, .057f, .67f), window);
-                glass.transform.localRotation = Quaternion.Euler(side * 36, 0, 0);
-                Piece(model, "B-pillar", new Vector3(side * .68f, 1.14f, .12f), new Vector3(.042f, .42f, .091f), paint);
-                Piece(model, "Handle inset", new Vector3(side * .856f, .875f, .45f), new Vector3(.041f, .032f, .14f), chrome);
-                for (int end = -1; end <= 1; end += 2)
-                {
-                    Vector3 tireAt = center + new Vector3(side * .83f, .34f, end * 1.28f);
-                    Transform tire = Cylinder("Tire", tireAt, new Vector3(.33f, .117f, .33f), rubber).transform;
-                    tire.rotation = Quaternion.Euler(0, 0, 90);
-                    tire.SetParent(model, true);
-                    Transform hubcap = Cylinder("Hubcap", tireAt + new Vector3(side * .120f, 0, 0),
-                        new Vector3(.179f, .017f, .179f), chrome).transform;
-                    hubcap.rotation = Quaternion.Euler(0, 0, 90);
-                    hubcap.SetParent(model, true);
-                    Piece(model, end > 0 ? "Headlamp" : "Tail lamp",
-                        new Vector3(side * .58f, .69f, end * 2.10f),
-                        new Vector3(.37f, .13f, .037f), end > 0 ? lamp : carpet);
-                }
-            }
-            Piece(model, "Rear bumper", new Vector3(0, .43f, -2.105f), new Vector3(1.74f, .14f, .14f), chrome);
-            Piece(model, "Front bumper", new Vector3(0, .43f, 2.105f), new Vector3(1.74f, .14f, .14f), chrome);
-            Transform lid = Node("Trunk hinge", center + new Vector3(0, .82f, -1.13f));
-            lid.SetParent(model, true);
-            Piece(lid, "Trunk lid", new Vector3(0, 0, -.46f), new Vector3(1.51f, .082f, .91f), paint);
-            return lid;
         }
 
         public static void RouteAcrossParking(Queue<Vector3> route, Vector3 from, Vector3 to)
@@ -514,6 +470,7 @@ namespace DesertLantern
 
         public void ShowGuestCars(MotelService service, int arrivingRoom, float progress)
         {
+            ShowRoadsideVacancy(service);
             for (int room = 0; room < trunks.Length; room++)
             {
                 Transform sedan = trunks[room].parent;

@@ -41,27 +41,27 @@ namespace DesertLantern
             materials.Add(signMaterial);
             RefreshSignAtlas(signFont);
             Font.textureRebuilt += RefreshSignAtlas;
-            sand = Surface(new Color32(151, 136, 112, 255), .58f, 3);
-            asphalt = Surface(new Color32(91, 81, 75, 255), .44f, 43, .08f);
+            sand = ExteriorFinish("Ground", new Color(1f, .88f, .70f), Vector2.one * .39f, .60f);
+            asphalt = ExteriorFinish("Asphalt", new Color(.94f, .91f, .88f), Vector2.one * .33f, .68f);
             plaster = Surface(new Color32(178, 164, 141, 255), .36f, 22, .16f);
             wood = Surface(new Color32(97, 74, 55, 255), .43f, 15, .24f, grainStretch: .18f);
             teal = Surface(new Color32(49, 91, 85, 255), .49f, 20, .21f);
-            roof = Surface(new Color32(75, 64, 55, 255), .57f, 15);
-            roof.SetFloat("_RoofCourses", 1);
+            roof = ExteriorFinish("Roof", new Color(.83f, .76f, .70f), new Vector2(.53f, .56f), .85f);
             window = Surface(new Color32(52, 61, 63, 255), .14f, 9, .75f);
             cream = Surface(new Color32(232, 185, 111, 255), .38f, 10);
             iron = Surface(new Color32(102, 87, 68, 255), .78f, 8);
 
-            ApplySurfaceDetail(asphalt, "Asphalt", .46f, .90f);
             ApplySurfaceDetail(plaster, "Plaster", .34f, .62f);
             ApplySurfaceDetail(wood, "Wood", 1.20f, .76f);
             CreateFinishes();
+            PrepareExteriorFinishes();
             Lighting(overview);
             Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
             Box("Parking lot", new Vector3(0, -.14f, -2.4f), new Vector3(34, .28f, 25), asphalt, GroundLayer);
-            Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f), asphalt);
+            Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f),
+                ExteriorFinish("Cracked", new Color(.77f, .75f, .71f), new Vector2(.19f, .29f), .72f));
             for (int i = -20; i <= 20; i++)
-                Box("Road center stripe", new Vector3(i * 7, .009f, -17), new Vector3(2.8f, .009f, .09f), cream);
+                ForecourtMark("Weathered highway stripe", new Vector3(i * 7, .009f, -17), new Vector2(2.8f, .09f), 0, chippedPaint);
 
             BuildRoomWing(overview);
             BuildExpansionGrounds();
@@ -72,8 +72,12 @@ namespace DesertLantern
             BuildRoadsideFeatures();
             BuildDesert();
             BuildPlanting();
+            BuildDesertProps();
             if (!overview)
+            {
                 BuildForecourtDetails();
+                BuildExteriorForecourt();
+            }
             BuildParking(overview);
             if (!overview)
             {
@@ -212,6 +216,7 @@ namespace DesertLantern
             }
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);
+            UpdateExteriorLights(daylight);
             UpdateReceptionLighting(daylight, warm, quality);
             clockHour.localRotation = Quaternion.Euler(0, 0, -hour * 30f);
             clockMinuteHand.localRotation = Quaternion.Euler(0, 0, -(absoluteMinute % 60) * 6f);

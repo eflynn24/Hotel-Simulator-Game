@@ -1,0 +1,256 @@
+{
+  "surfaces": [
+    {
+      "name": "Steel_Grey",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5840784178911641,
+        "g": 0.6038273388553378,
+        "b": 0.6104955708078648,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.2,
+      "roughness": 0.45
+    },
+    {
+      "name": "Steel_Dark",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.06847816984440017,
+        "g": 0.07618538148130785,
+        "b": 0.08650046203654976,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.3,
+      "roughness": 0.45
+    },
+    {
+      "name": "Galv",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.45641102318040466,
+        "g": 0.4851499400560704,
+        "b": 0.5028864580325687,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.8,
+      "roughness": 0.35
+    },
+    {
+      "name": "Plastic_Light",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6724431569576875,
+        "g": 0.6866853124353135,
+        "b": 0.6724431569576875,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.45
+    },
+    {
+      "name": "Plastic_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.014443843596092545,
+        "g": 0.01520851442291271,
+        "b": 0.017641954488384078,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.45
+    },
+    {
+      "name": "Glass",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.7912979403326302,
+        "g": 0.8713671191987972,
+        "b": 0.9046611743911496,
+        "a": 0.28
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0.1,
+      "roughness": 0.04
+    },
+    {
+      "name": "Label_Blank",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9046611743911496,
+        "g": 0.8879231178819663,
+        "b": 0.8227857543962835,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.8
+    },
+    {
+      "name": "Chrome",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.6938717612919899,
+        "g": 0.7230551289219693,
+        "b": 0.7454042095403874,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.12
+    },
+    {
+      "name": "Dial_White",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.9215818562772946,
+        "g": 0.9215818562772946,
+        "b": 0.8713671191987972,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Pointer",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.012286488356915872,
+        "g": 0.012983032342173012,
+        "b": 0.014443843596092545,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.4
+    },
+    {
+      "name": "Disc_Silver",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.5840784178911641,
+        "g": 0.6104955708078648,
+        "b": 0.6307571363461468,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.25
+    },
+    {
+      "name": "Mark_Black",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.006048833022857054,
+        "g": 0.006048833022857054,
+        "b": 0.006995410187265387,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    }
+  ]
+}

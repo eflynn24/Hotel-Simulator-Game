@@ -1,0 +1,67 @@
+{
+  "surfaces": [
+    {
+      "name": "Galv",
+      "albedo": "Map0",
+      "normal": "Map1",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.42
+    },
+    {
+      "name": "Steel",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 0.4851499400560704,
+        "g": 0.5088813208549338,
+        "b": 0.5394794890121072,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 0.3
+    },
+    {
+      "name": "Lens_Warm",
+      "albedo": "",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 0.8713671191987972,
+        "b": 0.6239603916750761,
+        "a": 1
+      },
+      "emission": {
+        "r": 1,
+        "g": 0.6938717612919899,
+        "b": 0.35153259950043936,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.25
+    }
+  ]
+}

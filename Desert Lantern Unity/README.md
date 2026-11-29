@@ -117,3 +117,5 @@ for details on build compression and server headers.
 ## Lobby art credits
 
 [Model, texture, and art credits](Assets/Resources/Lobby/Attribution.txt) list the original sources, licenses, and motel adaptations.
+
+[Exterior asset manifest](EXTERIOR_ASSETS.md) lists the models, materials, licenses, and benchmark packs used for the motel grounds.

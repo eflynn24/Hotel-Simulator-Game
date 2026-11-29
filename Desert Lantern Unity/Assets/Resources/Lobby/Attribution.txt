@@ -26,3 +26,6 @@ https://polyhaven.com/a/mounted_fluorescent_lights
 https://polyhaven.com/a/american_walnut_veneer
 https://polyhaven.com/a/painted_plaster_wall
 https://polyhaven.com/a/patterned_terracotta_tiling
+
+Exterior model and texture credits:
+https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Unity/EXTERIOR_ASSETS.md
