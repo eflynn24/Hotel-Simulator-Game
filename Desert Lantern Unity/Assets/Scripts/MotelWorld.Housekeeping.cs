@@ -10,8 +10,6 @@ namespace DesertLantern
         private readonly GameObject[] lostProperty = new GameObject[MotelService.RoomCount];
         public static readonly Vector3 CartStation = new Vector3(-13.09f, 0, 6.66f);
         private Transform housekeepingCart;
-        private TextMesh laundryStatus;
-        private TextMesh laundryStock;
         private Transform storedVacuum;
         private readonly Transform[] cleaningTools = new Transform[MotelService.CleaningTaskCount];
 
@@ -211,8 +209,7 @@ namespace DesertLantern
             Box("Washer conduit", new Vector3(-16.77f, 1.46f, 6.62f),
                 new Vector3(.065f, .92f, .044f), steel);
             Sign("LAUNDRY", new Vector3(-16.16f, 1.52f, 6.02f), .16f, Color.white);
-            laundryStatus = Sign("Ready", new Vector3(-16.16f, 1.33f, 6.02f), .12f, Color.white);
-            laundryStock = Sign("Bags 0   Soap 0", new Vector3(-16.16f, 1.16f, 6.02f), .11f, Color.white);
+
             storedVacuum = BuildVacuum("Stored vacuum", new Vector3(-12.69f, 0, 5.29f));
             storedVacuum.gameObject.SetActive(false);
 
@@ -319,12 +316,6 @@ namespace DesertLantern
             }
             if (storedVacuum.gameObject.activeSelf != (service.Vacuums > 0))
                 storedVacuum.gameObject.SetActive(service.Vacuums > 0);
-            string stock = $"Bags {service.TrashBags}   Soap {service.Detergent}";
-            if (laundryStock.text != stock)
-                laundryStock.text = stock;
-            string status = service.WasherBroken ? "Out of order" : service.LaundryRunning ? "Washing" : "Ready";
-            if (laundryStatus.text != status)
-                laundryStatus.text = status;
         }
     }
 }

@@ -358,12 +358,6 @@ namespace DesertLantern
                     else
                         TaskDestination(MotelWorld.ComputerApproach);
                     break;
-                case OperationKind.Phone:
-                    if (AtPhone(caretaker.Position))
-                        OpenPhone();
-                    else
-                        TaskDestination(MotelWorld.PhoneApproach);
-                    break;
                 case OperationKind.Guest:
                     OpenGuestMenu(room);
                     break;
@@ -493,7 +487,7 @@ namespace DesertLantern
             DrawFittedText(new Rect(body.x, body.y, body.width, 26 * scale),
                 due ? GuestTaskTitle(service, room) : service.RequestSatisfied(room) ? "Request completed" : "No open supply request", detail);
             DrawFittedText(new Rect(body.x, body.y + 28 * scale, body.width, 22 * scale),
-                $"{service.StayGuest(room)} · Room {room + 1}", label);
+                $"{service.StayGuest(room)} · Room {room + 101}", label);
 
             if (due)
             {

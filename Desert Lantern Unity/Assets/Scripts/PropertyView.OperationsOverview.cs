@@ -5,13 +5,10 @@ namespace DesertLantern
 {
     public sealed partial class PropertyView
     {
-        private const string GuidePreference = "DesertLantern.HideFirstDayGuide";
         private readonly List<OperationTask> dashboardTasks = new List<OperationTask>();
         private Vector2 dashboardScroll;
         private int queuedComputerTab = -1;
         private ReservationView queuedBookingView;
-        private Rect guidePanel;
-        private bool? guideHidden;
 
         private void GoToComputer(int tab, ReservationView reservations = ReservationView.Calendar)
         {
@@ -39,6 +36,19 @@ namespace DesertLantern
         private void DrawOperationsOverview(Rect area, float scale)
         {
             MotelService service = Service;
+            DrawBusinessControls(new Rect(area.x + area.width * .58f, area.y + 390 * scale,
+                area.width * .42f, 34 * scale), scale);
+            if (service.GuidedFirstDay)
+            {
+                DrawFittedText(new Rect(area.x, area.y + 15 * scale, area.width, 36 * scale),
+                    FirstDayObjective(service.FirstDayStep), detail);
+                DrawFittedText(new Rect(area.x, area.y + 58 * scale, area.width, 30 * scale),
+                    $"Operating cash ${service.Cash:N0}  ·  {service.RoomCapacity} rooms", label);
+                if (service.FirstDayStep is FirstDay.OrderSupplies or FirstDay.ReceiveDelivery or FirstDay.PrepareRoom or FirstDay.TurnOver &&
+                    BookingButton(new Rect(area.x, area.y + 110 * scale, area.width, 35 * scale), "Supplies", DeskPriority))
+                    OpenComputer(SuppliesTab);
+                return;
+            }
             service.ReadOperations(dashboardTasks);
             int ready = 0;
             int shortages = 0;
@@ -128,7 +138,7 @@ namespace DesertLantern
                 GUI.EndScrollView();
             }
 
-            Rect goal = new Rect(area.x, area.yMax - 35 * scale, area.width - 6 * scale, 30 * scale);
+            Rect goal = new Rect(area.x, area.yMax - 35 * scale, area.width * .56f, 30 * scale);
             if (BookingButton(goal, employeeCount == StaffNames.Length ? "Fully staffed · Review property expansion" :
                 $"County goal · Staff the motel to unlock the next property ({employeeCount}/{StaffNames.Length})", DeskSurface))
                 OpenComputer(employeeCount == StaffNames.Length ? ExpansionTab : StaffTab);
@@ -183,39 +193,5 @@ namespace DesertLantern
             }
         }
 
-        private void DrawFirstDayGuide(Rect screen, float scale, float margin)
-        {
-            guidePanel = default;
-            if (Modal || Service.ClockMinute >= MotelService.MinutesPerDay)
-                return;
-            guideHidden ??= PlayerPrefs.GetInt(GuidePreference) != 0;
-            if (guideHidden.Value)
-                return;
-
-            MotelService service = Service;
-            string hint;
-            if (service.PendingOrderCount > 0)
-                hint = "Use the notebook to track crates and find the shelves in Housekeeping.";
-            else if (service.CompletedOrderCount == 0 && service.Towels <= MotelService.MinimumStock(1))
-                hint = "Start with supplies. Open the notebook to reorder and track deliveries.";
-            else if (GuestWaiting)
-                hint = "Check in your guest at reception. Pick up the assigned key and hand it over.";
-            else if (service.VisitedRooms != 0)
-                hint = "Use the notebook for guest requests and the room checklist after checkout.";
-            else
-                hint = "Check upcoming stays in Bookings. Press E at the reception computer.";
-
-            float width = Mathf.Min(440 * scale, screen.width - 2 * margin);
-            guidePanel = new Rect(screen.xMax - margin - width, margin + 101 * scale, width, 39 * scale);
-            DeskFrame(guidePanel, DeskShell, DeskTrim, 5 * scale, 1);
-            var open = new Rect(guidePanel.x + 5 * scale, guidePanel.y + 4 * scale, width - 37 * scale, 31 * scale);
-            if (BookingButton(open, hint, DeskSurface))
-                SetReceptionPanel(ReceptionPanel.Notebook);
-            if (BookingButton(new Rect(open.xMax + 3 * scale, open.y, 27 * scale, open.height), "×", DeskSurface))
-            {
-                guideHidden = true;
-                PlayerPrefs.SetInt(GuidePreference, 1);
-            }
-        }
     }
 }

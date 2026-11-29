@@ -104,7 +104,6 @@ namespace DesertLantern
                 try
                 {
                     lanService = CountyPortfolio.DecodeMotel(saved, PropertyId.RoadsideMotel);
-                    lanService.RecoverReceptionSession();
                     lanService.ResetGuestTaskAssignments();
                     lanService.ResetOperationClaims();
                     lanService.RecoverBag(lanService.Carrier);
@@ -115,7 +114,7 @@ namespace DesertLantern
                 {
                     Debug.LogWarning($"LAN motel save could not be loaded: {exception.Message}");
                     PlayerPrefs.SetString(LanSaveKey + ".recovery", saved);
-                    lanService = MotelService.New();
+                    lanService = MotelService.NewGuided();
                 }
             }
             lastLanSave = lanService;
@@ -167,6 +166,8 @@ namespace DesertLantern
                 bool fresh = Time.unscaledTime - peer.LastInput <= InputTimeout;
                 Vector3 movement = fresh ? new Vector3(peer.Direction.x, 0, peer.Direction.y) : Vector3.zero;
                 Drive(peer.Walker, peer.Route, movement, fresh && peer.Run, delta);
+                if (Service.FirstDayStep == FirstDay.FindReception && InsideOffice(peer.Walker.Position))
+                    HandleOpeningDay(0, peer.Walker.Position);
             }
 
             UpdateGuest(delta);
@@ -189,7 +190,6 @@ namespace DesertLantern
             foreach (ulong id in departing)
             {
                 MotelService service = Service;
-                service.ReleasePhone(id);
                 service.ReleaseGuestTasks(id);
                 service.ReleaseOperations(id);
                 service.RecoverBag(id);
@@ -331,7 +331,7 @@ namespace DesertLantern
             else if (action == ClockSpeedAction && (position.x == 1 || position.x == 2 ||
                 position.x == 4 || position.x == 8))
                 SetClockSpeed((byte)position.x);
-            else if (action == AnswerPhoneAction || action == DeclinePhoneAction || action == ReturnPhoneAction || action == HireBellhopAction)
+            else if (action == AnswerPhoneAction || action == DeclinePhoneAction || action == HireBellhopAction)
                 HandleGuestAction(action, 0, peer.Walker.Position, id);
             else if (action == SellUpgradeAction && position.x >= 0 && position.x < 2 * Guests.Length &&
                 position.x == Mathf.Floor(position.x))
@@ -360,6 +360,8 @@ namespace DesertLantern
                 HandleExpansionAction(position, peer.Walker.Position);
             else if (action == PropertyCareAction)
                 HandlePropertyCare(id, position, peer.Walker.Position);
+            else if (action == OpeningDayAction)
+                HandleOpeningDay(position.x, peer.Walker.Position);
             else if (action == StaffAction)
                 HandleOperations(action, position, peer.Walker.Position);
             else if (action == CartOrderAction && position.x >= 0 && position.x <= 65535 &&
@@ -371,7 +373,7 @@ namespace DesertLantern
                 TryPurchase((int)position.x, peer.Walker.Position);
             else if (action == DeskCheckInAction || action == DeskCheckOutAction || action == ConfirmReservationAction || action == OnlineApprovalAction)
                 HandleDeskAction(action, position, peer.Walker.Position);
-            else if (action == BookRoomAction || action == EditBookingAction || action == AcceptPhoneAction)
+            else if (action == BookRoomAction || action == EditBookingAction)
                 ChangeBooking(action, position, peer.Walker.Position, id);
             else if (action == DoorAction && Finite(position.x) && position.x >= 0 && position.x < Guests.Length)
                 ToggleDoor((int)position.x, peer.Walker.Position);

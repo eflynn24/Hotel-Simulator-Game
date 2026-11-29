@@ -230,7 +230,8 @@ namespace DesertLantern
             sun.color = new Color(1, .92f, .78f);
             sun.intensity = 1.12f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .72f;
+            sun.shadowStrength = .82f;
+            sun.shadowNormalBias = .28f;
             RenderSettings.sun = daylightSun = sun;
             if (!overview && Resources.Load<Shader>("MotelSky") is Shader skyShader && skyShader.isSupported)
             {

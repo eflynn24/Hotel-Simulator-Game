@@ -22,17 +22,9 @@ namespace DesertLantern
         private int lastStaffWork;
         private FixedList128Bytes<int> missedCallTimes;
 
-        public bool BookingCallRinging => ClockMinute >= NextPhoneCall && answeredCall != NextPhoneCall;
-        public bool CanBookPhone => answeredCall == NextPhoneCall;
-        public bool PhoneRinging => BookingCallRinging || WaitingRequest(true) >= 0;
+        public bool PhoneRinging => WaitingRequest(true) >= 0;
         public int MissedHistoryCount => missedCallTimes.Length;
         public int MissedCallTime(int index) => missedCallTimes[index];
-
-        public void FinishPhoneBooking()
-        {
-            NextPhoneCall = ClockMinute + Math.Max(105, 340 - Demand * 2);
-            bookingPhoneOwner = 0;
-        }
 
         public GuestRequestKind KindOfRequest(int room) => (GuestRequestKind)requestKinds[room];
         public int GuestId(int room) => checkInMinutes[room] * RoomCount + room;
@@ -115,12 +107,6 @@ namespace DesertLantern
 
         private void AdvanceOperations(int previous)
         {
-            if (ClockMinute >= NextPhoneCall + PhonePatienceMinutes)
-            {
-                if (BookingCallRinging || CanBookPhone)
-                    MissBookingCall();
-            }
-
             for (int room = 0; room < RoomCount; room++)
             {
                 int bit = 1 << room;
@@ -130,7 +116,8 @@ namespace DesertLantern
                 {
                     if (ClockMinute >= requestMinutes[room] + 330 && checkoutMinutes[room] > ClockMinute + 120)
                     {
-                        requestKinds[room] = (byte)((requestKinds[room] + 1) % 3);
+                        requestKinds[room] = (byte)(requestKinds[room] == (byte)GuestRequestKind.Towel
+                            ? GuestRequestKind.Toiletries : GuestRequestKind.Towel);
                         requestMinutes[room] = ClockMinute + 20;
                         KnownRequests &= (ushort)~bit;
                         FulfilledRequests &= (ushort)~bit;

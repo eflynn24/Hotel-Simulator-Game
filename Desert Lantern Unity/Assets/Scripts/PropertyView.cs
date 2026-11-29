@@ -125,6 +125,7 @@ namespace DesertLantern
                 UpdateBudgetLobby(delta);
                 return;
             }
+            UpdateFirstDay();
             CheckComputerDestination();
             Vector3 mouse = Input.mousePosition;
             if (!Modal && caretaker != null)
@@ -189,6 +190,7 @@ namespace DesertLantern
             Transform cameraTransform = view.transform;
             cameraTransform.position = Vector3.Lerp(cameraTransform.position, focus + direction * distance, blend);
             cameraTransform.rotation = orbit;
+            caretaker.HideForCloseCamera((cameraTransform.position - focus).sqrMagnitude < 1.15f * 1.15f);
         }
 
         private Vector3 ReadMovement()
@@ -761,7 +763,7 @@ namespace DesertLantern
             if (caretaker == null)
                 return;
 
-            if (lan == null && MotelHudButton(new Rect(screen.width - margin - 309 * scale, margin, 101 * scale, 34 * scale),
+            if (lan == null && !Service.GuidedFirstDay && MotelHudButton(new Rect(screen.width - margin - 309 * scale, margin, 101 * scale, 34 * scale),
                 Campaign.UnreadUpdates > 0 ? $"Phone · {Campaign.UnreadUpdates}" : "Phone", scale, HudIcon.Phone))
                 SetReceptionPanel(ReceptionPanel.Portfolio);
             if (MotelHudButton(new Rect(screen.width - margin - 202 * scale, margin, 107 * scale, 34 * scale),
@@ -776,7 +778,7 @@ namespace DesertLantern
                 else
                     SetDestination(MotelWorld.OfficeApproach);
             }
-            if (escorting && DrawWorldButton(MotelWorld.RoomSign(Occupied), $"Room {Occupied + 1}", 87 * scale, scale))
+            if (escorting && DrawWorldButton(MotelWorld.RoomSign(Occupied), $"Room {Occupied + 101}", 87 * scale, scale))
                 SelectDoor(Occupied);
 
             DrawLuggageMarker(scale);
@@ -784,22 +786,14 @@ namespace DesertLantern
             DrawGuestServiceMarkers(scale);
             DrawHousekeeping(screen, margin, scale);
             DrawMaintenanceMarkers(scale);
-            if (InsideOffice(caretaker.Position) &&
-                DrawWorldButton(MotelWorld.ComputerScreen, "Reception computer", 154 * scale, scale))
-            {
-                if (AtComputer(caretaker.Position))
-                    OpenComputer();
-                else
-                    SetDestination(MotelWorld.ComputerApproach);
-            }
 
             int room = NearRoom();
             string objective = HousekeepingObjective() ?? GuestServiceObjective() ?? (AtComputer(caretaker.Position) ? "E  ·  Open the reception computer" : ServiceObjective()) ?? SupplyObjective() ?? (escorting
-                ? $"Guest checked in · Heading to Room {Occupied + 1}"
+                ? $"Guest checked in · Heading to Room {Occupied + 101}"
                 : AtOffice && Service.CheckoutWaiting() != NoRoom ? "Check out the guest in Reservations"
                 : GuestWaiting && InsideOffice(caretaker.Position) ? deskCheckInApproved
-                    ? $"Give the guest the key for Room {Occupied + 1}" : "Check in the guest in Reservations"
-                : room != NoRoom ? (Service.DoorUnlocked(room) ? $"E  ·  Open or close Room {room + 1}" : $"Room {room + 1} is locked")
+                    ? $"Give the guest the key for Room {Occupied + 101}" : "Check in the guest in Reservations"
+                : room != NoRoom ? (Service.DoorUnlocked(room) ? $"E  ·  Open or close Room {room + 101}" : $"Room {room + 101} is locked")
                 : GuestWaiting ? "Meet your next guest at the Front Office" : vehicleArriving ? "A reserved guest is arriving by car"
                 : guestArriving && guest != null ? "Guest is walking from the parking lot" : "N  ·  Review your next task");
             MotelService reservations = Service;
@@ -826,7 +820,7 @@ namespace DesertLantern
                 onlineNoticeUntil = Time.unscaledTime + 14;
             }
             seenOnlineBookings = confirmedOnline;
-            int pending = reservations.PendingReservationCount;
+            int pending = reservations.GuidedFirstDay ? 0 : reservations.PendingReservationCount;
             bool onlineNotice = Time.unscaledTime < onlineNoticeUntil;
             float noticeX = housekeepingPanel.width > 0 ? housekeepingPanel.xMax + 6 * scale : hud.x;
             float noticeWidth = Mathf.Max(0, Mathf.Min(hud.width, screen.xMax - noticeX - margin));
@@ -845,7 +839,7 @@ namespace DesertLantern
                 }
             }
             Rect lowStock = new Rect(noticeX, noticeBase - (onlineNotice || pending > 0 ? 68 : 34) * scale, noticeWidth, 29 * scale);
-            bool shortage = reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
+            bool shortage = !reservations.GuidedFirstDay && reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
             if (shortage && MotelHudButton(lowStock, $"Low stock · {reservations.Towels} clean towels remaining · Order supplies", scale, HudIcon.Warning))
                 OpenRestock(1);
             DrawFirstDayGuide(screen, scale, margin);
@@ -870,7 +864,13 @@ namespace DesertLantern
             width = Mathf.Min(Mathf.Max(width, button.CalcSize(new GUIContent(text)).x + 12 * scale),
                 Screen.width - 8 * scale);
             float x = Mathf.Clamp(projected.x - width / 2, 4 * scale, Screen.width - width - 4 * scale);
-            return MotelHudButton(new Rect(x, y - 14 * scale, width, 28 * scale), text, scale);
+            if (AtBudgetHotel)
+                return MotelHudButton(new Rect(x, y - 14 * scale, width, 28 * scale), text, scale);
+            var marker = new Rect(projected.x - 11 * scale, y - 11 * scale, 22 * scale, 22 * scale);
+            DeskRound(marker, HudInk, 11 * scale, 1);
+            Rect center = new Rect(marker.center.x - 3 * scale, marker.center.y - 3 * scale, 6 * scale, 6 * scale);
+            DeskRound(center, DeskPriority, 3 * scale, 0);
+            return GUI.Button(marker, GUIContent.none, GUIStyle.none);
         }
 
         private void OnApplicationPause(bool paused)
@@ -975,7 +975,7 @@ namespace DesertLantern
             float left = panel.x + 20 * scale;
             float width = panel.width - 40 * scale;
             GUI.Label(new Rect(left, panel.y + 12 * scale, width, 50 * scale),
-                $"Room {inspectedRoom + 1}", title);
+                $"Room {inspectedRoom + 101}", title);
             string status = service.RoomUnusable(inspectedRoom) ? "Out of service"
                 : service.DoNotDisturb(inspectedRoom) ? "Do not disturb"
                 : service.RoomDirty(inspectedRoom) ? "Needs housekeeping"

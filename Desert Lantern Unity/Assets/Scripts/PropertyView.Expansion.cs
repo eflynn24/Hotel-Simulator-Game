@@ -175,9 +175,9 @@ namespace DesertLantern
                 return;
             if (!service.RoomMealPending(mealRoom))
                 mealRoom = next;
-            if (DrawButton(new Rect(x, y + 87 * scale, width, 30 * scale), $"Room {mealRoom + 1} · Select next order"))
+            if (DrawButton(new Rect(x, y + 87 * scale, width, 30 * scale), $"Room {mealRoom + 101} · Select next order"))
                 mealRoom = next;
-            ExpansionButton(project, ExpansionAction.Operate, x, y, width, scale, 2, $"Send meal to Room {mealRoom + 1} · Earn $18",
+            ExpansionButton(project, ExpansionAction.Operate, x, y, width, scale, 2, $"Send meal to Room {mealRoom + 101} · Earn $18",
                 service.RoomMealStock > 0, mealRoom);
         }
 

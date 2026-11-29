@@ -301,7 +301,7 @@ namespace DesertLantern
                     continue;
 
                 shown++;
-                DrawFittedText(new Rect(area.x, y, gutter, row), $"Room {room + 1}", detail);
+                DrawFittedText(new Rect(area.x, y, gutter, row), $"Room {room + 101}", detail);
                 int selected = SelectedBooking(service);
                 for (int day = 0; day < 7; day++)
                 {
@@ -378,7 +378,7 @@ namespace DesertLantern
                 int room = service.ReservationRoom(index);
                 int start = service.ReservationStart(index);
                 int end = service.ReservationEnd(index);
-                string name = $"{service.ReservationGuest(index)} · Room {room + 1} · {service.ReservationChannel(index)} · " +
+                string name = $"{service.ReservationGuest(index)} · Room {room + 101} · {service.ReservationChannel(index)} · " +
                     $"{MotelService.StayNights(start, end)}n · {MotelService.DisplayTime(reservationView == ReservationView.Departures ? end : start)}";
                 if (BookingButton(new Rect(0, y, width, row - 3 * scale), name, index == selected ? DeskPriority : DeskReserved))
                     SelectBooking(service, index);
@@ -388,7 +388,7 @@ namespace DesertLantern
             {
                 if (!ShowStay(service, room, day))
                     continue;
-                string name = $"{service.StayGuest(room)} · Room {room + 1} · {service.StaySource(room)} · " +
+                string name = $"{service.StayGuest(room)} · Room {room + 101} · {service.StaySource(room)} · " +
                     $"{MotelService.StayNights(service.StayStart(room), service.DepartureMinute(room))}n · Out {MotelService.DisplayTime(service.DepartureMinute(room))}";
                 bool current = room == selectedRoom && selectedArrival < 0;
                 if (BookingButton(new Rect(0, y, width, row - 3 * scale), name, current ? DeskPriority : DeskOccupied))
@@ -452,7 +452,7 @@ namespace DesertLantern
             deskPaperText.fontSize = detail.fontSize;
             deskPaperText.normal.textColor = Ink;
             float split = contents.width / 2;
-            DrawFittedText(new Rect(contents.x, contents.y, split, 22 * scale), $"{name} · Room {room + 1} · {source}", deskPaperText);
+            DrawFittedText(new Rect(contents.x, contents.y, split, 22 * scale), $"{name} · Room {room + 101} · {source}", deskPaperText);
             string condition = service.RoomUnusable(room) ? " · Repairs needed" :
                 service.RoomDirty(room) ? " · Prepare room" : "";
             DrawFittedText(new Rect(contents.x + split, contents.y, split, 22 * scale), status + condition, deskPaperText);

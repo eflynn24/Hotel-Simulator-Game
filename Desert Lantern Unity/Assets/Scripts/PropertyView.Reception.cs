@@ -38,7 +38,7 @@ namespace DesertLantern
             string name = service.ReservationGuest(index);
             string caption = service.ReservationPending(index) && service.ReservationChannel(index) == BookingChannel.WalkIn
                 ? $"{name} · Wants {MotelService.StayNights(service.ReservationStart(index), service.ReservationEnd(index))} nights"
-                : $"{name} · Room {Occupied + 1}";
+                : $"{name} · Room {Occupied + 101}";
             if (Service.ReturningGuest(Occupied))
                 caption += " · Returning";
             int waiting = Mathf.Max(0, Service.ClockMinute - guestWaitStart);
@@ -148,7 +148,7 @@ namespace DesertLantern
                 if (actor == null || !MotelWorld.NearFloor(caretaker.Position, actor.Position) ||
                     MotelWalker.Distance(caretaker.Position, actor.Position) > 3f)
                     continue;
-                string caption = $"{service.StayGuest(room)} · Room {room + 1}";
+                string caption = $"{service.StayGuest(room)} · Room {room + 101}";
                 if (service.RequestOpen(room) || service.OutstandingIssue(room) != GuestIssue.None)
                     caption += " · !";
                 if (DrawWorldButton(actor.Position + Vector3.up * 1.73f, caption, 154 * scale, scale))
@@ -199,12 +199,12 @@ namespace DesertLantern
         {
             float width = area.width / 4;
             DrawFittedText(new Rect(area.x, area.y, area.width, 40 * scale),
-                $"Pick up the key for Room {Occupied + 1}", detail);
+                $"Pick up the key for Room {Occupied + 101}", detail);
             for (int room = 0; room < Guests.Length; room++)
             {
                 GUI.enabled = (Service.UnlockedDoors & (1 << room)) == 0;
                 if (Service.RoomBuilt(room) && DrawButton(new Rect(area.x + room % 4 * width, area.y + (58 + room / 4 * 58) * scale,
-                    width - 5 * scale, 50 * scale), $"Room {room + 1}"))
+                    width - 5 * scale, 50 * scale), $"Room {room + 101}"))
                 {
                     if (lan != null && !lan.IsHost)
                     {
@@ -222,48 +222,13 @@ namespace DesertLantern
         private void DrawPhone(Rect area, float scale)
         {
             MotelService service = Service;
-            if (service.CanBookPhoneFor(LocalWorker))
-            {
-                int start = service.PhoneArrival;
-                int end = MotelService.DepartureForNights(start, service.PhoneNights);
-                int room = service.SuggestRoom(start, end);
-                DrawFittedText(new Rect(area.x, area.y, area.width, 27 * scale),
-                    $"I'd like {service.PhoneNights} nights from {MotelService.DisplayTime(start)}.", detail);
-                DrawFittedText(new Rect(area.x, area.y + 28 * scale, area.width, 25 * scale),
-                    MotelService.PreferenceLabel(service.PhonePreference), label);
-                string quote = room == NoRoom ? "No rooms available for this stay" :
-                    $"Room {room + 1} · ${service.NightlyRate(room)}/night · ${service.NightlyRate(room) * service.PhoneNights} total";
-                DrawFittedText(new Rect(area.x, area.y + 55 * scale, area.width, 25 * scale), quote, label);
-                GUI.enabled = room != NoRoom;
-                if (DrawButton(new Rect(area.x, area.y + 86 * scale, area.width, 32 * scale), "Accept telephone reservation"))
-                    RequestBookingAction(AcceptPhoneAction, new Vector3(room, service.NextPhoneCall, 0));
-                GUI.enabled = true;
-            }
-            else
-            {
-                string status = service.CanBookPhone ? "A coworker is handling the booking call." :
-                    service.BookingCallRinging ? "Incoming reservation call" : service.PhoneRinging ? "Incoming guest call" :
-                    bookingFeedback == "Telephone reservation confirmed" ? bookingFeedback : "No caller on the line";
-                DrawFittedText(new Rect(area.x, area.y, area.width, 27 * scale), status, label);
-                if (service.PhoneRinging && DrawButton(new Rect(area.x, area.y + 34 * scale, area.width, 30 * scale), "Answer call"))
-                    RequestGuestAction(AnswerPhoneAction);
-                if (service.CanReturnBookingCall &&
-                    DrawButton(new Rect(area.x, area.y + 73 * scale, area.width, 30 * scale), "Return missed booking call"))
-                    RequestGuestAction(ReturnPhoneAction);
-            }
-            float half = (area.width - 6 * scale) / 2;
-            if ((service.PhoneRinging || service.CanBookPhoneFor(LocalWorker)) &&
-                DrawButton(new Rect(area.x + half + 6 * scale, area.y + 128 * scale, half, 32 * scale), "Decline call"))
-                RequestGuestAction(DeclinePhoneAction);
-            if (DrawButton(new Rect(area.x, area.y + 128 * scale, half, 32 * scale), "Call supplier"))
-            {
-                SetReceptionPanel(ReceptionPanel.None);
-                OpenComputer(SuppliesTab);
-            }
-            DrawFittedText(new Rect(area.x, area.y + 165 * scale, area.width, 26 * scale), $"Missed calls · {service.MissedCalls}", detail);
-            for (int row = 0; row < Mathf.Min(4, service.MissedHistoryCount); row++)
-                DrawFittedText(new Rect(area.x, area.y + (192 + row * 24) * scale, area.width, 24 * scale),
-                    MotelService.DisplayTime(service.MissedCallTime(service.MissedHistoryCount - 1 - row)), label);
+            DrawFittedText(new Rect(area.x, area.y, area.width, 27 * scale),
+                service.PhoneRinging ? "Incoming guest call" : "No caller on the line", label);
+            if (service.PhoneRinging &&
+                DrawButton(new Rect(area.x, area.y + 34 * scale, area.width, 32 * scale), "Answer guest call"))
+                RequestGuestAction(AnswerPhoneAction);
+            DrawFittedText(new Rect(area.x, area.y + 75 * scale, area.width, 26 * scale),
+                $"Missed guest calls · {service.MissedCalls}", detail);
         }
 
         private void DrawGuestMenu(Rect area, float scale) => DrawGuestTask(area, scale, Service, inspectedGuest);

@@ -25,7 +25,6 @@ namespace DesertLantern
         public static readonly Vector3 PhoneApproach = new Vector3(-8.98f, 0, 6.72f);
         public static readonly Vector3 PhonePosition = new Vector3(-8.92f, 1.30f, 7.17f);
         private readonly List<Light> outdoorLights = new List<Light>();
-        private readonly TextMesh[] supplyCounts = new TextMesh[3];
         private readonly GameObject[,] stockProps = new GameObject[3, 4];
         private AudioSource deskPhone;
         private AudioClip ringClip;
@@ -35,6 +34,9 @@ namespace DesertLantern
 
         public void ShowPurchasedServices(MotelService service)
         {
+            string sign = service.OpenForBusiness ? "VACANCY" : "CLOSED";
+            if (receptionVacancy.text != sign)
+                receptionVacancy.text = sign;
             for (int room = 0; room < tvIndicator.Length; room++)
             {
                 int bit = 1 << room;
@@ -168,15 +170,21 @@ namespace DesertLantern
                     new Vector3(2.19f, .064f, .044f), steel);
                 if (level == 3)
                     continue;
-                supplyCounts[level] = Sign(labels[level] + " 0", new Vector3(shelfX + .66f, height, 7.591f),
-                    .079f, new Color32(254, 223, 172, 255));
                 for (int unit = 0; unit < 4; unit++)
                 {
                     Transform stack = Node("Stock " + labels[level], new Vector3(shelfX - .79f + unit * .48f, height + .035f, 7.94f));
                     if (level == 0)
                     {
-                        Piece(stack, "Cleaning carton", new Vector3(0, .104f, 0), new Vector3(.37f, .20f, .33f), carton);
-                        Piece(stack, "Carton label", new Vector3(.04f, .104f, -.168f), new Vector3(.16f, .10f, .012f), linen);
+                        for (int bottle = 0; bottle < 2; bottle++)
+                        {
+                            float offset = -.09f + bottle * .17f;
+                            Piece(stack, "Cleaning bottle", new Vector3(offset, .106f, 0),
+                                new Vector3(.108f, .207f, .105f), bottle == 0 ? teal : cream);
+                            Piece(stack, "Sprayer neck", new Vector3(offset, .231f, 0),
+                                new Vector3(.062f, .06f, .064f), linen);
+                            Piece(stack, "Trigger nozzle", new Vector3(offset, .268f, -.019f),
+                                new Vector3(.08f, .053f, .12f), trim);
+                        }
                     }
                     else
                     {
@@ -223,13 +231,9 @@ namespace DesertLantern
 
         public void ShowSupplyDelivery(MotelService service, System.Func<ulong, MotelWalker> findCarrier)
         {
-            for (int kind = 0; kind < supplyCounts.Length; kind++)
+            for (int kind = 0; kind < stockProps.GetLength(0); kind++)
             {
                 int count = service.Stock(kind);
-                string name = kind == 0 ? "KITS" : kind == 1 ? "TOWELS" : "LINENS";
-                string text = name + " " + count;
-                if (supplyCounts[kind].text != text)
-                    supplyCounts[kind].text = text;
                 for (int unit = 0; unit < 4; unit++)
                     stockProps[kind, unit].SetActive(unit < count);
             }

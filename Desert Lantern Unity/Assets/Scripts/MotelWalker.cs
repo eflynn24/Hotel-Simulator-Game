@@ -19,6 +19,8 @@ namespace DesertLantern
         private PlayableGraph graph;
         private Vector3 velocity;
         private float fallSpeed;
+        private readonly Renderer[] characterRenderers;
+        private bool hiddenForCamera;
 
         public Vector3 Position => root.position;
         public Quaternion Orientation => root.rotation;
@@ -50,6 +52,7 @@ namespace DesertLantern
             if (prefab == null)
                 throw new InvalidOperationException($"Character model is missing at Resources/{folder}.");
             GameObject model = Object.Instantiate(prefab, root);
+            characterRenderers = model.GetComponentsInChildren<Renderer>(true);
             model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             model.transform.localScale = Vector3.one;
             foreach (Transform bone in model.GetComponentsInChildren<Transform>())
@@ -158,6 +161,15 @@ namespace DesertLantern
             mixer.SetInputWeight(2, moving * sprint);
             walk.SetSpeed(Mathf.Lerp(.78f, 1.35f, moving));
             run.SetSpeed(Mathf.Lerp(.8f, 1.28f, sprint));
+        }
+
+        public void HideForCloseCamera(bool hide)
+        {
+            if (hiddenForCamera == hide)
+                return;
+            hiddenForCamera = hide;
+            foreach (Renderer renderer in characterRenderers)
+                renderer.forceRenderingOff = hide;
         }
 
         public void SetPaused(bool paused)

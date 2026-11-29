@@ -59,7 +59,7 @@ namespace DesertLantern
             {
                 bool reception = furnitureRoom == MotelService.ReceptionFurniture;
                 if (DrawButton(new Rect(x, y, width, 32 * scale), reception ? "Reception · Select room"
-                    : $"Room {furnitureRoom + 1} · Select next"))
+                    : $"Room {furnitureRoom + 101} · Select next"))
                     furnitureRoom = reception ? 0 : furnitureRoom + 1 < service.RoomCapacity
                         ? furnitureRoom + 1 : MotelService.ReceptionFurniture;
                 int quality = reception ? service.ReceptionQuality : service.RoomQuality(furnitureRoom);
@@ -84,7 +84,7 @@ namespace DesertLantern
             {
                 string notice = service.Incident switch
                 {
-                    PropertyIncident.Pests => $"Pest report in Room {service.IncidentRoom + 1}. Check-ins are suspended there.",
+                    PropertyIncident.Pests => $"Pest report in Room {service.IncidentRoom + 101}. Check-ins are suspended there.",
                     PropertyIncident.SuspiciousActivity => "Suspicious activity reported near the parking lot.",
                     PropertyIncident.UtilityEmergency => "Utility disruption. The pool is temporarily closed.",
                     _ => "No incidents pending."

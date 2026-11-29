@@ -1,0 +1,181 @@
+using UnityEngine;
+
+namespace DesertLantern
+{
+    public sealed partial class PropertyView
+    {
+        private const byte OpeningDayAction = 36;
+        private Rect guidePanel;
+
+        private static string FirstDayObjective(FirstDay step) => step switch
+        {
+            FirstDay.FindReception => "Welcome to Desert Lantern Motel",
+            FirstDay.OpenComputer => "Open the reception computer",
+            FirstDay.OrderSupplies => "Order your first supplies",
+            FirstDay.ReceiveDelivery => "Receive your first delivery",
+            FirstDay.PrepareRoom => "Prepare Room 101",
+            FirstDay.OpenBusiness => "Open the motel for business",
+            FirstDay.CheckIn => "Welcome your first guest",
+            FirstDay.ServeGuest => "Deliver an extra towel to Room 101",
+            FirstDay.CheckOut => "Check out your first guest",
+            FirstDay.TurnOver => "Prepare Room 101 for its next guest",
+            FirstDay.Upgrade => "Upgrade your motel",
+            _ => ""
+        };
+
+        private void UpdateFirstDay()
+        {
+            if (caretaker == null || Service.FirstDayStep != FirstDay.FindReception || !InsideOffice(caretaker.Position))
+                return;
+            if (lan == null || lan.IsHost)
+                HandleOpeningDay(0, caretaker.Position);
+        }
+
+        private void RequestOpeningDay(int action)
+        {
+            if (lan != null && !lan.IsHost)
+                lan.State?.ActionRpc(OpeningDayAction, new Vector3(action, 0, 0));
+            else
+                HandleOpeningDay(action, caretaker.Position);
+        }
+
+        private void HandleOpeningDay(float action, Vector3 position)
+        {
+            MotelService service = Service;
+            if (action == 0 && InsideOffice(position))
+                service.ReachReception();
+            else if (AtComputer(position))
+            {
+                if (action == 1)
+                    service.UseReceptionComputer();
+                else if (action == 2 || action == 3)
+                    service.SetBusinessOpen(action == 2);
+                else if (action == 4)
+                    service.PurchaseFirstUpgrade();
+            }
+            if (!service.Equals(Service))
+                Service = service;
+        }
+
+        private void DrawBusinessControls(Rect area, float scale)
+        {
+            MotelService service = Service;
+            if (!service.GuidedFirstDay || service.FirstDayStep == FirstDay.OpenBusiness)
+            {
+                string caption = service.OpenForBusiness ? "Close for Business" : "Open for Business";
+                if (BookingButton(area, caption, service.OpenForBusiness ? DeskSurface : DeskPriority))
+                    RequestOpeningDay(service.OpenForBusiness ? 3 : 2);
+            }
+            else if (service.FirstDayStep == FirstDay.Upgrade)
+            {
+                int price = MotelService.FurnitureCatalog[0].Price;
+                GUI.enabled = service.Cash >= price;
+                if (BookingButton(area, $"Upgrade Room 101 bedding · ${price}", DeskPriority))
+                    RequestOpeningDay(4);
+                GUI.enabled = true;
+            }
+            else
+                DrawFittedText(area, service.OpenForBusiness ? "Open for Business" : "Closed · Complete room preparation", label);
+        }
+
+        private void DrawFirstDayGuide(Rect screen, float scale, float margin)
+        {
+            guidePanel = default;
+            MotelService service = Service;
+            if (Modal || !service.GuidedFirstDay)
+                return;
+
+            FirstDay step = service.FirstDayStep;
+            string hint = step switch
+            {
+                FirstDay.FindReception => "WASD or click to move. Head to reception.",
+                FirstDay.OpenComputer => "Go behind the counter and press E to view your funds.",
+                FirstDay.OrderSupplies => "Use the recommended starter order in Supplies.",
+                FirstDay.ReceiveDelivery => service.CarriedSupplyOrder(LocalWorker) != 0 ?
+                    "Carry the crate to the shelves and press E." : "Collect the delivery crate at the bay with E.",
+                FirstDay.PrepareRoom or FirstDay.TurnOver => !service.CartInUse ?
+                    "Load the housekeeping cart with E." : "Use the Room 101 checklist to clean and restock.",
+                FirstDay.OpenBusiness => "Use Open for Business on the reception computer.",
+                FirstDay.CheckIn => deskCheckInApproved ?
+                    "Pick up the key behind the desk and hand it to the guest." :
+                    "Confirm check-in in Bookings once the guest reaches reception.",
+                FirstDay.ServeGuest => "Track the request in the notebook and collect a clean towel.",
+                FirstDay.CheckOut => service.CheckoutWaiting() >= 0 ?
+                    "Open Bookings and check out the guest at reception." : "The guest will come to reception shortly.",
+                FirstDay.Upgrade => "Buy premium bedding from the reception computer.",
+                _ => ""
+            };
+            float width = Mathf.Min(449 * scale, screen.width - 2 * margin);
+            guidePanel = new Rect(screen.xMax - margin - width, margin + 101 * scale, width, 71 * scale);
+            DeskFrame(guidePanel, DeskShell, DeskTrim, 6 * scale, 1);
+            DrawFittedText(new Rect(guidePanel.x + 10 * scale, guidePanel.y, width - 20 * scale, 29 * scale),
+                FirstDayObjective(step), detail);
+            if (BookingButton(new Rect(guidePanel.x + 6 * scale, guidePanel.y + 32 * scale,
+                width - 12 * scale, 32 * scale), hint, DeskSurface))
+                FollowFirstDay(step, service);
+        }
+
+        private void FollowFirstDay(FirstDay step, MotelService service)
+        {
+            switch (step)
+            {
+                case FirstDay.FindReception:
+                    SetDestination(MotelWorld.GuestSpawn);
+                    break;
+                case FirstDay.OpenComputer:
+                case FirstDay.OpenBusiness:
+                case FirstDay.Upgrade:
+                    GoToComputer(OverviewTab);
+                    break;
+                case FirstDay.OrderSupplies:
+                    GoToComputer(SuppliesTab);
+                    break;
+                case FirstDay.ReceiveDelivery:
+                    if (!RequestSupplyDelivery())
+                        SetDestination(service.CarriedSupplyOrder(LocalWorker) != 0 ? MotelWorld.SupplyStorage : MotelWorld.DeliveryBay);
+                    break;
+                case FirstDay.PrepareRoom:
+                case FirstDay.TurnOver:
+                    if (!service.CartInUse)
+                    {
+                        if (AtHousekeepingCart(caretaker.Position))
+                            RequestPropertyCare(7);
+                        else
+                            SetDestination(MotelWorld.CartStation);
+                    }
+                    else if (MotelWorld.InteriorRoom(caretaker.Position) != 0)
+                    {
+                        if ((service.OpenDoors & 1) != 0)
+                            SetDestination(MotelWorld.CleaningPoint(0, CleaningTask.MakeBeds));
+                        else
+                            SelectDoor(0);
+                    }
+                    break;
+                case FirstDay.CheckIn:
+                    if (deskCheckInApproved && GuestWaiting)
+                    {
+                        if (selectedKeys.ContainsKey(LocalWorker))
+                        {
+                            if (MotelWalker.Distance(caretaker.Position, guest.Position) < 1.4f)
+                                RequestReception();
+                            else
+                                SetDestination(guest.Position + Vector3.left * .7f);
+                        }
+                        else if (AtKeyCounter(caretaker.Position))
+                            SetReceptionPanel(ReceptionPanel.Keys);
+                        else
+                            SetDestination(KeyPickupPoint);
+                    }
+                    else
+                        GoToComputer(ReservationsTab, ReservationView.Arrivals);
+                    break;
+                case FirstDay.ServeGuest:
+                    SetReceptionPanel(ReceptionPanel.Notebook);
+                    break;
+                case FirstDay.CheckOut:
+                    GoToComputer(ReservationsTab, ReservationView.Departures);
+                    break;
+            }
+        }
+    }
+}

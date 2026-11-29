@@ -77,6 +77,7 @@ namespace DesertLantern
                     Service.SerializeServiceTasks(serializer);
                     Service.SerializeOperationQueue(serializer);
                     Service.SerializeParallelDeliveries(serializer);
+                    Service.SerializeFirstDay(serializer);
                 }
                 else
                 {
@@ -99,6 +100,10 @@ namespace DesertLantern
                         Service.SerializeParallelDeliveries(serializer);
                     else
                         Service.EnsureQueuedSupplyIds();
+                    if (reader.Position < reader.Length)
+                        Service.SerializeFirstDay(serializer);
+                    else
+                        Service.MigrateStarterSupplies();
                 }
             }
 

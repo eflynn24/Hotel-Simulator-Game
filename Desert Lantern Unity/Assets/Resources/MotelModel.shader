@@ -33,7 +33,7 @@ Shader "Desert Lantern/Weathered Surface"
         sampler2D _DetailMap;
         half _DetailScale;
         half _DetailStrength;
-        struct Input { float3 worldPos; float3 worldNormal; };
+        struct Input { float3 worldPos; float3 worldNormal; INTERNAL_DATA };
         float hash(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
         float noise(float3 p)
         {
@@ -58,7 +58,8 @@ Shader "Desert Lantern/Weathered Surface"
             half smoothness = _Smoothness + (grain - .5) * .24 * _Wear;
             if (_DetailStrength > 0.0)
             {
-                float3 normal = abs(IN.worldNormal);
+                float3 worldNormal = normalize(WorldNormalVector(IN, float3(0, 0, 1)));
+                float3 normal = abs(worldNormal);
                 float2 uv = IN.worldPos.xy;
                 if (normal.y > max(normal.x, normal.z))
                     uv = IN.worldPos.xz;
@@ -68,6 +69,20 @@ Shader "Desert Lantern/Weathered Surface"
                 fixed4 detail = tex2D(_DetailMap, uv * _DetailScale);
                 albedo *= lerp(1.0, .36 + detail.r * 1.23, _DetailStrength);
                 smoothness = lerp(smoothness, 1.0 - detail.a, _DetailStrength * .65);
+
+                // Derive a surface gradient from the photographed detail in world units.
+                float3 dx = ddx(IN.worldPos);
+                float3 dy = ddy(IN.worldPos);
+                float3 acrossX = cross(dy, worldNormal);
+                float3 acrossY = cross(worldNormal, dx);
+                float determinant = dot(dx, acrossX);
+                float3 gradient = sign(determinant) * (ddx(detail.r) * acrossX + ddy(detail.r) * acrossY)
+                    / max(abs(determinant), .000001);
+                float3 tangent = normalize(WorldNormalVector(IN, float3(1, 0, 0)));
+                float3 bitangent = normalize(WorldNormalVector(IN, float3(0, 1, 0)));
+                float2 relief = clamp(float2(dot(gradient, tangent), dot(gradient, bitangent)) * .011 * _DetailStrength,
+                    -.33, .33);
+                o.Normal = normalize(float3(-relief, 1));
             }
             if (_StuccoWear > 0)
             {

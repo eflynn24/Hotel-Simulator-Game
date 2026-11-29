@@ -68,7 +68,8 @@ namespace DesertLantern
                 decision == ManagementDecision.MaintenanceQuote && Condition(decisionRoom, decisionFixture) == 100))
                 decision = ManagementDecision.None;
             int day = ClockMinute / MinutesPerDay;
-            if (decision != ManagementDecision.None || day == lastDecisionDay || ClockMinute / 15 == previous / 15 ||
+            if (!OpenForBusiness || UsesStarterWorkflow && !CanHandleNewBooking() ||
+                decision != ManagementDecision.None || day == lastDecisionDay || ClockMinute / 15 == previous / 15 ||
                 ClockMinute % MinutesPerDay < 13 * 60 || ClockMinute % MinutesPerDay >= 21 * 60)
                 return;
 

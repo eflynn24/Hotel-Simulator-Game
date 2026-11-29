@@ -135,10 +135,12 @@ namespace DesertLantern
 
         public int RecommendedRestockPacks(int item)
         {
+            if (!RetailSupply(item))
+                return 0;
             int available = Stock(item) + IncomingStock(item);
             if (available > MinimumStock(item))
                 return 0;
-            int target = item is 0 or 4 ? 1 : MinimumStock(item) * 2;
+            int target = MinimumStock(item) * 2;
             return Math.Max(0, (target - available + Catalog[item].Quantity - 1) / Catalog[item].Quantity);
         }
 
@@ -168,7 +170,7 @@ namespace DesertLantern
                     UtilityOutage ? "Resolve the utility outage" : RoomDirty(room) ? "Finish the housekeeping checklist" :
                     (ActiveRooms & (1 << room)) != 0 ? "Check out the current guest before preparing the room" : "";
                 tasks.Add(new OperationTask(OperationKind.Reception, room, start, $"Check in {guest}", "Reception",
-                    start <= ClockMinute ? 2 : 0, start, $"Room {room + 1} key",
+                    start <= ClockMinute ? 2 : 0, start, $"Room {room + 101} key",
                     blocker != "" ? blocker : start > ClockMinute ? "Guest has yet to arrive" : "Prepare and hand over the room key",
                     blocker != "" ? OperationStatus.Blocked : OperationStatus.Pending,
                     Candidate(StaffRole.Receptionist, true, start <= ClockMinute && blocker == "")));
@@ -176,14 +178,6 @@ namespace DesertLantern
 
             for (int room = 0; room < RoomCapacity; room++)
                 ReadRoomOperations(tasks, room);
-
-            if (BookingCallRinging || CanBookPhone || CanReturnBookingCall)
-                tasks.Add(new OperationTask(OperationKind.Phone, 0, CanReturnBookingCall ? missedBookingMinute : NextPhoneCall,
-                    CanReturnBookingCall ? "Return a missed booking call" : "Take a telephone reservation", "Reception telephone",
-                    2, CanReturnBookingCall ? -1 : NextPhoneCall + PhonePatienceMinutes, "Available room", "Use the reception phone",
-                    CanBookPhone ? OperationStatus.InProgress : OperationStatus.Pending,
-                    Candidate(StaffRole.Receptionist, true, BookingCallRinging),
-                    CanBookPhone && bookingPhoneOwner != ReceptionPhoneWorker ? bookingPhoneOwner : null));
 
             foreach (Fixture fixture in new[] { Fixture.Washer, Fixture.Router })
                 ReadMaintenance(tasks, 0, fixture);
@@ -232,7 +226,7 @@ namespace DesertLantern
 
             if (Bag != LuggageStatus.None)
                 tasks.Add(new OperationTask(OperationKind.Luggage, BagRoom, GuestId(BagRoom), "Help with guest luggage",
-                    Bag == LuggageStatus.InCar ? "Guest’s car" : $"Room {BagRoom + 1}", 0, DepartureMinute(BagRoom),
+                    Bag == LuggageStatus.InCar ? "Guest’s car" : $"Room {BagRoom + 101}", 0, DepartureMinute(BagRoom),
                     "Guest suitcase", Bag == LuggageStatus.InCar ? "Pick up the suitcase at the trunk" : "Set it on the luggage rack",
                     Bag == LuggageStatus.Carried ? OperationStatus.InProgress : OperationStatus.Pending,
                     Candidate(StaffRole.Bellhop, true, Bag == LuggageStatus.InCar || Carrier == BellhopId),
@@ -244,6 +238,11 @@ namespace DesertLantern
                 tasks.Add(new OperationTask(OperationKind.Incident, 0, IncidentDue, "Investigate property incident", "Reception computer",
                     2, IncidentDue, next: "Open Reports and investigate", role: Candidate(StaffRole.Manager, Incident == PropertyIncident.UtilityEmergency)));
 
+            if (GuidedFirstDay)
+            {
+                FirstDay step = firstDay;
+                tasks.RemoveAll(task => !FirstDayTaskVisible(step, task.Kind));
+            }
             tasks.Sort(CompareOperations);
             int busyRoles = 0;
             for (int index = 0; index < tasks.Count; index++)
@@ -301,7 +300,7 @@ namespace DesertLantern
 
         private void ReadRoomOperations(List<OperationTask> tasks, int room)
         {
-            string location = $"Room {room + 1}";
+            string location = $"Room {room + 101}";
             bool occupied = (ActiveRooms & (1 << room)) != 0;
             if (occupied)
             {
@@ -322,7 +321,7 @@ namespace DesertLantern
                 string next = blocked ? HousekeepingBlocker(room) :
                     owner.HasValue && (!CartInUse || CartCarrier != owner) ? "Load the cart in Housekeeping" : "Complete the room checklist";
                 tasks.Add(new OperationTask(OperationKind.Cleaning, room, GuestId(room), $"Prepare {location.ToLowerInvariant()}", location,
-                    PriorityCleaning(room) ? 2 : 1, CleaningDeadline(room), "Cart · trash bags · linens · towels · toiletries",
+                    PriorityCleaning(room) ? 2 : 1, CleaningDeadline(room), "Cart · linens · towels · bathroom supplies",
                     $"{Cleanliness(room)}% ready · {next}", blocked ? OperationStatus.Blocked :
                     Cleanliness(room) > 0 ? OperationStatus.InProgress : OperationStatus.Pending,
                     Candidate(StaffRole.Housekeeper, PriorityCleaning(room), !blocked && !owner.HasValue), owner));
@@ -362,18 +361,18 @@ namespace DesertLantern
         {
             if (DoNotDisturb(room))
                 return "Wait for the guest to remove Do not disturb";
-            if (TaskPending(room, CleaningTask.Trash) && TrashBags == 0)
+            if (!UsesStarterWorkflow && TaskPending(room, CleaningTask.Trash) && TrashBags == 0)
                 return "Order trash bags or refill the housekeeping cart";
             if (TaskPending(room, CleaningTask.Wipe) && CleaningKits == 0)
-                return "Order a reusable cleaning kit";
+                return "Order cleaning supplies";
             if (TaskPending(room, CleaningTask.MakeBeds) && LinenSets < 2)
                 return "Wash or order two clean linen sets";
             if (TaskPending(room, CleaningTask.Bathroom) && Disinfectant == 0)
-                return "Buy disinfectant in Reports and refill the cart";
+                return "Order cleaning supplies and refill the cart";
             if (TaskPending(room, CleaningTask.Vacuum) && Vacuums == 0)
-                return "Order a reusable vacuum";
-            if (TaskPending(room, CleaningTask.Restock) && (Towels == 0 || Toiletries == 0))
-                return Towels == 0 ? "Wash or order clean towels" : "Order toiletries";
+                return "The housekeeping cart needs a vacuum";
+            if (TaskPending(room, CleaningTask.Restock) && (Towels == 0 || Toiletries == 0 || UsesStarterWorkflow && TrashBags == 0))
+                return Towels == 0 ? "Wash or order clean towels" : "Order bathroom supplies";
             return "Complete the prerequisites in the room checklist";
         }
 
@@ -388,7 +387,7 @@ namespace DesertLantern
                 (ActiveRooms & (1 << room)) != 0);
             bool blocked = RepairParts == 0 && Cash < (Insured && broken ? 24 : 65);
             tasks.Add(new OperationTask(OperationKind.Maintenance, target, 0, $"Repair {FixtureTitle(fixture)}",
-                fixture == Fixture.Washer ? "Housekeeping" : fixture == Fixture.Router ? "Reception" : $"Room {room + 1}",
+                fixture == Fixture.Washer ? "Housekeeping" : fixture == Fixture.Router ? "Reception" : $"Room {room + 101}",
                 urgent ? 2 : broken ? 1 : 0, fixture is Fixture.Washer or Fixture.Router ? -1 : CleaningDeadline(room),
                 $"1 repair part or replacement · {Condition(room, fixture)}% condition",
                 blocked ? "Buy repair parts in Reports or earn enough to replace it" : "Inspect the equipment and repair or replace it",
@@ -398,12 +397,12 @@ namespace DesertLantern
 
         private static string HistoryLabel(OperationKind kind, int target) => kind switch
         {
-            OperationKind.Reception => $"Check-in · Room {target + 1}", OperationKind.Checkout => $"Checkout · Room {target + 1}",
-            OperationKind.Cleaning => $"Housekeeping · Room {target + 1}", OperationKind.Approval => $"Booking review · Room {target + 1}",
-            OperationKind.Guest => $"Guest request · Room {target + 1}", OperationKind.Phone => "Telephone reservation",
+            OperationKind.Reception => $"Check-in · Room {target + 101}", OperationKind.Checkout => $"Checkout · Room {target + 101}",
+            OperationKind.Cleaning => $"Housekeeping · Room {target + 101}", OperationKind.Approval => $"Booking review · Room {target + 101}",
+            OperationKind.Guest => $"Guest request · Room {target + 101}", OperationKind.Phone => "Telephone reservation",
             OperationKind.Laundry => "Laundry", OperationKind.Delivery => "Supply delivery",
-            OperationKind.Luggage => $"Luggage · Room {target + 1}", OperationKind.Maintenance => $"Repair {FixtureTitle((Fixture)(target / RoomCount))}",
-            OperationKind.Meal => $"Room service · Room {target + 1}", OperationKind.LostProperty => $"Lost property · Room {target + 1}",
+            OperationKind.Luggage => $"Luggage · Room {target + 101}", OperationKind.Maintenance => $"Repair {FixtureTitle((Fixture)(target / RoomCount))}",
+            OperationKind.Meal => $"Room service · Room {target + 101}", OperationKind.LostProperty => $"Lost property · Room {target + 101}",
             OperationKind.Decision => "Management decision", OperationKind.Incident => "Property incident", _ => "Restock supplies"
         };
 

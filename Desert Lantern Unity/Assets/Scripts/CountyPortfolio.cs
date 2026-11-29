@@ -175,7 +175,7 @@ namespace DesertLantern
                 record.Detailed = DecodeMotel(record.operationalState, record.propertyId);
             }
             if (motel.Detailed.Property == PropertyId.None)
-                motel.Detailed = MotelService.New();
+                motel.Detailed = MotelService.NewGuided();
             if (!registry.ContainsKey(save.lastVisitedProperty))
                 save.lastVisitedProperty = PropertyId.RoadsideMotel;
             InitializeMastery();

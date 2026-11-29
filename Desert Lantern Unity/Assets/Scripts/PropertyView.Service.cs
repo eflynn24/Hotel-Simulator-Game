@@ -11,7 +11,6 @@ namespace DesertLantern
         private const byte ClockSpeedAction = 9;
         private const byte AnswerPhoneAction = 10;
         private const byte DeclinePhoneAction = 26;
-        private const byte ReturnPhoneAction = 27;
         private const byte HireBellhopAction = 12;
         private const byte SellUpgradeAction = 13;
         private static readonly Vector3 BellhopStation = new Vector3(-6.8f, 0, 2.5f);
@@ -283,8 +282,6 @@ namespace DesertLantern
                 service.TryAnswerPhone(worker);
             else if (action == DeclinePhoneAction && AtPhone(point))
                 service.DeclinePhone(worker);
-            else if (action == ReturnPhoneAction && AtPhone(point))
-                service.ReturnBookingCall(worker);
             else if (action == HireBellhopAction && AtComputer(point))
                 service.HireBellhop();
             else if (action == SellUpgradeAction)
@@ -307,7 +304,7 @@ namespace DesertLantern
 
         private void DrawGuestServiceMarkers(float scale)
         {
-            if ((InsideOffice(caretaker.Position) || Service.PhoneRinging) &&
+            if (Service.PhoneRinging &&
                 DrawWorldButton(MotelWorld.PhonePosition + Vector3.up * .55f,
                     Service.PhoneRinging ? "Answer phone" : "Telephone", 127 * scale, scale))
             {
@@ -318,7 +315,7 @@ namespace DesertLantern
             }
             if (VisitorAtDesk && (CheckoutVisitor || (Service.KnownRequests & (1 << visitorRoom)) == 0) &&
                 DrawWorldButton(ServiceQueue + Vector3.up * 1.82f,
-                    CheckoutVisitor ? $"Room {visitorRoom + 1} · Ready to check out" : "Talk to guest", 150 * scale, scale))
+                    CheckoutVisitor ? $"Room {visitorRoom + 101} · Ready to check out" : "Talk to guest", 150 * scale, scale))
             {
                 if (CheckoutVisitor || MotelWalker.Distance(caretaker.Position, ServiceQueue) < 1.30f)
                     RequestReception();
@@ -331,16 +328,16 @@ namespace DesertLantern
         {
             if (Service.PhoneRinging)
                 return AtPhone(caretaker.Position) ? "E  ·  Answer the phone" :
-                    Service.BookingCallRinging ? "Incoming reservation call · Reception phone" : "Incoming guest call · Reception phone";
+                    "Incoming guest call · Reception phone";
             int room = GuestToServe(caretaker.Position);
             if (room != NoRoom)
                 return Service.OwnsGuestTask(room, LocalWorker) && (!Service.RequestNeedsItem(room) || Service.RequestItemCollected(room))
-                    ? $"E  ·  Complete request for Room {room + 1}" : "E  ·  View guest request";
+                    ? $"E  ·  Complete request for Room {room + 101}" : "E  ·  View guest request";
             return VisitorAtDesk && !CheckoutVisitor && (Service.KnownRequests & (1 << visitorRoom)) == 0
                 ? "A guest is waiting to ask for supplies" : null;
         }
 
-        private MotelService lanService = MotelService.New();
+        private MotelService lanService = MotelService.NewGuided();
 
         private MotelService Service
         {
@@ -571,12 +568,12 @@ namespace DesertLantern
             MotelService service = Service;
             if (service.Bag == LuggageStatus.InCar)
                 return AtTrunk(service.BagRoom, caretaker.Position) ? "E  ·  Pick up the suitcase"
-                    : $"Room {service.BagRoom + 1} paid · Collect luggage from their car";
+                    : $"Room {service.BagRoom + 101} paid · Collect luggage from their car";
             if (service.Bag == LuggageStatus.Carried)
                 return service.Carrier == MotelService.BellhopId ? "The bellhop is carrying the luggage" :
                     service.Carrier != LocalWorker ? "A coworker is delivering the luggage"
                     : AtRack(service.BagRoom, caretaker.Position) ? "E  ·  Set luggage on the rack"
-                    : $"Carry the suitcase inside Room {service.BagRoom + 1}";
+                    : $"Carry the suitcase inside Room {service.BagRoom + 101}";
             return null;
         }
 

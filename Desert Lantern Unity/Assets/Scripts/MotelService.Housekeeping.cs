@@ -71,8 +71,9 @@ namespace DesertLantern
                 return 0;
             return task switch
             {
-                CleaningTask.Restock when cartTowels > 0 && cartToiletries > 0 => 1,
-                CleaningTask.Trash when CartBags > 0 => 1,
+                CleaningTask.Restock when cartTowels > 0 && cartToiletries > 0 &&
+                    (!UsesStarterWorkflow || CartBags > 0 || TrashBags > 0) => 1,
+                CleaningTask.Trash when !UsesStarterWorkflow && CartBags > 0 => 1,
                 CleaningTask.Bathroom when CartDisinfectant > 0 => 1,
                 CleaningTask.MakeBeds when CartLinen >= 2 => 2,
                 _ => 0
@@ -88,6 +89,11 @@ namespace DesertLantern
                     cartToiletries -= (byte)units;
                     Towels += units;
                     Toiletries += units;
+                    if (UsesStarterWorkflow && CartBags > 0)
+                    {
+                        CartBags -= (byte)units;
+                        TrashBags += units;
+                    }
                     break;
                 case CleaningTask.Trash:
                     CartBags = (byte)(CartBags - units);
@@ -113,7 +119,8 @@ namespace DesertLantern
             {
                 if (!CartInUse || CartCarrier != worker)
                     return false;
-                if ((task is CleaningTask.Trash or CleaningTask.MakeBeds or CleaningTask.Bathroom or CleaningTask.Restock) &&
+                if ((task is CleaningTask.MakeBeds or CleaningTask.Bathroom or CleaningTask.Restock ||
+                    task == CleaningTask.Trash && !UsesStarterWorkflow) &&
                     CartUnits(task, worker) == 0)
                     return false;
             }
@@ -197,12 +204,12 @@ namespace DesertLantern
                 return false;
             return task switch
             {
-                CleaningTask.Trash => TrashBags > 0,
+                CleaningTask.Trash => UsesStarterWorkflow || TrashBags > 0,
                 CleaningTask.Wipe => CleaningKits > 0,
                 CleaningTask.Vacuum => Vacuums > 0 && !TaskPending(room, CleaningTask.Trash),
                 CleaningTask.MakeBeds => LinenSets >= 2 && !TaskPending(room, CleaningTask.Strip),
                 CleaningTask.Strip => true,
-                CleaningTask.Restock => Towels > 0 && Toiletries > 0 && !TaskPending(room, CleaningTask.Towels),
+                CleaningTask.Restock => (!UsesStarterWorkflow || TrashBags > 0) && Towels > 0 && Toiletries > 0 && !TaskPending(room, CleaningTask.Towels),
                 CleaningTask.Bathroom => Disinfectant > 0,
                 CleaningTask.Mop or CleaningTask.Towels => true,
                 _ => false
@@ -215,7 +222,9 @@ namespace DesertLantern
                 return;
             switch (task)
             {
-                case CleaningTask.Trash: TrashBags--; break;
+                case CleaningTask.Trash:
+                    if (!UsesStarterWorkflow) TrashBags--;
+                    break;
                 case CleaningTask.Bathroom: Disinfectant--; break;
                 case CleaningTask.Towels: DirtyTowels++; break;
                 case CleaningTask.Strip: DirtyLinens += 2; break;
@@ -223,6 +232,7 @@ namespace DesertLantern
                 case CleaningTask.Restock:
                     Towels--;
                     Toiletries--;
+                    if (UsesStarterWorkflow) TrashBags--;
                     restockRooms &= (ushort)~(1 << room);
                     restockedRooms |= (ushort)(1 << room);
                     break;
@@ -234,6 +244,7 @@ namespace DesertLantern
             }
             if (!RoomDirty(room))
             {
+                FirstDayRoomReady(room);
                 FinishOperation(OperationKind.Cleaning, room, GuestId(room));
                 housekeepingRequests &= (ushort)~(1 << room);
                 if ((ActiveRooms & (1 << room)) == 0 && !ForgottenItem(room))

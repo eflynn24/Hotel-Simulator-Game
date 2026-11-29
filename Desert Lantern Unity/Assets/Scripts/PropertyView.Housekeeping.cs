@@ -17,7 +17,7 @@ namespace DesertLantern
         {
             "Remove garbage", "Wipe surfaces", "Vacuum the carpet", "Remove used bed linens",
             "Make beds with clean linens", "Mop the hard floor", "Clean bathroom and toilet",
-            "Collect dirty towels", "Restock towels and toiletries"
+            "Collect dirty towels", "Restock towels, toiletries and toilet paper"
         };
 
         private static readonly CleaningTask[] ChecklistOrder =
@@ -125,7 +125,7 @@ namespace DesertLantern
                 CleaningTask.MakeBeds => service.TaskPending(room, CleaningTask.Strip)
                     ? "Strip beds first" : "Needs 2 clean linen sets",
                 CleaningTask.Restock => service.TaskPending(room, CleaningTask.Towels)
-                    ? "Collect dirty towels first" : "Reload towels and toiletries",
+                    ? "Collect dirty towels first" : "Reload towels, toiletries and toilet paper",
                 _ => ""
             };
         }
@@ -161,12 +161,14 @@ namespace DesertLantern
 
         private string HousekeepingObjective()
         {
+            if (AtHousekeepingCart(caretaker.Position) && (!Service.CartInUse || Service.CartCarrier == LocalWorker))
+                return Service.CartInUse ? "E  ·  Return housekeeping cart" : "E  ·  Load housekeeping cart";
             if (NearLaundry(caretaker.Position))
                 return LaundryDescription(Service);
             int room = MotelWorld.InteriorRoom(caretaker.Position);
             if (TryNearbyCleaningTask(room, out CleaningTask task))
                 return Service.CanCleanFor(room, task, LocalWorker) ? $"E  ·  {CleaningLabels[(int)task]}" : CleaningRequirement(room, task);
-            return room != NoRoom && Service.RoomDirty(room) ? $"Room {room + 1} needs housekeeping" : null;
+            return room != NoRoom && Service.RoomDirty(room) ? $"Room {room + 101} needs housekeeping" : null;
         }
 
         private static bool AtHousekeepingCart(Vector3 position) =>
@@ -192,24 +194,6 @@ namespace DesertLantern
             housekeepingPanel = default;
             MotelService service = Service;
             int inside = MotelWorld.InteriorRoom(caretaker.Position);
-            bool nearStation = MotelWalker.Distance(caretaker.Position, MotelWorld.CartStation) < 7f;
-            if (nearStation && (!service.CartInUse || service.CartCarrier == LocalWorker) &&
-                DrawWorldButton(MotelWorld.CartStation + Vector3.up * .93f,
-                    service.CartInUse ? "Return housekeeping cart" : "Load housekeeping cart", 178 * scale, scale))
-            {
-                if (AtHousekeepingCart(caretaker.Position))
-                    RequestPropertyCare(7);
-                else
-                    SetDestination(MotelWorld.CartStation);
-            }
-            if (nearStation && (service.LaundryRunning || service.DirtyLinens + service.DirtyTowels > 0) &&
-                DrawWorldButton(MotelWorld.LaundryApproach + Vector3.up * 1.43f, "Laundry", 104 * scale, scale))
-            {
-                if (NearLaundry(caretaker.Position))
-                    RequestLaundry();
-                else
-                    SetDestination(MotelWorld.LaundryApproach);
-            }
             if (inside != NoRoom && (service.RoomDirty(inside) ||
                 inside == lastCleanedRoom && Time.unscaledTime < checklistVisibleUntil))
             {
@@ -220,7 +204,7 @@ namespace DesertLantern
                 Rect content = InsetDesk(housekeepingPanel, 10 * scale);
                 int cleanliness = service.Cleanliness(inside);
                 DrawFittedText(new Rect(content.x, content.y, content.width, 23 * scale),
-                    $"Room {inside + 1} · Housekeeping", detail);
+                    $"Room {inside + 101} · Housekeeping", detail);
                 int arrival = service.NextConfirmedArrival(inside);
                 DrawFittedText(new Rect(content.x, content.y + 23 * scale, content.width, 20 * scale),
                     arrival < 0 ? "No upcoming arrival" : $"Next arrival · {MotelService.DisplayTime(arrival)}", label);
@@ -256,7 +240,7 @@ namespace DesertLantern
             {
                 if (!service.RoomDirty(room) || (escorting && room == Occupied))
                     continue;
-                if (DrawWorldButton(MotelWorld.RoomSign(room), service.DoNotDisturb(room) ? "Do not disturb" : service.HousekeepingRequested(room) ? "Housekeeping requested" : $"Room {room + 1} dirty", 132 * scale, scale))
+                if (DrawWorldButton(MotelWorld.RoomSign(room), service.DoNotDisturb(room) ? "Do not disturb" : service.HousekeepingRequested(room) ? "Housekeeping requested" : $"Room {room + 101} dirty", 132 * scale, scale))
                 {
                     if (MotelWorld.NearFloor(caretaker.Position, MotelWorld.RoomDoor(room)) &&
                         MotelWalker.Distance(caretaker.Position, MotelWorld.RoomDoor(room)) <= 1.5f &&

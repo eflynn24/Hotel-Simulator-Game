@@ -74,7 +74,9 @@ namespace DesertLantern
             {
                 var tabRect = new Rect(x + (tabWidth + 6 * scale) * tab, panel.y + 57 * scale, tabWidth, 33 * scale);
                 bool active = tab == computerTab;
-                if (BookingButton(tabRect, ComputerTabs[tab], active ? DeskPriority : DeskSurface, TabIcons[tab]))
+                if ((!Service.GuidedFirstDay || tab is OverviewTab or SuppliesTab or TasksTab ||
+                    tab == ReservationsTab && Service.FirstDayStep is FirstDay.CheckIn or FirstDay.CheckOut) &&
+                    BookingButton(tabRect, ComputerTabs[tab], active ? DeskPriority : DeskSurface, TabIcons[tab]))
                 {
                     computerTab = tab;
                     if (tab == TasksTab)
@@ -135,12 +137,13 @@ namespace DesertLantern
         private const byte DeskCheckOutAction = 29;
         private const byte ConfirmReservationAction = 30;
         private const byte OnlineApprovalAction = 31;
-        private const byte AcceptPhoneAction = 32;
         private bool deskCheckInApproved;
 
         private void OpenComputer(int tab = OverviewTab, bool trackOrders = false)
         {
             queuedComputerTab = -1;
+            if (Service.FirstDayStep is FirstDay.FindReception or FirstDay.OpenComputer)
+                RequestOpeningDay(1);
             computerTab = tab;
             orderHistory = trackOrders;
             if (tab == TasksTab)
@@ -237,8 +240,6 @@ namespace DesertLantern
                     editingReservation = confirmingCancellation = false;
                 }
             }
-            else if (action == AcceptPhoneAction)
-                bookingFeedback = success ? "Telephone reservation confirmed" : "Room unavailable for those dates";
             else if (action == EditBookingAction)
             {
                 if (success && selection.x >= 0 && selection.y >= 0)
@@ -273,12 +274,7 @@ namespace DesertLantern
             int option = (int)data.x / MotelService.RoomCount;
             bool success = false;
             Vector3 selection = new Vector3(room, data.y, data.z);
-            if (action == AcceptPhoneAction)
-            {
-                if (AtPhone(point) && option == 0)
-                    success = service.AcceptPhoneReservation(room, (int)data.y, worker);
-            }
-            else if (AtComputer(point))
+            if (AtComputer(point))
             {
                 if (action == BookRoomAction && option <= (int)BookingPreference.Toiletries)
                     success = service.BookRoom(service.RoomReference(room), (int)data.y, (int)data.z,
@@ -368,7 +364,7 @@ namespace DesertLantern
                     bookingRoom = service.SuggestRoom(bookingStart, end);
                 GUI.enabled = bookingRoom != NoRoom;
                 if (DrawButton(new Rect(row.x + width, row.y + 37 * scale, width - 5 * scale, row.height),
-                    bookingRoom == NoRoom ? "No room available" : $"Room {bookingRoom + 1}"))
+                    bookingRoom == NoRoom ? "No room available" : $"Room {bookingRoom + 101}"))
                     bookingRoom = service.SuggestRoom(bookingStart, end, bookingRoom);
                 GUI.enabled = true;
             }
@@ -439,7 +435,7 @@ namespace DesertLantern
         private void SubmitCart(int cart, Vector3 point)
         {
             MotelService service = Service;
-            if ((AtComputer(point) || AtPhone(point)) && service.OrderCart(cart))
+            if (AtComputer(point) && service.OrderCart(cart))
             {
                 Service = service;
             }
@@ -448,8 +444,9 @@ namespace DesertLantern
         private void DrawSupplyRows(Rect panel, float x, float width, float scale)
         {
             MotelService service = Service;
+            int deliveryMinutes = service.GuidedFirstDay ? MotelService.StarterDeliveryMinutes : MotelService.StandardDeliveryMinutes;
             DrawDeskSummary(new Rect(x, panel.y + 105 * scale, width - 130 * scale, 28 * scale), scale,
-                $"Cash ${service.Cash}   ·   {service.PendingOrderCount} open orders   ·   {MotelService.StandardDeliveryMinutes}m delivery");
+                $"Cash ${service.Cash}   ·   {service.PendingOrderCount} open orders   ·   {deliveryMinutes}m delivery");
             if (DrawButton(new Rect(x + width - 122 * scale, panel.y + 105 * scale, 122 * scale, 28 * scale),
                 orderHistory ? "Shop" : "Track orders"))
                 orderHistory = !orderHistory;
@@ -496,32 +493,36 @@ namespace DesertLantern
                 return;
             }
 
-            var catalogArea = new Rect(x, panel.y + 166 * scale, width, 205 * scale);
+            var catalogArea = new Rect(x, panel.y + 166 * scale, width, 215 * scale);
             supplyScroll = GUI.BeginScrollView(catalogArea, supplyScroll,
-                new Rect(0, 0, width - 29 * scale, MotelService.Catalog.Length * 46 * scale));
+                new Rect(0, 0, width - 29 * scale, 6 * 33 * scale));
             x = 0;
             width -= 29 * scale;
+            int row = 0;
+            int recommended = service.RecommendedCart();
             for (int item = 0; item < MotelService.Catalog.Length; item++)
             {
+                if (!MotelService.RetailSupply(item))
+                    continue;
                 SupplyOffer offer = MotelService.Catalog[item];
                 int quantity = MotelService.CartQuantity(supplyCart, item);
                 int step = 1 << (4 * item);
-                float y = 46 * item * scale;
-                DeskFrame(new Rect(x, y, width, 44 * scale), DeskSurface, DeskTrim, 4 * scale, scale);
-                DrawFittedText(new Rect(x + 8 * scale, y, width - 160 * scale, 25 * scale),
+                float y = 33 * row++ * scale;
+                DeskFrame(new Rect(x, y, width, 32 * scale), DeskSurface, DeskTrim, 4 * scale, scale);
+                DrawFittedText(new Rect(x + 8 * scale, y, width * .30f, 32 * scale),
                     $"{offer.Name} ×{offer.Quantity} · ${offer.Price}", detail);
                 int stock = service.Stock(item);
-                int packs = service.RecommendedRestockPacks(item);
-                string kind = item is 1 or 2 ? "clean" : item is 0 or 4 ? "reusable" : "consumable";
-                DrawFittedText(new Rect(x + 8 * scale, y + 20 * scale, width - 158 * scale, 23 * scale),
-                    $"{stock} {kind} · {service.IncomingStock(item)} incoming" + (packs > 0 ? $" · Recommend {packs} {(packs == 1 ? "pack" : "packs")}" : ""), label);
+                int packs = MotelService.CartQuantity(recommended, item);
+                string kind = item is 1 or 2 ? "clean" : "in stock";
+                DrawFittedText(new Rect(x + width * .30f, y, width * .70f - 152 * scale, 32 * scale),
+                    $"{stock} {kind} · {service.IncomingStock(item)} incoming" + (packs > 0 ? $" · Order {packs * offer.Quantity} · ${packs * offer.Price}" : ""), label);
                 GUI.enabled = quantity > 0;
                 if (DrawButton(new Rect(x + width - 135 * scale, y + 3 * scale, 34 * scale, 29 * scale), "-"))
                     supplyCart -= step;
                 GUI.enabled = true;
                 DrawFittedText(new Rect(x + width - 89 * scale, y + 3 * scale, 40 * scale, 29 * scale),
                     quantity.ToString(), label);
-                GUI.enabled = item == 4 ? quantity == 0 && stock == 0 && service.IncomingStock(item) == 0 : quantity < MotelService.MaxCartQuantity;
+                GUI.enabled = quantity < MotelService.MaxCartQuantity;
                 if (DrawButton(new Rect(x + width - 35 * scale, y + 3 * scale, 35 * scale, 29 * scale), "+"))
                     supplyCart += step;
                 GUI.enabled = true;
@@ -531,23 +532,29 @@ namespace DesertLantern
             x = catalogArea.x;
             width = catalogArea.width;
             int cost = MotelService.CartCost(supplyCart);
-            GUI.enabled = cost > 0 && cost <= service.Cash && service.PendingOrderCount < 9;
-            if (BookingButton(new Rect(x, panel.y + 380 * scale, width, 33 * scale), $"Place order · ${cost}", DeskPriority))
-            {
-                if (lan != null && !lan.IsHost)
-                {
-                    lan.State?.ActionRpc(CartOrderAction, new Vector3(supplyCart & 65535, (uint)supplyCart >> 16, 0));
-                    supplyCart = 0;
-                }
-                else
-                {
-                    int cash = Service.Cash;
-                    SubmitCart(supplyCart, caretaker.Position);
-                    if (Service.Cash != cash)
-                        supplyCart = 0;
-                }
-            }
+            int recommendedCost = MotelService.CartCost(recommended);
+            GUI.enabled = recommendedCost > 0 && recommendedCost <= service.Cash && service.PendingOrderCount < 9;
+            if (BookingButton(new Rect(x, panel.y + 385 * scale, width * .59f, 33 * scale),
+                $"Order recommended supplies · ${recommendedCost}", DeskPriority))
+                SendSupplyCart(recommended);
+            GUI.enabled = cost > 0 && cost <= service.Cash && service.PendingOrderCount < 9 &&
+                service.FirstDayStep != FirstDay.OrderSupplies;
+            if (BookingButton(new Rect(x + width * .60f, panel.y + 385 * scale, width * .40f, 33 * scale),
+                $"Place custom order · ${cost}", DeskSurface) && SendSupplyCart(supplyCart))
+                supplyCart = 0;
             GUI.enabled = true;
+        }
+
+        private bool SendSupplyCart(int cart)
+        {
+            if (lan != null && !lan.IsHost)
+            {
+                lan.State?.ActionRpc(CartOrderAction, new Vector3(cart & 65535, (uint)cart >> 16, 0));
+                return true;
+            }
+            int orders = Service.PendingOrderCount;
+            SubmitCart(cart, caretaker.Position);
+            return Service.PendingOrderCount > orders;
         }
     }
 }

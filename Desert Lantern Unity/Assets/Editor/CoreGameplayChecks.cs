@@ -54,7 +54,8 @@ public static partial class CoreGameplayChecks
         OnlineApproval();
         WalkIn();
         DeskCheckout();
-        Phone();
+        NoTelephoneBookings();
+        GuidedOpening();
         Requests();
         GuestTaskWorkflow();
         SharedOperations();
@@ -72,7 +73,7 @@ public static partial class CoreGameplayChecks
     {
         object service = NewMotel();
         Check((int)Property(service, "ReservationCount") == 0, "new motel has no preloaded reservations");
-        Check(Book(service, 0, 960, 3840, "Telephone"), "telephone reservation");
+        Check(Book(service, 0, 960, 3840, "Online"), "online reservation");
         Check(!Book(service, 0, 970, 1550), "reject overlapping dates");
         Check(Book(service, 0, 3840, 4200), "allow adjacent booking");
         Call(service, "ModifyBooking", 1, 0);
@@ -80,7 +81,7 @@ public static partial class CoreGameplayChecks
         Call(service, "ModifyBooking", 1, 5);
         Check((int)Call(service, "ReservationRoom", 1) == 1 &&
             (int)Call(service, "ReservationStart", 1) == 3840, "move preserves dates");
-        Check(Call(service, "ReservationChannel", 0).ToString() == "Telephone", "preserve calendar channel");
+        Check(Call(service, "ReservationChannel", 0).ToString() == "Online", "preserve calendar channel");
         object transfer = NewMotel();
         Check(Book(transfer, 0, 1300, 2100) && Book(transfer, 1, 1400, 2000), "transfer fixtures");
         string guest = (string)Call(transfer, "ReservationGuest", 0);
@@ -170,51 +171,75 @@ public static partial class CoreGameplayChecks
             !Yes(service, "RoomReadyForGuest", 0), "desk checkout settles once and creates housekeeping work");
     }
 
-    private static void Phone()
+    private static void NoTelephoneBookings()
     {
-        object direct = NewMotel();
-        int ring = Number(direct, "NextPhoneCall");
-        Call(direct, "AdvanceClock", ring);
-        Yes(direct, "TryAnswerPhone", 1ul);
-        Check(!Yes(direct, "AcceptPhoneReservation", 0, ring, 2ul) &&
-            Yes(direct, "AcceptPhoneReservation", 0, ring, 1ul) &&
-            !Yes(direct, "ReservationPending", 0) &&
-            !Yes(direct, "AcceptPhoneReservation", 0, ring, 1ul),
-            "call owner confirms a prefilled telephone booking once");
-
-        object request = NewMotel();
-        Call(request, "AdvanceClock", Number(request, "NextPhoneCall"));
-        Check(Yes(request, "TryAnswerPhone", 1ul), "bookings desk receives the reservation call");
-        Check(!Yes(request, "QueuePhoneReservation", 0, 960, 2400, EnumValue("BookingPreference", "None"), 2ul) &&
-            Yes(request, "QueuePhoneReservation", 0, 960, 2400, EnumValue("BookingPreference", "None"), 1ul) &&
-            (int)Property(request, "PendingReservationCount") == 1 &&
-            Call(request, "ReservationChannel", 0).ToString() == "Telephone", "phone request enters the shared confirmation queue once");
-        Call(request, "AdvanceClock", 960);
-        Check((int)Call(request, "NextArrival") == -1 && Yes(request, "AcceptReservation", 0, 960) &&
-            (int)Call(request, "NextArrival") == 0, "phone guest arrives only after confirmation");
-
         object service = NewMotel();
-        int call = Number(service, "NextPhoneCall");
-        Call(service, "AdvanceClock", call);
-        Check((bool)Property(service, "PhoneRinging"), "incoming call signal");
-        Check(Yes(service, "TryAnswerPhone", 1ul), "first caller answers");
-        Check(!Yes(service, "TryAnswerPhone", 2ul) && !Yes(service, "CanBookPhoneFor", 2ul), "second caller cannot claim booking");
-        Check(!Yes(service, "DeclinePhone", 2ul) && Yes(service, "DeclinePhone", 1ul), "only owner can decline active call");
-        Check(Number(service, "MissedCalls") == 1 && (bool)Property(service, "CanReturnBookingCall"), "declined booking is in missed history");
-        Check(Yes(service, "ReturnBookingCall", 2ul) && Yes(service, "CanBookPhoneFor", 2ul), "callback has exclusive ownership");
-        Call(service, "ReleasePhone", 2ul);
-        Check(Number(service, "MissedCalls") == 2, "disconnect releases call to history");
-        int next = Number(service, "NextPhoneCall");
-        Call(service, "AdvanceClock", next + 55);
-        Check(Number(service, "MissedCalls") == 3, "unanswered call times out exactly once");
+        Call(service, "AdvanceClock", 840);
+        Check(!(bool)Property(service, "PhoneRinging") && !Yes(service, "TryAnswerPhone", 1ul) &&
+            !Book(service, 0, 960, 2400, "Telephone"), "the desk phone only handles existing guests’ requests");
+    }
 
-        service = NewMotel();
-        Set(service, "Cash", 500);
-        Call(service, "ManageStaff", 5, false);
-        Call(service, "AdvanceClock", Number(service, "NextPhoneCall"));
-        Call(service, "WorkMotelShift", false);
-        Check((int)Property(service, "ReservationCount") == 1 &&
-            Call(service, "ReservationChannel", 0).ToString() == "Telephone", "receptionist creates telephone booking");
+    private static void GuidedOpening()
+    {
+        object service = Motel.GetMethod("NewGuided").Invoke(null, null);
+        void Step(string expected) =>
+            Check(Property(service, "FirstDayStep").ToString() == expected, $"guided opening reaches {expected}");
+        void Clean(string task)
+        {
+            object action = EnumValue("CleaningTask", task);
+            Check(Yes(service, "CanCleanFor", 0, action, 0ul), $"guided room can perform {task}");
+            Call(service, "CleanFor", 0, action, 0ul);
+        }
+
+        Step("FindReception");
+        Call(service, "AdvanceClock", 3000);
+        Check(Number(service, "ClockMinute") == 720 && (int)Property(service, "ReservationCount") == 0 &&
+            !Yes(service, "SetBusinessOpen", true), "clock and new bookings wait for opening");
+        Call(service, "ReachReception");
+        Step("OpenComputer");
+        Call(service, "UseReceptionComputer");
+        Step("OrderSupplies");
+        int cart = (int)Call(service, "RecommendedCart");
+        Check(!Yes(service, "Order", 4) && Yes(service, "OrderCart", cart), "bundled order has the supplies needed to start");
+        Step("ReceiveDelivery");
+        service = RoundTrip(service, "SavedState", true);
+        Step("ReceiveDelivery");
+        Call(service, "AdvanceClock", Number(service, "DeliveryDue"));
+        Call(service, "CollectSupply", 0ul);
+        Call(service, "StoreSupply", 0ul);
+        Step("PrepareRoom");
+        Call(service, "ToggleHousekeepingCart", 0ul);
+        Clean("MakeBeds");
+        Clean("Bathroom");
+        Clean("Restock");
+        Step("OpenBusiness");
+        Check(Yes(service, "SetBusinessOpen", true) && (int)Call(service, "NextDeskArrival") == 0, "opening admits a single walk-in to Room 101");
+        int arrival = (int)Call(service, "BookingStart", 0);
+        Check(Yes(service, "AcceptReservation", 0, arrival) && Yes(service, "CheckIn", 0, arrival, arrival),
+            "first guest can check in and pay");
+        Step("ServeGuest");
+        Call(service, "AdvanceClock", arrival + 2000);
+        Check(Number(service, "ClockMinute") == arrival && Yes(service, "RequestOpen", 0) &&
+            Call(service, "KindOfRequest", 0).ToString() == "Towel", "first request stays available until served");
+        object request = Call(service, "RequestReference", 0);
+        Check(Yes(service, "ClaimGuestTask", request, 0ul) && Yes(service, "CollectGuestTask", request, 0ul) &&
+            Yes(service, "DeliverGuestTask", request, 0ul), "first towel is delivered through the shared queue");
+        Step("CheckOut");
+        int departure = (int)Call(service, "DepartureMinute", 0);
+        Call(service, "AdvanceClock", departure + 1000);
+        Check(Number(service, "ClockMinute") == departure &&
+            Yes(service, "TryDeskCheckout", 0, (float)departure, (float)(int)Call(service, "GuestId", 0)),
+            "the first checkout waits for the player");
+        Step("TurnOver");
+        foreach (string task in new[] { "Trash", "Wipe", "Vacuum", "Strip", "MakeBeds", "Mop", "Bathroom", "Towels", "Restock" })
+            Clean(task);
+        Step("Upgrade");
+        Check(Yes(service, "PurchaseFirstUpgrade") && Yes(service, "HasFurniture", 0, 0), "earnings buy the first improvement");
+        Step("Complete");
+        service = RoundTrip(service, null, false);
+        Check(Yes(service, "SetBusinessOpen", false), "a completed tutorial can close to new reservations");
+        Call(service, "AdvanceClock", 2460);
+        Check((int)Property(service, "ReservationCount") == 0, "closed motel keeps quiet even across days");
     }
 
     private static void Requests()
@@ -333,7 +358,7 @@ public static partial class CoreGameplayChecks
             !Yes(service, "StoreSupplyOrder", 2, 6ul) && Number(service, "LinenSets") == 2 && Number(service, "Towels") == 0,
             "a second order can be stocked first after network replication");
         Check(Yes(service, "StoreSupplyOrder", 1, 5ul) && !Yes(service, "StoreSupplyOrder", 1, 5ul) &&
-            Number(service, "CleaningKits") == 2 && Number(service, "Towels") == 12 &&
+            Number(service, "CleaningKits") == 8 && Number(service, "Towels") == 12 &&
             (int)Property(service, "PendingOrderCount") == 0 && (int)Property(service, "CompletedOrderCount") == 2,
             "each crate stocks its own inventory once");
         Set(service, "Cash", 0);
@@ -424,7 +449,7 @@ public static partial class CoreGameplayChecks
 
         object portfolio = Activator.CreateInstance(Portfolio, BindingFlags.NonPublic | BindingFlags.Instance, null,
             new[] { Activator.CreateInstance(Portfolio.GetNestedType("SaveData", BindingFlags.NonPublic), true) }, null);
-        object initial = Field(Call(portfolio, "Business", 0), "Detailed").GetValue(Call(portfolio, "Business", 0));
+        object initial = NewMotel();
         Check(CheckInReserved(initial, 0, 720, 720), "ledger guest check-in");
         Call(portfolio, "UpdateMotel", initial);
         var entries = ((IEnumerable)Property(portfolio, "Ledger")).Cast<object>().ToArray();
@@ -488,7 +513,7 @@ public static partial class CoreGameplayChecks
     private static void BookedVehicleArrivals()
     {
         object service = NewMotel();
-        Check(Book(service, 0, 770, 2100, "Telephone"), "phone reservation schedules a car arrival");
+        Check(Book(service, 0, 770, 2100, "Online"), "online reservation schedules a car arrival");
         Call(service, "AdvanceClock", 769);
         Check((int)Call(service, "NextArrival") == -1 &&
             !Yes(service, "CheckInWithStaff", 0, 769, 769), "early reservation cannot spawn or check in");

@@ -39,12 +39,12 @@ namespace DesertLantern
         public const ulong BellhopId = ulong.MaxValue;
         public static readonly SupplyOffer[] Catalog =
         {
-            new SupplyOffer("Cleaning kit", 12, 1),
+            new SupplyOffer("Cleaning supplies", 12, 4),
             new SupplyOffer("Towels", 18, 4),
-            new SupplyOffer("Linen sets", 26, 2),
-            new SupplyOffer("Trash bags", 8, 4),
+            new SupplyOffer("Bed linens", 26, 2),
+            new SupplyOffer("Toilet paper", 8, 4),
             new SupplyOffer("Vacuum", 45, 1),
-            new SupplyOffer("Detergent", 12, 4),
+            new SupplyOffer("Laundry detergent", 12, 4),
             new SupplyOffer("Pillows", 20, 2),
             new SupplyOffer("Toiletries", 10, 4)
         };
@@ -77,7 +77,11 @@ namespace DesertLantern
         public ulong Carrier;
         public LuggageStatus Bag;
 
-        public static MotelService New()
+        public static MotelService New() => Create(false);
+
+        public static MotelService NewGuided() => Create(true);
+
+        private static MotelService Create(bool guided)
         {
             var service = new MotelService
             {
@@ -96,6 +100,8 @@ namespace DesertLantern
             service.guestTaskOwners.Length = RoomCount;
             service.InitializePropertyCare();
             service.InitializeManagement();
+            if (guided)
+                service.StartFirstDay();
             return service;
         }
 
@@ -262,18 +268,11 @@ namespace DesertLantern
         public bool Book(int room, int start, int end, BookingChannel channel, BookingPreference preference = BookingPreference.None) =>
             BookAtRate(room, start, end, channel, preference, RoomBuilt(room) ? NightlyRate(room) : 0);
 
-        public bool QueuePhoneReservation(int room, int start, int end, BookingPreference preference, ulong worker)
-        {
-            if (!CanBookPhoneFor(worker) || !RoomBuilt(room) ||
-                !BookAtRate(room, start, end, BookingChannel.Telephone, preference, NightlyRate(room), pending: true))
-                return false;
-            FinishPhoneBooking();
-            return true;
-        }
-
         private bool BookAtRate(int room, int start, int end, BookingChannel channel, BookingPreference preference, int rate, bool pending = false)
         {
-            if (reservations.Length + 4 > reservations.Capacity || start < ClockMinute ||
+            if (channel == BookingChannel.Telephone || GuidedFirstDay &&
+                !(firstDay == FirstDay.OpenBusiness && channel == BookingChannel.WalkIn && room == 0) ||
+                reservations.Length + 4 > reservations.Capacity || start < ClockMinute ||
                 end > ClockMinute + 14 * MinutesPerDay || !RoomAvailable(room, start, end))
                 return false;
             reservations.Add(room);
@@ -368,6 +367,12 @@ namespace DesertLantern
         public void AdvanceClock(int now, bool invoiceUtilities)
         {
             int previous = ClockMinute;
+            if (GuidedFirstDay)
+            {
+                ClockMinute = FirstDayClockLimit(now);
+                AdvanceDelivery();
+                return;
+            }
             if (now <= previous)
                 return;
             ClockMinute = now;
@@ -380,7 +385,8 @@ namespace DesertLantern
             AdvanceExpansion(previous);
             AdvanceDecisions(previous);
             GenerateWalkIn();
-            if (!IsBroken(0, Fixture.Router) && previous / MinutesPerDay != now / MinutesPerDay)
+            if (OpenForBusiness && (!UsesStarterWorkflow || CanHandleNewBooking()) &&
+                !IsBroken(0, Fixture.Router) && previous / MinutesPerDay != now / MinutesPerDay)
             {
                 int day = now / MinutesPerDay;
                 int arrival = (day + 1) * MinutesPerDay + 15 * 60;
@@ -435,6 +441,8 @@ namespace DesertLantern
 
         private void GenerateWalkIn()
         {
+            if (!OpenForBusiness || UsesStarterWorkflow && !CanHandleNewBooking())
+                return;
             int hour = ClockMinute % MinutesPerDay / 60;
             if (hour < 9 || hour >= 20 || ClockMinute < Math.Max(OpeningMinute + 120, nextWalkInMinute))
                 return;
@@ -499,6 +507,8 @@ namespace DesertLantern
                 return;
             FinishOperation(OperationKind.Checkout, room, GuestId(room), !assisted);
             completedStays++;
+            if (room == 0 && firstDay == FirstDay.CheckOut)
+                firstDay = FirstDay.TurnOver;
             RoomServiceCheckout(room);
             RecordReview(room, assisted);
             SettleGuest(room);
@@ -557,7 +567,7 @@ namespace DesertLantern
             {
                 int bit = 1 << room;
                 if ((ActiveRooms & bit) != 0 && (KnownRequests & bit) == 0 &&
-                    ((room & 1) == 0) == phone && ClockMinute >= requestMinutes[room])
+                    (!GuidedFirstDay && (room & 1) == 0) == phone && ClockMinute >= requestMinutes[room])
                     return room;
             }
             return -1;
@@ -573,7 +583,7 @@ namespace DesertLantern
                 return null;
             string status = !RequestSuppliesAvailable(room) ? " · Waiting for supplies"
                 : RequestUrgent(room) ? " · Urgent" : "";
-            return $"Room {room + 1} · {RequestLabel(room)} · {RequestWait(room)}m{status}";
+            return $"Room {room + 101} · {RequestLabel(room)} · {RequestWait(room)}m{status}";
         }
 
         public bool RequestOpen(int room) =>
@@ -604,6 +614,7 @@ namespace DesertLantern
             FulfilledRequests |= (ushort)(1 << room);
             satisfiedRequests |= (ushort)(1 << room);
             Post(Account.ServiceRevenue, 5);
+            FirstDayGuestService(room);
         }
 
         public void HireBellhop()
@@ -668,7 +679,14 @@ namespace DesertLantern
                 LateCheckIns |= (ushort)bit;
             checkoutMinutes[room] = departure;
             OpenDoors |= (ushort)bit;
-            if (Bag == LuggageStatus.None)
+            if (firstDay == FirstDay.CheckIn && room == 0)
+            {
+                firstDay = FirstDay.ServeGuest;
+                requestKinds[room] = (byte)GuestRequestKind.Towel;
+                requestMinutes[room] = ClockMinute;
+                AcknowledgeRequest(room);
+            }
+            else if (Bag == LuggageStatus.None)
             {
                 BagRoom = (byte)room;
                 Bag = LuggageStatus.InCar;
@@ -766,7 +784,7 @@ namespace DesertLantern
 
         public static int MinimumStock(int item) => item switch
         {
-            0 => 0,
+            0 => 2,
             4 => 1,
             2 or 3 => 4,
             _ => 2
@@ -782,12 +800,14 @@ namespace DesertLantern
             return packs * Catalog[item].Quantity;
         }
 
-        public bool LowStock(int item) => Stock(item) <= MinimumStock(item) &&
-            (item != 4 || Stock(item) == 0);
+        public bool LowStock(int item) => RetailSupply(item) && Stock(item) <= MinimumStock(item);
 
         private bool OrderCartPriced(int cart, int price, int minutes)
         {
-            if (cart == 0 || PendingOrderCount >= 9 || price > Cash)
+            if (cart == 0 || PendingOrderCount >= 9 || price > Cash ||
+                firstDay == FirstDay.OrderSupplies && !CanStockStarterCart(cart) ||
+                UsesStarterWorkflow && (CartQuantity(cart, 4) != 0 || CartQuantity(cart, 6) != 0) ||
+                GuidedFirstDay && firstDay is not (FirstDay.OrderSupplies or FirstDay.ReceiveDelivery or FirstDay.PrepareRoom or FirstDay.TurnOver))
                 return false;
             for (int item = 0; item < Catalog.Length; item++)
                 if (CartQuantity(cart, item) > MaxCartQuantity)
@@ -800,7 +820,9 @@ namespace DesertLantern
             orderSequence++;
             queuedCarts.Add(cart);
             queuedOrderIds.Add(orderSequence);
-            queuedDue.Add(ClockMinute + minutes);
+            queuedDue.Add(ClockMinute + (GuidedFirstDay ? StarterDeliveryMinutes : minutes));
+            if (firstDay == FirstDay.OrderSupplies)
+                firstDay = FirstDay.ReceiveDelivery;
             LoadNextDelivery();
             return true;
         }
@@ -848,6 +870,10 @@ namespace DesertLantern
         private void StockSupplyOrder(int order, int cart)
         {
             CleaningKits += CartQuantity(cart, 0) * Catalog[0].Quantity;
+            if (UsesStarterWorkflow)
+                Disinfectant += CartQuantity(cart, 0) * Catalog[0].Quantity;
+            if (firstDay == FirstDay.ReceiveDelivery)
+                firstDay = FirstDay.PrepareRoom;
             Towels += CartQuantity(cart, 1) * Catalog[1].Quantity;
             LinenSets += CartQuantity(cart, 2) * Catalog[2].Quantity;
             TrashBags += CartQuantity(cart, 3) * Catalog[3].Quantity;
@@ -926,6 +952,7 @@ namespace DesertLantern
             SerializeServiceTasks(serializer);
             SerializeOperationQueue(serializer);
             SerializeParallelDeliveries(serializer);
+            SerializeFirstDay(serializer);
         }
 
         private void SerializeState<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -988,6 +1015,7 @@ namespace DesertLantern
         }
 
         public bool Equals(MotelService other) =>
+            firstDay == other.firstDay && closedForBusiness == other.closedForBusiness &&
             property == other.property && Cash == other.Cash && ClockMinute == other.ClockMinute && ClockSpeed == other.ClockSpeed && ActiveRooms == other.ActiveRooms &&
             Reviews == other.Reviews && LateCheckIns == other.LateCheckIns && MissedCheckouts == other.MissedCheckouts &&
             BellhopHired == other.BellhopHired && KnownRequests == other.KnownRequests &&

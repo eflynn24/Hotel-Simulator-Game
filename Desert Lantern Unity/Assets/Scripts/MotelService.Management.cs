@@ -139,6 +139,8 @@ namespace DesertLantern
                     _ => GuestRequestKind.Towel
                 }
                 : (GuestRequestKind)((int)preference - 1));
+            if (UsesStarterWorkflow && KindOfRequest(room) == GuestRequestKind.Pillow)
+                requestKinds[room] = (byte)GuestRequestKind.Towel;
         }
 
         public bool NoiseComplaint(int room) => (noiseComplaints & (1 << room)) != 0;
@@ -169,7 +171,8 @@ namespace DesertLantern
                 }
                 return;
             }
-            if (day < nextIncidentDay || previous / MinutesPerDay == day)
+            if (day < nextIncidentDay || previous / MinutesPerDay == day ||
+                UsesStarterWorkflow && !CanHandleNewBooking())
                 return;
 
             incident = (PropertyIncident)(1 + day % 3);

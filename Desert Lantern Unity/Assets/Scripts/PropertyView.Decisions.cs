@@ -30,9 +30,9 @@ namespace DesertLantern
             bool supplier = service.PendingDecision == ManagementDecision.SupplierQuote;
             string heading = vip ? "Unexpected arrival" : supplier ? "Supplier quote" : "Maintenance quote";
             string summary = vip
-                ? $"A walk-in offers $250 for Room {service.DecisionRoom + 1}, held for a ${service.DecisionQuote}/night booking. Displacement costs $35 and 9 reputation."
+                ? $"A walk-in offers $250 for Room {service.DecisionRoom + 101}, held for a ${service.DecisionQuote}/night booking. Displacement costs $35 and 9 reputation."
                 : supplier ? $"Only {service.Towels} towels in stock. Two suppliers are offering a four-towel pack."
-                : $"Room {service.DecisionRoom + 1} · {FixtureName(service.DecisionFixture)} · {service.Condition(service.DecisionRoom, service.DecisionFixture)}% condition.";
+                : $"Room {service.DecisionRoom + 101} · {FixtureName(service.DecisionFixture)} · {service.Condition(service.DecisionRoom, service.DecisionFixture)}% condition.";
             GUI.Label(new Rect(x, panel.y + 138 * scale, width, 31 * scale), heading, detail);
             GUI.Label(new Rect(x, panel.y + 172 * scale, width, 50 * scale), summary, label);
             GUI.Label(new Rect(x, panel.y + 223 * scale, width, 23 * scale),
@@ -42,7 +42,7 @@ namespace DesertLantern
             {
                 "Honor the existing reservation",
                 "Book the $250 guest and bump the booking",
-                upgrade < 0 ? "Upgrade unavailable" : $"Offer Room {upgrade + 1} · $175 · Keep booking"
+                upgrade < 0 ? "Upgrade unavailable" : $"Offer Room {upgrade + 101} · $175 · Keep booking"
             } : supplier ? new[]
             {
                 "Standard · $18 · Delivery in 72m",

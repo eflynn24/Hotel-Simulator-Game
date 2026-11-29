@@ -19,6 +19,8 @@ namespace DesertLantern
 
         public void WorkMotelShift(bool remote)
         {
+            if (GuidedFirstDay)
+                return;
             if (StaffHired(StaffRole.Purchasing))
                 ReorderPropertySupplies();
             if (StaffHired(StaffRole.Security))
@@ -65,17 +67,8 @@ namespace DesertLantern
             int checkout;
             while ((checkout = CheckoutWaiting()) >= 0)
                 CompleteCheckout(checkout, true);
-            if (!PhoneRinging)
-                return;
-            TryAnswerPhone(ReceptionPhoneWorker);
-            if (!CanBookPhoneFor(ReceptionPhoneWorker))
-                return;
-            int room = SuggestRoom(PhoneArrival, DepartureForNights(PhoneArrival, PhoneNights));
-            if (!AcceptPhoneReservation(room, NextPhoneCall, ReceptionPhoneWorker))
-            {
-                FinishOperation(OperationKind.Phone, 0, NextPhoneCall, true);
-                FinishPhoneBooking();
-            }
+            if (PhoneRinging)
+                TryAnswerPhone(0);
         }
 
         private void MoveRemoteLuggage()

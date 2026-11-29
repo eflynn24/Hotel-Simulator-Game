@@ -86,7 +86,7 @@ namespace DesertLantern
             for (int side = -1; side <= 1; side += 2)
                 Box("Door trim", new Vector3(x + side * .59f, 1.08f, 6.39f), new Vector3(.10f, 2.17f, .10f), railPaint);
             Box("Room number enamel", new Vector3(x, 2.34f, 6.354f), new Vector3(.47f, .25f, .065f), teal);
-            Sign((room + 1).ToString("00"), new Vector3(x, 2.34f, 6.308f), .245f, new Color32(245, 203, 125, 255));
+            Sign((room + 101).ToString(), new Vector3(x, 2.34f, 6.308f), .245f, new Color32(245, 203, 125, 255));
 
             Glazing(x + 1.54f, 1.63f, 6.395f, 1.44f, 1.10f);
             Vent(x + 1.54f, .67f, 6.41f);
@@ -317,7 +317,7 @@ namespace DesertLantern
             {
                 Vector3 key = ReceptionKey(room);
                 Box("Room number plate", key + Vector3.up * .09f, new Vector3(.18f, .072f, .025f), brass);
-                Sign((room + 1).ToString("00"), key + new Vector3(0, .09f, -.026f), .068f, Color.black);
+                Sign((room + 101).ToString(), key + new Vector3(0, .09f, -.026f), .068f, Color.black);
                 Transform hook = Node("Room key " + (room + 1), key);
                 Piece(hook, "Hanging brass key", Vector3.down * .044f, new Vector3(.019f, .11f, .021f), brass);
                 Piece(hook, "Key bow", Vector3.up * .015f, new Vector3(.053f, .049f, .024f), brass);
@@ -355,9 +355,9 @@ namespace DesertLantern
                 Box("Venetian blind slat", new Vector3(-11.86f, 2.34f - slat * .052f, 6.27f),
                     new Vector3(.088f, .034f, 2.12f), honey);
             Box("Vacancy sign casing", new Vector3(-11.83f, 1.76f, 5.89f), new Vector3(.068f, .21f, .87f), dark);
-            TextMesh vacancy = Sign("VACANCY", new Vector3(-11.788f, 1.76f, 5.89f), .144f,
+            receptionVacancy = Sign("VACANCY", new Vector3(-11.788f, 1.76f, 5.89f), .144f,
                 new Color32(255, 102, 54, 255));
-            vacancy.transform.rotation = Quaternion.Euler(0, -90, 0);
+            receptionVacancy.transform.rotation = Quaternion.Euler(0, -90, 0);
             Box("Staff door casing", new Vector3(-7.53f, 1.05f, 8.518f), new Vector3(.40f, 2.10f, .079f), honey);
             Box("Staff door", new Vector3(-7.53f, 1.04f, 8.463f), new Vector3(.35f, 2f, .035f), walnut);
             Sign("STAFF", new Vector3(-7.53f, 1.64f, 8.437f), .058f, cream.color);
@@ -393,6 +393,7 @@ namespace DesertLantern
         }
 
         private TextMesh receptionChecklist;
+        private TextMesh receptionVacancy;
         private Transform heldReceptionKey;
         private readonly GameObject[] receptionKeys = new GameObject[MotelService.RoomCount];
 
