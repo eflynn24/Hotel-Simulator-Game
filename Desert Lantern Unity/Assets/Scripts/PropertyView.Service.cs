@@ -12,7 +12,7 @@ namespace DesertLantern
         private const byte HireBellhopAction = 12;
         private const byte SellUpgradeAction = 13;
         private static readonly Vector3 BellhopStation = new Vector3(-6.8f, 0, 2.5f);
-        private static readonly Vector3 ServiceQueue = new Vector3(-8.86f, 0, 5.01f);
+        private static readonly Vector3 ServiceQueue = new Vector3(-8.52f, 0, 5.39f);
         private readonly Queue<Vector3> bellhopRoute = new Queue<Vector3>();
         private readonly Queue<Vector3> visitorRoute = new Queue<Vector3>();
         private readonly MotelWalker[] backgroundGuests = new MotelWalker[MotelService.RoomCount];

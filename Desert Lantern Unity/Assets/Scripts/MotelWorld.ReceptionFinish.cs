@@ -11,6 +11,7 @@ namespace DesertLantern
         {
             Material floor = Surface(new Color32(169, 106, 62, 255), .34f, 36, .29f);
             floor.SetFloat("_Terracotta", 1);
+            floor.SetFloat("_LobbyContact", .88f);
             return floor;
         }
 
@@ -43,42 +44,25 @@ namespace DesertLantern
             Box("Wainscot cap rail", new Vector3(-7.425f, 1.065f, 6.4f + ReceptionExtension / 2),
                 new Vector3(.087f, .054f, 4.49f + ReceptionExtension), honey);
 
-            var signPosition = new Vector3(-10.72f, 2.48f, 8.54f + ReceptionExtension);
+            var signPosition = new Vector3(-11.11f, 2.57f, 8.54f + ReceptionExtension);
             Material amber = Surface(new Color32(247, 137, 69, 255), 0, 0);
             amber.SetColor("_EmissionColor", new Color(.85f, .22f, .065f));
             Box("Welcome sign housing", signPosition, new Vector3(1.14f, .32f, .083f), dark);
             Box("Welcome sign face", signPosition + new Vector3(0, 0, -.046f), new Vector3(1.078f, .264f, .014f), amber);
             Sign("WELCOME", signPosition + new Vector3(0, 0, -.058f), .162f, new Color32(255, 244, 220, 255));
-            Light signBounce = WarmLight(signPosition + new Vector3(0, -.07f, -.31f), 2.5f, .52f);
-            signBounce.color = new Color(1f, .51f, .28f);
-
-            Vector3 ceiling = new Vector3(-9.57f, 2.83f, 5.93f);
-            Cylinder("Ceiling fan mounting plate", ceiling + Vector3.up * .04f,
-                new Vector3(.22f, .065f, .22f), brass);
-            receptionFan = Node("Lobby ceiling fan", ceiling + Vector3.down * .145f);
-            Piece(receptionFan, "Ceiling fan motor", Vector3.zero, new Vector3(.21f, .12f, .21f), brass);
-            for (int blade = 0; blade < 4; blade++)
-            {
-                Quaternion rotation = Quaternion.Euler(0, blade * 90, 0);
-                Transform arm = Node("Ceiling fan blade assembly", receptionFan.position);
-                arm.SetParent(receptionFan, false);
-                arm.SetLocalPositionAndRotation(Vector3.zero, rotation);
-                Piece(arm, "Honey oak fan blade", new Vector3(.40f, .012f, 0),
-                    new Vector3(.53f, .029f, .139f), honey);
-            }
-            Primitive(PrimitiveType.Sphere, "Frosted fan globe", ceiling + Vector3.down * .224f,
-                new Vector3(.22f, .105f, .22f), lamp);
+            lobbyWelcomeGlow = WarmLight(signPosition + new Vector3(0, -.07f, -.31f), 2.5f, .52f);
+            lobbyWelcomeGlow.color = new Color(1f, .51f, .28f);
 
             Vector3 strip = new Vector3(-9.79f, 2.862f, 7.66f);
             Box("Ceiling strip housing", strip, new Vector3(1.11f, .07f, .22f), dark);
             for (int tube = -1; tube <= 1; tube += 2)
                 Box("Fluorescent diffuser", strip + new Vector3(0, -.048f, tube * .056f),
                     new Vector3(.99f, .035f, .07f), lamp);
-            Light taskLight = WarmLight(strip + Vector3.down * .30f, 5f, 1.05f);
-            taskLight.type = LightType.Spot;
-            taskLight.spotAngle = 115f;
-            taskLight.transform.rotation = Quaternion.Euler(90, 0, 0);
-            taskLight.color = new Color(1f, .95f, .83f);
+            lobbyTaskLight = WarmLight(strip + Vector3.down * .30f, 5f, 1.05f);
+            lobbyTaskLight.type = LightType.Spot;
+            lobbyTaskLight.spotAngle = 115f;
+            lobbyTaskLight.transform.rotation = Quaternion.Euler(90, 0, 0);
+            lobbyTaskLight.color = new Color(1f, .95f, .83f);
 
             Box("Reception writing pad", new Vector3(-9.97f, 1.109f, 7.40f),
                 new Vector3(.39f, .014f, .27f), linen).transform.Rotate(0, -9f, 0);
@@ -90,7 +74,7 @@ namespace DesertLantern
                 new Vector3(.067f, .006f, .067f), walnut);
         }
 
-        private void RoundedCounter(string name, Vector3 center, Vector3 size, float radius, Material material)
+        private Transform RoundedCounter(string name, Vector3 center, Vector3 size, float radius, Material material)
         {
             const int segments = 6;
             const int points = 4 * (segments + 1);
@@ -139,6 +123,7 @@ namespace DesertLantern
             Transform part = Node(name, center);
             part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return part;
         }
     }
 }

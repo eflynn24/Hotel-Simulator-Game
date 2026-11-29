@@ -105,13 +105,13 @@ namespace DesertLantern
                 FirstDay.Upgrade => "Buy premium bedding from the reception computer.",
                 _ => ""
             };
-            float width = Mathf.Min(449 * scale, screen.width - 2 * margin);
-            guidePanel = new Rect(screen.xMax - margin - width, margin + 101 * scale, width, 71 * scale);
+            float width = Mathf.Min(390 * scale, screen.width - 2 * margin);
+            guidePanel = new Rect(screen.xMax - margin - width, margin + 52 * scale, width, 62 * scale);
             DeskFrame(guidePanel, DeskShell, DeskTrim, 6 * scale, 1);
-            DrawFittedText(new Rect(guidePanel.x + 10 * scale, guidePanel.y, width - 20 * scale, 29 * scale),
+            DrawFittedText(new Rect(guidePanel.x + 10 * scale, guidePanel.y, width - 20 * scale, 26 * scale),
                 FirstDayObjective(step), detail);
-            if (BookingButton(new Rect(guidePanel.x + 6 * scale, guidePanel.y + 32 * scale,
-                width - 12 * scale, 32 * scale), hint, DeskSurface))
+            if (BookingButton(new Rect(guidePanel.x + 6 * scale, guidePanel.y + 28 * scale,
+                width - 12 * scale, 27 * scale), hint, DeskSurface))
                 FollowFirstDay(step, service);
         }
 

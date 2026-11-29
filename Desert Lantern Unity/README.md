@@ -5,7 +5,8 @@ This Unity 6 prototype starts over a 3D view of the county. Select
 
 - Walk with **WASD** or **arrow keys**, hold **Shift** to run, and drag with
   the **right mouse button** to orbit the camera. You can also click a spot
-  in the parking lot to walk to it.
+  in the parking lot to walk to it. Press **V** to switch between first-person
+  and third-person views. The **Menu** offers Low, Balanced, and High graphics.
 - Visit the **Front Office** to receive bookings and check in guests. Once
   you hand over the key, the guest goes to the assigned room on their own.
 - New motels begin closed. Follow the first-day guide to order supplies,

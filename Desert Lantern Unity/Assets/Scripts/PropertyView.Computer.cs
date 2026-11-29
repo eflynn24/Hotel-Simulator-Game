@@ -139,6 +139,8 @@ namespace DesertLantern
             queuedComputerTab = -1;
             if (Service.FirstDayStep is FirstDay.FindReception or FirstDay.OpenComputer)
                 RequestOpeningDay(1);
+            if (!computerOpen)
+                PlayMotelSound(interfaceTap, .48f);
             computerTab = tab;
             orderHistory = trackOrders;
             SetComputerVisible(true);
@@ -189,6 +191,7 @@ namespace DesertLantern
                 {
                     Service = service;
                     deskCheckInApproved = true;
+                    PlayMotelSound(deskBell, .38f);
                     guestDeskMinute = service.ClockMinute;
                 }
             }

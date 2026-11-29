@@ -10,7 +10,7 @@ namespace DesertLantern
         public const int GroundLayer = 9;
         public static readonly Vector3 Spawn = new Vector3(0, 0, -8);
         public static readonly Vector3 OfficeApproach = new Vector3(-9.75f, 0, 3.4f);
-        public static readonly Vector3 GuestSpawn = new Vector3(-9.57f, 0, 5.5f);
+        public static readonly Vector3 GuestSpawn = new Vector3(-8.87f, 0, 6.42f);
         public static readonly Vector3 OfficeSign = new Vector3(-9.55f, 4.1f, 3.60f);
         public const float UpperFloor = 3.08f;
         public static readonly float[] RoomX = { -4f, 1f, 6f, 11f, -4f, 1f, 6f, 11f, 19.5f, 24.5f, 19.5f, 24.5f };
@@ -172,11 +172,16 @@ namespace DesertLantern
         private Transform clockMinuteHand;
         private int lastShownMinute = -1;
 
-        public void ShowClock(int absoluteMinute, Camera camera)
+        private int lastLightingQuality = -1;
+
+        public void ShowClock(int absoluteMinute, Camera camera, int quality = 1)
         {
-            if (absoluteMinute == lastShownMinute)
+            if (receptionFan != null)
+                receptionFan.Rotate(0f, 58f * Time.deltaTime, 0f);
+            if (absoluteMinute == lastShownMinute && quality == lastLightingQuality)
                 return;
             lastShownMinute = absoluteMinute;
+            lastLightingQuality = quality;
             float hour = absoluteMinute % MotelService.MinutesPerDay / 60f;
             float elevation = Mathf.Sin((hour - 6f) * Mathf.PI / 12f);
             float daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.14f, .36f, elevation));
@@ -207,8 +212,7 @@ namespace DesertLantern
             }
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);
-            if (receptionFan != null)
-                receptionFan.Rotate(0f, 58f * Time.deltaTime, 0f);
+            UpdateReceptionLighting(daylight, warm, quality);
             clockHour.localRotation = Quaternion.Euler(0, 0, -hour * 30f);
             clockMinuteHand.localRotation = Quaternion.Euler(0, 0, -(absoluteMinute % 60) * 6f);
         }
@@ -282,6 +286,8 @@ namespace DesertLantern
             Font.textureRebuilt -= RefreshSignAtlas;
             foreach (Material material in materials)
                 Object.Destroy(material);
+            if (lobbyDayReflection != null) Object.Destroy(lobbyDayReflection);
+            if (lobbyNightReflection != null) Object.Destroy(lobbyNightReflection);
             foreach (Mesh mesh in meshes)
                 Object.Destroy(mesh);
         }

@@ -15,7 +15,11 @@ namespace DesertLantern
         private void PickReceptionKey(ulong worker, int room, Vector3 point)
         {
             if (GuestWaiting && deskCheckInApproved && AtKeyCounter(point) && (Service.UnlockedDoors & (1 << room)) == 0)
+            {
                 selectedKeys[worker] = room;
+                if (worker == LocalWorker)
+                    PlayMotelSound(keyJingle, .62f);
+            }
         }
 
         private void DrawReceptionKeys(float scale)

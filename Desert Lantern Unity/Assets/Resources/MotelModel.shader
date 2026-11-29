@@ -15,6 +15,7 @@ Shader "Desert Lantern/Weathered Surface"
         _DetailScale ("Detail repeats per metre", Float) = .5
         _DetailStrength ("Detail strength", Range(0,1)) = 0
         _Terracotta ("Reception terracotta", Range(0,1)) = 0
+        _LobbyContact ("Reception contact darkening", Range(0,1)) = 0
     }
     SubShader
     {
@@ -35,6 +36,7 @@ Shader "Desert Lantern/Weathered Surface"
         half _DetailScale;
         half _DetailStrength;
         half _Terracotta;
+        half _LobbyContact;
         struct Input { float3 worldPos; float3 worldNormal; INTERNAL_DATA };
         float hash(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
         float noise(float3 p)
@@ -117,6 +119,20 @@ Shader "Desert Lantern/Weathered Surface"
                 albedo = lerp(clay * (.78 + .29 * variation + .12 * weather), half3(.37,.268,.206), grout);
                 smoothness = lerp(.30 + variation * .13, .12, grout);
             }
+            half contact = 1;
+            if (_LobbyContact > 0)
+            {
+                float2 side = min(IN.worldPos.xz - float2(-11.88, 4.18), float2(-7.43, 9.43) - IN.worldPos.xz);
+                float border = min(max(.001, side.x), max(.001, side.y));
+                float height = min(IN.worldPos.y, 2.92 - IN.worldPos.y);
+                float nearWall = exp(-border * 10);
+                float nearTrim = exp(-max(0, height) * 10);
+                float horizontal = 1 - smoothstep(.015, .18, abs(IN.worldPos.y)) +
+                    1 - smoothstep(.015, .18, abs(IN.worldPos.y - 2.89));
+                contact = 1 - _LobbyContact * (.16 * nearWall * horizontal + .19 * nearTrim * (1-horizontal));
+                albedo *= lerp(1, contact, .51);
+            }
+            o.Occlusion = contact;
             o.Albedo = albedo;
             o.Emission = _EmissionColor.rgb;
             o.Metallic = _Metallic;
