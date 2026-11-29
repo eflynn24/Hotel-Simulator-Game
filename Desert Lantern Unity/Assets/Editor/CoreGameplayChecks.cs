@@ -175,8 +175,8 @@ public static partial class CoreGameplayChecks
     {
         object service = NewMotel();
         Call(service, "AdvanceClock", 840);
-        Check(!(bool)Property(service, "PhoneRinging") && !Yes(service, "TryAnswerPhone", 1ul) &&
-            !Book(service, 0, 960, 2400, "Telephone"), "the desk phone only handles existing guests’ requests");
+        Check((int)Call(service, "WaitingRequest") == -1 &&
+            !Book(service, 0, 960, 2400, "Telephone"), "an empty motel has no guest requests or telephone reservations");
     }
 
     private static void GuidedOpening()
@@ -248,7 +248,8 @@ public static partial class CoreGameplayChecks
         Check(CheckInReserved(service, 0, 720, 720), "activate guest for request");
         Call(service, "AdvanceClock", 795);
         int guest = (int)Call(service, "GuestId", 0);
-        Check(Yes(service, "TryAnswerPhone", 0ul) && Yes(service, "RequestOpen", 0), "guest call opens request for correct room");
+        Check((int)Call(service, "WaitingRequest") == 0, "guest from Room 101 can request service in person");
+        Call(service, "AcknowledgeRequest", 0);
         object reference = Call(service, "RequestReference", 0);
         object item = Call(service, "KindOfRequest", 0);
         object wrong = item.ToString() == "Pillow" ? EnumValue("GuestRequestKind", "Towel") : EnumValue("GuestRequestKind", "Pillow");
@@ -259,7 +260,7 @@ public static partial class CoreGameplayChecks
             ((string)Call(service, "GuestSatisfaction", 0)).Contains("Satisfied"), "completion is idempotent and affects satisfaction");
         Call(service, "AdvanceClock", 1125);
         Call(service, "AdvanceClock", 1145);
-        Check((int)Call(service, "GuestId", 0) == guest && (int)Call(service, "WaitingRequest", true) == 0, "same guest generates a later request");
+        Check((int)Call(service, "GuestId", 0) == guest && (int)Call(service, "WaitingRequest") == 0, "same guest generates a later request");
         Call(service, "AcknowledgeRequest", 0);
         Check(!Yes(service, "ApplyGuestRequest", reference, false), "previous request reference cannot complete a new request");
         Call(service, "AdvanceClock", 1195);

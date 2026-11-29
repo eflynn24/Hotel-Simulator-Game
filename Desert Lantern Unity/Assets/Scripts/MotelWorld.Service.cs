@@ -22,12 +22,8 @@ namespace DesertLantern
         private BoxCollider supplyCollider;
         private readonly Transform[] carriedCrates = new Transform[LanSession.Capacity];
 
-        public static readonly Vector3 PhoneApproach = new Vector3(-8.98f, 0, 6.72f);
-        public static readonly Vector3 PhonePosition = new Vector3(-8.92f, 1.30f, 7.17f);
         private readonly List<Light> outdoorLights = new List<Light>();
         private readonly GameObject[,] stockProps = new GameObject[3, 4];
-        private AudioSource deskPhone;
-        private AudioClip ringClip;
 
         private readonly GameObject[] tvIndicator = new GameObject[MotelService.RoomCount];
         private readonly GameObject[] roomServiceTray = new GameObject[MotelService.RoomCount];
@@ -86,62 +82,6 @@ namespace DesertLantern
             light.intensity = 0f;
             light.shadows = LightShadows.None;
             outdoorLights.Add(light);
-        }
-
-        private void BuildDeskPhone()
-        {
-            Vector3 basePosition = PhonePosition - Vector3.up * .15f;
-            Box("Telephone base", basePosition, new Vector3(.34f, .12f, .26f), cream);
-            Primitive(PrimitiveType.Sphere, "Telephone handset bridge", basePosition + new Vector3(0, .108f, .057f),
-                new Vector3(.36f, .071f, .088f), linen);
-            for (int end = -1; end <= 1; end += 2)
-                Primitive(PrimitiveType.Sphere, "Telephone receiver cup", basePosition + new Vector3(end * .126f, .087f, .047f),
-                    new Vector3(.133f, .092f, .124f), cream);
-            for (int key = 0; key < 9; key++)
-                Box("Phone keypad", basePosition + new Vector3(.055f * (key % 3 - 1), .065f, -.027f - .022f * (key / 3)),
-                    new Vector3(.033f, .012f, .012f), trim);
-        }
-
-        public void ShowDeskPhone(bool ringing)
-        {
-            if (!ringing)
-            {
-                if (deskPhone != null && deskPhone.isPlaying)
-                    deskPhone.Stop();
-                return;
-            }
-            if (deskPhone == null)
-            {
-                deskPhone = Node("Telephone ringer", PhonePosition).gameObject.AddComponent<AudioSource>();
-                deskPhone.spatialBlend = .6f;
-                deskPhone.maxDistance = 20f;
-                deskPhone.volume = .34f;
-                deskPhone.loop = true;
-                const int sampleRate = 22050;
-                var waveform = new float[sampleRate * 3];
-                for (int i = 0; i < waveform.Length; i++)
-                {
-                    float t = (float)i / sampleRate;
-                    float pulse = t < .23f ? t : t - .37f;
-                    if (pulse >= 0 && pulse < .23f)
-                    {
-                        float envelope = Mathf.Clamp01(Mathf.Min(pulse, .23f - pulse) * 140f);
-                        waveform[i] = envelope * .28f *
-                            (Mathf.Sin(t * 440f * 2f * Mathf.PI) + Mathf.Sin(t * 620f * 2f * Mathf.PI));
-                    }
-                }
-                ringClip = AudioClip.Create("Desk telephone ring", waveform.Length, 1, sampleRate, false);
-                ringClip.SetData(waveform, 0);
-                deskPhone.clip = ringClip;
-            }
-            if (!deskPhone.isPlaying)
-                deskPhone.Play();
-        }
-
-        public void DisposeDeskPhone()
-        {
-            if (ringClip != null)
-                Object.Destroy(ringClip);
         }
 
         private void BuildSupplyDelivery()

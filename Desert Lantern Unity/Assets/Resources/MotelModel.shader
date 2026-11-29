@@ -14,6 +14,7 @@ Shader "Desert Lantern/Weathered Surface"
         _DetailMap ("Photographic detail (RGB) and roughness (A)", 2D) = "gray" {}
         _DetailScale ("Detail repeats per metre", Float) = .5
         _DetailStrength ("Detail strength", Range(0,1)) = 0
+        _Terracotta ("Reception terracotta", Range(0,1)) = 0
     }
     SubShader
     {
@@ -33,6 +34,7 @@ Shader "Desert Lantern/Weathered Surface"
         sampler2D _DetailMap;
         half _DetailScale;
         half _DetailStrength;
+        half _Terracotta;
         struct Input { float3 worldPos; float3 worldNormal; INTERNAL_DATA };
         float hash(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
         float noise(float3 p)
@@ -100,6 +102,20 @@ Shader "Desert Lantern/Weathered Surface"
                 float2 seam = frac(course);
                 half edge = max(1 - smoothstep(.018, .082, seam.y), (1 - smoothstep(.00, .046, seam.x)) * .55);
                 albedo *= lerp(.83, 1.14, hash(float3(floor(course), 7.0))) * (1 - edge * .20);
+            }
+            if (_Terracotta > 0)
+            {
+                float2 uv = IN.worldPos.xz * 3.1;
+                float2 tile = frac(uv);
+                float2 cell = floor(uv);
+                float2 edge = min(tile, 1.0 - tile);
+                half grout = 1.0 - smoothstep(.009, .028, min(edge.x, edge.y));
+                half diagonal = lerp(tile.x, 1.0 - tile.x, fmod(abs(cell.x + cell.y), 2.0));
+                half split = smoothstep(-.016, .016, tile.y - diagonal);
+                half variation = hash(float3(cell, 14.0));
+                half3 clay = lerp(half3(.51,.225,.136), half3(.67,.39,.188), split);
+                albedo = lerp(clay * (.78 + .29 * variation + .12 * weather), half3(.37,.268,.206), grout);
+                smoothness = lerp(.30 + variation * .13, .12, grout);
             }
             o.Albedo = albedo;
             o.Emission = _EmissionColor.rgb;

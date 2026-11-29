@@ -159,18 +159,6 @@ namespace DesertLantern
                 $"E  ·  Wash laundry ({service.DirtyLinens} linens, {service.DirtyTowels} towels)";
         }
 
-        private string HousekeepingObjective()
-        {
-            if (AtHousekeepingCart(caretaker.Position) && (!Service.CartInUse || Service.CartCarrier == LocalWorker))
-                return Service.CartInUse ? "E  ·  Return housekeeping cart" : "E  ·  Load housekeeping cart";
-            if (NearLaundry(caretaker.Position))
-                return LaundryDescription(Service);
-            int room = MotelWorld.InteriorRoom(caretaker.Position);
-            if (TryNearbyCleaningTask(room, out CleaningTask task))
-                return Service.CanCleanFor(room, task, LocalWorker) ? $"E  ·  {CleaningLabels[(int)task]}" : CleaningRequirement(room, task);
-            return room != NoRoom && Service.RoomDirty(room) ? $"Room {room + 101} needs housekeeping" : null;
-        }
-
         private static bool AtHousekeepingCart(Vector3 position) =>
             MotelWorld.InsideUtility(position) && MotelWalker.Distance(position, MotelWorld.CartStation) < .85f;
 

@@ -237,7 +237,7 @@ namespace DesertLantern
         private void BuildReception(bool overview)
         {
             const float x = -9.65f;
-            Box("Office floor", new Vector3(x, -.04f, 6.43f + ReceptionExtension / 2), new Vector3(4.65f, .095f, 4.65f + ReceptionExtension), tile, GroundLayer);
+            Box("Office floor", new Vector3(x, -.04f, 6.43f + ReceptionExtension / 2), new Vector3(4.65f, .095f, 4.65f + ReceptionExtension), overview ? tile : ReceptionFloor(), GroundLayer);
             Box("Rear office wall", new Vector3(x, 1.48f, 8.68f + ReceptionExtension), new Vector3(4.79f, 2.96f, .2f), oak, SolidLayer);
             Box("West wall window base", new Vector3(-12, .38f, 6.42f + ReceptionExtension / 2), new Vector3(.20f, .76f, 4.69f + ReceptionExtension), oak, SolidLayer);
             Box("West wall window header", new Vector3(-12, 2.68f, 6.42f + ReceptionExtension / 2), new Vector3(.20f, .56f, 4.69f + ReceptionExtension), oak, SolidLayer);
@@ -283,18 +283,11 @@ namespace DesertLantern
             for (int board = 0; board < 32; board++)
                 Box("Walnut wall panel", new Vector3(-11.90f + board * .145f, 1.46f, 8.573f + ReceptionExtension),
                     new Vector3(.144f, 2.91f, .011f), wallStains[board % wallStains.Length]);
-            Box("Laminated counter base", new Vector3(-9.37f, .50f, 7.43f), new Vector3(2.87f, 1f, .70f), oak, SolidLayer);
-            Box("Stone counter top", new Vector3(-9.38f, 1.04f, 7.43f), new Vector3(3.03f, .10f, .90f), granite, SolidLayer);
+            Box("Counter collision", new Vector3(-9.37f, .54f, 7.43f),
+                new Vector3(2.87f, 1.08f, .79f), oak, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
             Box("Counter return", new Vector3(-7.90f, .51f, 7.87f), new Vector3(.55f, 1.02f, 1.54f), oak, SolidLayer);
             Box("Return countertop", new Vector3(-7.90f, 1.04f, 7.87f), new Vector3(.63f, .10f, 1.59f), granite);
-            for (int strip = 0; strip < 26; strip++)
-                Box("Counter walnut slat", new Vector3(-10.754f + strip * .111f, .51f, 7.065f),
-                    new Vector3(.107f, .86f, .028f), strip % 3 == 0 ? honey : middleWood);
-            Box("Counter toe kick", new Vector3(-9.37f, .055f, 7.052f), new Vector3(2.9f, .11f, .06f), dark);
-            Box("Counter apron", new Vector3(-9.37f, .98f, 7.046f), new Vector3(2.94f, .11f, .09f), walnut);
-            Box("Under-counter light strip", new Vector3(-9.37f, .943f, 7.008f), new Vector3(2.7f, .017f, .036f), lamp);
-            for (int segment = 0; segment < 3; segment++)
-                WarmLight(new Vector3(-10.25f + segment * .87f, .81f, 6.96f), 1.05f, .14f);
+            BuildReceptionFinish(walnut, honey, granite, brass);
             BuildReceptionComputer();
             Box("Desk blotter", new Vector3(-9.42f, 1.098f, 7.29f), new Vector3(.64f, .016f, .37f), dark);
             Box("Guest ledger", new Vector3(-8.99f, 1.111f, 7.43f), new Vector3(.23f, .035f, .29f), walnut);
@@ -380,7 +373,6 @@ namespace DesertLantern
                 new Vector3(.021f, .169f, .012f), dark);
             Piece(clockHour, "Clock hour hand", new Vector3(0, .05f, 0),
                 new Vector3(.028f, .112f, .012f), dark);
-            Cylinder("Reception ceiling globe", new Vector3(-9.65f, 2.84f, 6.32f), new Vector3(.28f, .071f, .28f), lamp);
             WarmLight(new Vector3(-9.65f, 2.68f, 6.39f), 5.8f, 1.25f);
             Box("Motel sign lamp", new Vector3(-9.64f, 2.72f, 8.40f), new Vector3(.39f, .075f, .18f), dark);
             WarmLight(new Vector3(-9.64f, 2.67f, 8.31f), 1.2f, .40f);

@@ -67,8 +67,6 @@ namespace DesertLantern
             int checkout;
             while ((checkout = CheckoutWaiting()) >= 0)
                 CompleteCheckout(checkout, true);
-            if (PhoneRinging)
-                TryAnswerPhone(0);
         }
 
         private void MoveRemoteLuggage()

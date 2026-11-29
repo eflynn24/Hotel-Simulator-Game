@@ -99,7 +99,7 @@ namespace DesertLantern
                 FirstDay.CheckIn => deskCheckInApproved ?
                     "Pick up the key behind the desk and hand it to the guest." :
                     "Confirm check-in in Bookings once the guest reaches reception.",
-                FirstDay.ServeGuest => "Track the request in the notebook and collect a clean towel.",
+                FirstDay.ServeGuest => "Talk to the guest, then collect a clean towel in Housekeeping.",
                 FirstDay.CheckOut => service.CheckoutWaiting() >= 0 ?
                     "Open Bookings and check out the guest at reception." : "The guest will come to reception shortly.",
                 FirstDay.Upgrade => "Buy premium bedding from the reception computer.",
@@ -170,7 +170,12 @@ namespace DesertLantern
                         GoToComputer(ReservationsTab, ReservationView.Arrivals);
                     break;
                 case FirstDay.ServeGuest:
-                    SetReceptionPanel(ReceptionPanel.Notebook);
+                    if (CanReachGuestTask(0, caretaker.Position))
+                        OpenGuestMenu(0);
+                    else if (service.OwnsGuestTask(0, LocalWorker) && !service.RequestItemCollected(0))
+                        TaskDestination(MotelWorld.SupplyStorage);
+                    else
+                        TaskDestination(GuestTaskDestination(0));
                     break;
                 case FirstDay.CheckOut:
                     GoToComputer(ReservationsTab, ReservationView.Departures);

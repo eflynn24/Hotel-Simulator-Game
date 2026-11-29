@@ -24,24 +24,20 @@ This Unity 6 prototype starts over a 3D view of the county. Select
   selecting a reservation opens its details and edit controls.
 - Walk-ins tell you how many nights they need. Confirm the suggested room
   in **Arrivals**, take its key from behind the counter, and give the key to
-  the guest. The desk phone handles requests from guests already staying.
+  the guest. Guests already staying can ask for supplies in person.
 - Online bookings confirm automatically and show a notification. Use
   **Online: Auto-confirm** on the calendar to switch to manual approval.
   Review those bookings under **Requests**.
 - When a departing guest reaches the desk, use **Departures** to check them
   out. Checkout creates housekeeping work. Hired receptionists can handle
-  calls, arrivals, and departures. Guests who leave unattended count as
+  arrivals and departures. Guests who leave unattended count as
   missed checkouts.
 - A full motel day takes four real minutes at normal speed. Use the HUD's
   **Time x1** button to cycle through 2x, 4x, and 8x. The headless LAN host
   pauses the clock while no players are connected.
-- Press **N** to open the **Manager’s notebook** from anywhere at the motel.
-  Open a task to see the location, supplies, deadline and next step. Pin
-  one to the HUD, toggle its waypoint, or take an eligible task over from
-  staff. Release it to allow staff or a coworker to take over. **Upcoming**
-  shows scheduled work and **History** shows recent outcomes.
-- Order through **Supplies** at reception or from a low-stock task in the
-  notebook. Use **Order recommended supplies** for the starter bundle or
+- Use **Overview** to review today's arrivals, departures, rooms and
+  deliveries. Select a row to open its management screen.
+- Order through **Supplies** at reception. Use **Order recommended supplies** for the starter bundle or
   a restock based on available inventory. The shop sells towels, bed linens,
   toiletries, toilet paper, cleaning supplies, and laundry detergent.
   Standard orders arrive after **30 motel minutes**, and you can
@@ -49,7 +45,7 @@ This Unity 6 prototype starts over a 3D view of the county. Select
   players can carry separate crates at the same time. Pick up a crate
   at the delivery bay with **E** and stock it at the shelves in
   **Housekeeping**, next to reception.
-- Accept a guest request in the notebook, collect any needed supplies
+- Accept a request from the guest, collect any needed supplies
   from the housekeeping shelves, then deliver them to the guest. A claim
   reserves the task for the assigned player.
 - Hire a bellhop under **Staff** for $55 to collect and deliver luggage.
@@ -57,7 +53,9 @@ This Unity 6 prototype starts over a 3D view of the county. Select
   The exterior stairs at the right end of the wing lead to Rooms 105–108.
 - Open or close a nearby room door with **E**. Press **I** near it to check
   occupancy. **Menu** or **Escape** opens the display settings.
-  **Back to map** returns to the county view.
+  **Back to map** returns to the county view. Use **Save and end session**
+  to pause at the title screen or **Reset campaign** to start a fresh
+  single-player game after confirming.
 
 - Checkout returns the room key and opens a housekeeping checklist. Load
   the cart in **Housekeeping**, then use the checklist or press **E** beside

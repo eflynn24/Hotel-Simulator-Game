@@ -59,7 +59,7 @@ namespace DesertLantern
             }
         }
 
-        private enum ReceptionPanel { None, Phone, Notebook, Guest, Keys, Maintenance, Portfolio, Restock }
+        private enum ReceptionPanel { None, Guest, Keys, Maintenance, Portfolio }
         private ReceptionPanel receptionPanel;
         private int inspectedGuest;
         private const byte StaffAction = 20;
@@ -72,11 +72,6 @@ namespace DesertLantern
             if (panel != ReceptionPanel.None)
                 walkRoute.Clear();
             SetActorPause(panel != ReceptionPanel.None);
-        }
-
-        private void OpenPhone()
-        {
-            SetReceptionPanel(ReceptionPanel.Phone);
         }
 
         private void OpenGuestMenu(int room)
@@ -169,26 +164,17 @@ namespace DesertLantern
             Rect panel = DrawOverlay(screen, 420 * scale, scale);
             float left = panel.x + 18 * scale;
             float width = panel.width - 36 * scale;
-            string heading = receptionPanel == ReceptionPanel.Notebook ? "Manager’s notebook"
-                : receptionPanel == ReceptionPanel.Phone ? "Reception telephone"
-                : receptionPanel == ReceptionPanel.Keys ? "Room keys"
+            string heading = receptionPanel == ReceptionPanel.Keys ? "Room keys"
                 : receptionPanel == ReceptionPanel.Maintenance ? "Maintenance"
-                : receptionPanel == ReceptionPanel.Restock ? "Order supplies"
-                : receptionPanel == ReceptionPanel.Portfolio ? "Management phone" : Service.StayGuest(inspectedGuest);
+                : receptionPanel == ReceptionPanel.Portfolio ? "County statements" : Service.StayGuest(inspectedGuest);
             DrawFittedText(new Rect(left, panel.y + 12 * scale, width, 49 * scale), heading, title);
             var area = new Rect(left, panel.y + 68 * scale, width, 292 * scale);
-            if (receptionPanel == ReceptionPanel.Notebook)
-                DrawNotebook(area, scale);
-            else if (receptionPanel == ReceptionPanel.Phone)
-                DrawPhone(area, scale);
-            else if (receptionPanel == ReceptionPanel.Portfolio)
+            if (receptionPanel == ReceptionPanel.Portfolio)
                 DrawPortfolioFinances(area, scale);
             else if (receptionPanel == ReceptionPanel.Maintenance)
                 DrawMaintenance(area, scale);
             else if (receptionPanel == ReceptionPanel.Keys)
                 DrawKeyRack(area, scale);
-            else if (receptionPanel == ReceptionPanel.Restock)
-                DrawQuickRestock(area, scale);
             else
                 DrawGuestMenu(area, scale);
             if (DrawButton(new Rect(left, panel.y + 370 * scale, width, 34 * scale), "Close"))
@@ -217,18 +203,6 @@ namespace DesertLantern
                 }
                 GUI.enabled = true;
             }
-        }
-
-        private void DrawPhone(Rect area, float scale)
-        {
-            MotelService service = Service;
-            DrawFittedText(new Rect(area.x, area.y, area.width, 27 * scale),
-                service.PhoneRinging ? "Incoming guest call" : "No caller on the line", label);
-            if (service.PhoneRinging &&
-                DrawButton(new Rect(area.x, area.y + 34 * scale, area.width, 32 * scale), "Answer guest call"))
-                RequestGuestAction(AnswerPhoneAction);
-            DrawFittedText(new Rect(area.x, area.y + 75 * scale, area.width, 26 * scale),
-                $"Missed guest calls · {service.MissedCalls}", detail);
         }
 
         private void DrawGuestMenu(Rect area, float scale) => DrawGuestTask(area, scale, Service, inspectedGuest);

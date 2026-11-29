@@ -47,9 +47,9 @@ public static partial class CoreGameplayChecks
         Call(service, "ManageStaff", 1, false);
         Call(service, "ManageStaff", 3, false);
         Call(service, "AdvanceClock", 835);
-        string notebook = (string)Call(service, "NotebookRequest", 0);
-        Check(notebook.Contains("Deliver towels") && notebook.Contains("Waiting for supplies") &&
-            Yes(service, "RequestDue", 0), "integration: towel request and shortage reach notebook and staff queue");
+        string request = (string)Call(service, "GuestRequestSummary", 0);
+        Check(request.Contains("Deliver towels") && request.Contains("Waiting for supplies") &&
+            Yes(service, "RequestDue", 0), "integration: towel request and shortage reach the guest summary and staff queue");
         Call(service, "WorkMotelShift", true);
         Check(Yes(service, "RequestDue", 0) && Number(service, "Towels") == 0,
             "integration: shortage leaves task pending and inventory unchanged");
@@ -58,9 +58,9 @@ public static partial class CoreGameplayChecks
         Call(service, "AdvanceDelivery");
         Call(service, "AdvanceClock", 942);
         Check(Number(service, "Towels") == 3 && (int)Property(service, "CompletedOrderCount") == 1 &&
-            !Yes(service, "RequestDue", 0) && Call(service, "NotebookRequest", 0) == null &&
+            !Yes(service, "RequestDue", 0) && Call(service, "GuestRequestSummary", 0) == null &&
             ((string)Call(service, "GuestSatisfaction", 0)).Contains("Satisfied"),
-            "integration: stocker delivers four towels; attendant uses one and clears the notebook task");
+            "integration: stocker delivers four towels; attendant uses one and clears the guest request");
     }
 
     private static void ReservationsToAvailability()

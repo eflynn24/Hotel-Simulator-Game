@@ -86,7 +86,7 @@ namespace DesertLantern
             var service = new MotelService
             {
                 property = PropertyId.RoadsideMotel, Cash = StartingCash, ClockMinute = OpeningMinute, ClockSpeed = 1,
-                Pillows = 2, Toiletries = 4, lastDecisionDay = -1, NextPhoneCall = OpeningMinute + 96
+                Pillows = 2, Toiletries = 4, lastDecisionDay = -1
             };
             for (int room = 0; room < RoomCount; room++)
             {
@@ -147,7 +147,7 @@ namespace DesertLantern
         public string StaySource(int room) => stayBookingDetails.Length > room && stayBookingDetails[room] != 0
             ? ((BookingChannel)(stayBookingDetails[room] & 3)).ToString() : "Reservation";
         public string StayRequest(int room) =>
-            NotebookRequest(room) ?? (stayBookingDetails.Length > room
+            GuestRequestSummary(room) ?? (stayBookingDetails.Length > room
                 ? PreferenceLabel((BookingPreference)(stayBookingDetails[room] >> 6))
                 : PreferenceLabel(BookingPreference.None));
 
@@ -561,13 +561,13 @@ namespace DesertLantern
 
         public bool ArrivalReady(int room) => RoomReadyForGuest(room) && BookingDue(room);
 
-        public int WaitingRequest(bool phone)
+        public int WaitingRequest()
         {
             for (int room = 0; room < requestMinutes.Length; room++)
             {
                 int bit = 1 << room;
                 if ((ActiveRooms & bit) != 0 && (KnownRequests & bit) == 0 &&
-                    (!GuidedFirstDay && (room & 1) == 0) == phone && ClockMinute >= requestMinutes[room])
+                    ClockMinute >= requestMinutes[room])
                     return room;
             }
             return -1;
@@ -577,7 +577,7 @@ namespace DesertLantern
             (uint)room < RoomCapacity && (ActiveRooms & ~FulfilledRequests & (1 << room)) != 0 &&
             ClockMinute >= requestMinutes[room];
 
-        public string NotebookRequest(int room)
+        public string GuestRequestSummary(int room)
         {
             if (!RequestDue(room))
                 return null;

@@ -6,8 +6,8 @@ namespace DesertLantern
     {
         private const byte PurchaseAction = 4;
         private bool computerOpen;
-        private const int OverviewTab = 0, ReservationsTab = 1, SuppliesTab = 2, TasksTab = 3,
-            StaffTab = 4, ReportsTab = 5, ExpansionTab = 6;
+        private const int OverviewTab = 0, ReservationsTab = 1, SuppliesTab = 2,
+            StaffTab = 3, ReportsTab = 4, ExpansionTab = 5;
         private int computerTab = OverviewTab;
 
         private static bool AtComputer(Vector3 position) =>
@@ -46,7 +46,7 @@ namespace DesertLantern
             DeskFrame(panel, DeskShell, DeskGold, 10 * scale, 2 * scale);
             float x = panel.x + 16 * scale;
             float width = panel.width - 32 * scale;
-            var heading = new Rect(x + 33 * scale, panel.y + 6 * scale, width - 275 * scale, 39 * scale);
+            var heading = new Rect(x + 33 * scale, panel.y + 2 * scale, width - 275 * scale, 31 * scale);
             DrawComputerIcon(new Rect(x, panel.y + 13 * scale, 23 * scale, 23 * scale), 5, DeskPriority);
             computerHeading ??= new GUIStyle(title)
             {
@@ -56,32 +56,32 @@ namespace DesertLantern
             };
             computerHeading.fontSize = Mathf.RoundToInt(30 * scale);
             computerHeading.normal.textColor = DeskPaper;
-            DrawFittedText(heading, "Reception Computer", computerHeading);
-            var property = new Rect(panel.xMax - 244 * scale, panel.y + 12 * scale, 179 * scale, 28 * scale);
+            DrawFittedText(heading, "Desert Lantern Motel", computerHeading);
+            DrawFittedText(new Rect(heading.x, panel.y + 31 * scale, heading.width, 15 * scale), "Reception computer", label);
+            var property = new Rect(panel.xMax - 267 * scale, panel.y + 12 * scale, 179 * scale, 28 * scale);
             DeskFrame(property, DeskCard, DeskTrim, 5 * scale, 1);
             DrawComputerIcon(new Rect(property.x + 10 * scale, property.y + 6 * scale, 16 * scale, 16 * scale), 4, DeskPriority);
             DrawFittedText(new Rect(property.x + 34 * scale, property.y, property.width - 40 * scale, property.height),
-                "Desert Lantern Motel", label);
-            if (BookingButton(new Rect(panel.xMax - 51 * scale, property.y, 34 * scale, 28 * scale), "X", DeskSurface))
+                MotelService.DisplayTime(Service.ClockMinute), label);
+            if (BookingButton(new Rect(panel.xMax - 70 * scale, property.y, 53 * scale, 28 * scale), "Close", DeskSurface))
             {
                 SetComputerVisible(false);
                 return;
             }
 
             Fill(new Rect(x, panel.y + 48 * scale, width, scale), DeskTrim);
-            float tabWidth = (width - 6 * scale * (ComputerTabs.Length - 1)) / ComputerTabs.Length;
+            bool guided = Service.GuidedFirstDay;
+            bool guestDesk = computerTab == ReservationsTab || Service.FirstDayStep is FirstDay.CheckIn or FirstDay.CheckOut;
+            int count = guided ? guestDesk ? 3 : 2 : ComputerTabs.Length;
+            float tabWidth = (width - 6 * scale * (count - 1)) / count;
+            int column = 0;
             for (int tab = 0; tab < ComputerTabs.Length; tab++)
             {
-                var tabRect = new Rect(x + (tabWidth + 6 * scale) * tab, panel.y + 57 * scale, tabWidth, 33 * scale);
-                bool active = tab == computerTab;
-                if ((!Service.GuidedFirstDay || tab is OverviewTab or SuppliesTab or TasksTab ||
-                    tab == ReservationsTab && Service.FirstDayStep is FirstDay.CheckIn or FirstDay.CheckOut) &&
-                    BookingButton(tabRect, ComputerTabs[tab], active ? DeskPriority : DeskSurface, TabIcons[tab]))
-                {
+                if (guided && tab is not (OverviewTab or SuppliesTab) && !(tab == ReservationsTab && guestDesk))
+                    continue;
+                var tabRect = new Rect(x + (tabWidth + 6 * scale) * column++, panel.y + 56 * scale, tabWidth, 36 * scale);
+                if (BookingButton(tabRect, ComputerTabs[tab], tab == computerTab ? DeskPriority : DeskSurface, TabIcons[tab]))
                     computerTab = tab;
-                    if (tab == TasksTab)
-                        inspectedTask = null;
-                }
             }
             Fill(new Rect(x, panel.y + 98 * scale, width, scale), DeskTrim);
 
@@ -97,11 +97,6 @@ namespace DesertLantern
                 if (computerTab == ReservationsTab)
                 {
                     DrawReservationWorkspace(workspace, scale);
-                    return;
-                }
-                if (computerTab == TasksTab)
-                {
-                    DrawNotebook(InsetDesk(workspace, 8 * scale), scale);
                     return;
                 }
 
@@ -128,8 +123,8 @@ namespace DesertLantern
         private bool computerTheme;
         private GUIStyle computerHeading;
         private static readonly string[] ComputerTabs =
-            { "Overview", "Bookings", "Supplies", "Tasks", "Staff", "Reports", "Expansion" };
-        private static readonly int[] TabIcons = { 5, 1, 0, 5, 2, 3, 4 };
+            { "Overview", "Bookings", "Supplies", "Staff", "Reports", "Upgrades" };
+        private static readonly int[] TabIcons = { 5, 1, 0, 2, 3, 4 };
 
         private const byte BookRoomAction = 18;
         private const byte EditBookingAction = 19;
@@ -146,8 +141,6 @@ namespace DesertLantern
                 RequestOpeningDay(1);
             computerTab = tab;
             orderHistory = trackOrders;
-            if (tab == TasksTab)
-                inspectedTask = null;
             SetComputerVisible(true);
         }
 
@@ -223,13 +216,7 @@ namespace DesertLantern
 
         private void ReceiveBookingResult(byte action, bool success, Vector3 selection)
         {
-            if (action == QuickOrderAction)
-            {
-                quickOrderPending = false;
-                if (reorderItem == (int)selection.x)
-                    quickOrderStatus = success ? "Order placed · Pick up at the delivery bay" : "Order could not be placed";
-            }
-            else if (action == BookRoomAction)
+            if (action == BookRoomAction)
             {
                 bookingFeedback = success ? "Reservation confirmed" : "Room unavailable for those dates";
                 if (success && reservationView == ReservationView.New)
@@ -385,6 +372,9 @@ namespace DesertLantern
         private static readonly string[] StaffNames = CountyPortfolio.StaffRoles;
         private Vector2 staffScroll;
         private readonly System.Collections.Generic.List<OperationTask> employeeTasks = new System.Collections.Generic.List<OperationTask>();
+
+        private static string OperationStatusLabel(OperationStatus status) => status == OperationStatus.InProgress
+            ? "In progress" : status.ToString();
 
         private void DrawStaff(Rect panel, float x, float width, float scale)
         {

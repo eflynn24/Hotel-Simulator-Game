@@ -9,8 +9,6 @@ namespace DesertLantern
         private const byte DoorAction = 3;
         private const byte SupplyDeliveryAction = 7;
         private const byte ClockSpeedAction = 9;
-        private const byte AnswerPhoneAction = 10;
-        private const byte DeclinePhoneAction = 26;
         private const byte HireBellhopAction = 12;
         private const byte SellUpgradeAction = 13;
         private static readonly Vector3 BellhopStation = new Vector3(-6.8f, 0, 2.5f);
@@ -87,14 +85,14 @@ namespace DesertLantern
             if (nextVisitor == NoRoom && visitorRoom != NoRoom && service.RequestOpen(visitorRoom))
                 nextVisitor = visitorRoom;
             if (nextVisitor == NoRoom)
-                for (int room = 1; room < Guests.Length; room += 2)
+                for (int room = 0; room < Guests.Length; room++)
                     if (service.RequestOpen(room))
                     {
                         nextVisitor = room;
                         break;
                     }
             if (nextVisitor == NoRoom)
-                nextVisitor = service.WaitingRequest(false);
+                nextVisitor = service.WaitingRequest();
             if (nextVisitor != visitorRoom)
             {
                 serviceVisitor?.Dispose();
@@ -256,9 +254,6 @@ namespace DesertLantern
             }
         }
 
-        private static bool AtPhone(Vector3 point) => InsideOffice(point) &&
-            MotelWalker.Distance(point, MotelWorld.PhoneApproach) < .88f;
-
         private bool VisitorAtDesk => serviceVisitor != null &&
             MotelWalker.Distance(serviceVisitor.Position, ServiceQueue) < .55f;
 
@@ -278,11 +273,7 @@ namespace DesertLantern
         private void HandleGuestAction(byte action, int room, Vector3 point, ulong worker)
         {
             MotelService service = Service;
-            if (action == AnswerPhoneAction && AtPhone(point))
-                service.TryAnswerPhone(worker);
-            else if (action == DeclinePhoneAction && AtPhone(point))
-                service.DeclinePhone(worker);
-            else if (action == HireBellhopAction && AtComputer(point))
+            if (action == HireBellhopAction && AtComputer(point))
                 service.HireBellhop();
             else if (action == SellUpgradeAction)
             {
@@ -304,15 +295,6 @@ namespace DesertLantern
 
         private void DrawGuestServiceMarkers(float scale)
         {
-            if (Service.PhoneRinging &&
-                DrawWorldButton(MotelWorld.PhonePosition + Vector3.up * .55f,
-                    Service.PhoneRinging ? "Answer phone" : "Telephone", 127 * scale, scale))
-            {
-                if (AtPhone(caretaker.Position))
-                    OpenPhone();
-                else
-                    SetDestination(MotelWorld.PhoneApproach);
-            }
             if (VisitorAtDesk && (CheckoutVisitor || (Service.KnownRequests & (1 << visitorRoom)) == 0) &&
                 DrawWorldButton(ServiceQueue + Vector3.up * 1.82f,
                     CheckoutVisitor ? $"Room {visitorRoom + 101} · Ready to check out" : "Talk to guest", 150 * scale, scale))
@@ -322,19 +304,6 @@ namespace DesertLantern
                 else
                     SetDestination(ServiceQueue + Vector3.left * .62f);
             }
-        }
-
-        private string GuestServiceObjective()
-        {
-            if (Service.PhoneRinging)
-                return AtPhone(caretaker.Position) ? "E  ·  Answer the phone" :
-                    "Incoming guest call · Reception phone";
-            int room = GuestToServe(caretaker.Position);
-            if (room != NoRoom)
-                return Service.OwnsGuestTask(room, LocalWorker) && (!Service.RequestNeedsItem(room) || Service.RequestItemCollected(room))
-                    ? $"E  ·  Complete request for Room {room + 101}" : "E  ·  View guest request";
-            return VisitorAtDesk && !CheckoutVisitor && (Service.KnownRequests & (1 << visitorRoom)) == 0
-                ? "A guest is waiting to ask for supplies" : null;
         }
 
         private MotelService lanService = MotelService.NewGuided();
@@ -525,8 +494,6 @@ namespace DesertLantern
                 vehicleArriving ? arrivalCarProgress : 1);
             world.AnimateService(service, service.Bag == LuggageStatus.Carried ? FindCarrier(service.Carrier) : null, delta);
             UpdateVisibleGuests(delta);
-            if (caretaker != null)
-                world.ShowDeskPhone(service.PhoneRinging);
             world.ShowReceptionChecklist(CountArrivals(service), CountDepartures(service), CountRequests(service), service.PendingOrderCount);
             bool hasKey = GuestWaiting && selectedKeys.ContainsKey(LocalWorker);
             int missingKeys = service.ActiveRooms | (escorting ? 1 << Occupied : 0) | ~((1 << service.RoomCapacity) - 1);
@@ -537,16 +504,6 @@ namespace DesertLantern
             world.ShowHousekeeping(service, service.CartInUse ? FindCarrier(service.CartCarrier) : null);
             world.ShowCleaningTool(heldCleaningTool, caretaker, Time.unscaledTime < cleaningToolUntil);
             world.ShowSupplyDelivery(service, FindCarrier);
-        }
-
-        private string SupplyObjective()
-        {
-            MotelService service = Service;
-            if (service.CarriedSupplyOrder(LocalWorker) > 0)
-                return AtSupplyStorage(caretaker.Position) ? "E  ·  Stock the shelves" : "Carry the crate to Housekeeping";
-            if (service.NextSupplyPickup(LocalWorker) > 0)
-                return AtDeliveryBay(caretaker.Position) ? "E  ·  Pick up a supply crate" : $"Delivery bay · {service.ReadyOrderCount} crates ready";
-            return null;
         }
 
         private void DrawSupplyDeliveryMarker(float scale)
@@ -561,20 +518,6 @@ namespace DesertLantern
             if (DrawWorldButton(destination + Vector3.up * 1.12f, caption, 170 * scale, scale) &&
                 !RequestSupplyDelivery())
                 SetDestination(destination);
-        }
-
-        private string ServiceObjective()
-        {
-            MotelService service = Service;
-            if (service.Bag == LuggageStatus.InCar)
-                return AtTrunk(service.BagRoom, caretaker.Position) ? "E  ·  Pick up the suitcase"
-                    : $"Room {service.BagRoom + 101} paid · Collect luggage from their car";
-            if (service.Bag == LuggageStatus.Carried)
-                return service.Carrier == MotelService.BellhopId ? "The bellhop is carrying the luggage" :
-                    service.Carrier != LocalWorker ? "A coworker is delivering the luggage"
-                    : AtRack(service.BagRoom, caretaker.Position) ? "E  ·  Set luggage on the rack"
-                    : $"Carry the suitcase inside Room {service.BagRoom + 101}";
-            return null;
         }
 
         private void DrawServiceAction(Rect screen, float scale)

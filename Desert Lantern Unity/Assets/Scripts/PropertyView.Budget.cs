@@ -29,9 +29,7 @@ namespace DesertLantern
             if (Modal)
                 return;
             UpdateWalk(delta);
-            if (Input.GetKeyDown(KeyCode.P))
-                SetReceptionPanel(ReceptionPanel.Portfolio);
-            else if (Input.GetKeyDown(KeyCode.E))
+            if (Input.GetKeyDown(KeyCode.E))
             {
                 if (NearBudgetStation(BudgetTestLobby.DeskApproach))
                     SetBudgetComputer(true);
@@ -74,8 +72,6 @@ namespace DesertLantern
                 PropertyTravelManager.ReturnToCounty();
                 return;
             }
-            if (DrawButton(new Rect(margin + 146 * scale, margin, 123 * scale, 42 * scale), "Management phone"))
-                SetReceptionPanel(ReceptionPanel.Portfolio);
 
             if (DrawWorldButton(BudgetTestLobby.Computer + Vector3.up * .35f, "Reception computer", 150 * scale, scale))
             {

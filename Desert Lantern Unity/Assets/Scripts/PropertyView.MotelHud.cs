@@ -4,7 +4,7 @@ namespace DesertLantern
 {
     public sealed partial class PropertyView
     {
-        private enum HudIcon { None, Map, Phone, Notebook, Menu, Calendar, Cash, Room, Warning, Play }
+        private enum HudIcon { None, Map, Menu, Calendar, Cash, Room, Warning, Play }
 
         private static readonly Color HudInk = new Color32(43, 32, 23, 242);
         private static readonly Color HudEdge = new Color32(158, 119, 65, 240);
@@ -14,8 +14,6 @@ namespace DesertLantern
         {
             { 0, 0, 0, 0, 0, 0, 0, 0 },
             { 0x21, 0x73, 0xBF, 0xAD, 0xAD, 0xAD, 0xED, 0xC0 },
-            { 0x30, 0x78, 0x70, 0x60, 0x32, 0x1F, 0x0F, 0x03 },
-            { 0x7E, 0x42, 0xDE, 0x42, 0xDE, 0x42, 0xDE, 0x7E },
             { 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0 },
             { 0x24, 0xFF, 0x81, 0xFF, 0x81, 0x95, 0x81, 0xFF },
             { 0x3C, 0x7E, 0xDB, 0xC7, 0xE3, 0xDB, 0x7E, 0x3C },

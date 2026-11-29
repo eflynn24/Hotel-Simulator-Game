@@ -18,7 +18,7 @@ namespace DesertLantern
         {
             "Transports luggage", "Escorts guests and handles requests", "Cleans and prepares rooms",
             "Receives deliveries and restocks shelves", "Repairs worn equipment",
-            "Handles bookings, the desk and the phone", "Orders supplies when stock runs low",
+            "Handles bookings, arrivals and departures", "Orders supplies when stock runs low",
             "Resolves noise and security reports", "Supervises daily operations and incidents", "Pays invoices and prepares financial reports"
         };
 
@@ -234,6 +234,15 @@ namespace DesertLantern
                     PlayerPrefs.SetString(SaveKey + ".recovery", snapshot);
             }
             return new CountyPortfolio(new SaveData());
+        }
+
+        internal static CountyPortfolio ResetCampaign()
+        {
+            PlayerPrefs.DeleteKey(LegacySaveKey);
+            PlayerPrefs.DeleteKey(SaveKey + ".recovery");
+            var fresh = new CountyPortfolio(new SaveData());
+            fresh.Save();
+            return fresh;
         }
 
         internal static string EncodeMotel(MotelService service)

@@ -34,6 +34,8 @@ namespace DesertLantern
         private bool showSettings;
         private int inspectedRoom = NoRoom;
         private float brightness;
+        private static bool sessionEnded;
+        private bool confirmReset;
         private bool largeText;
         private GUIStyle title, detail, label, button;
 
@@ -49,6 +51,7 @@ namespace DesertLantern
         {
             occupiedRooms = 0;
             campaign = null;
+            sessionEnded = false;
             PropertyTravelManager.Reset();
         }
 
@@ -115,7 +118,7 @@ namespace DesertLantern
         {
             if (isMap)
             {
-                TickCounty(Time.deltaTime);
+                if (!sessionEnded) TickCounty(Time.deltaTime);
                 return;
             }
 
@@ -140,10 +143,6 @@ namespace DesertLantern
                     UpdateWalk(delta);
                 if (lan == null)
                     UpdateGuest(delta);
-                if (lan == null && Input.GetKeyDown(KeyCode.P))
-                    SetReceptionPanel(ReceptionPanel.Portfolio);
-                if (Input.GetKeyDown(KeyCode.N))
-                    SetReceptionPanel(ReceptionPanel.Notebook);
                 if (Input.GetKeyDown(KeyCode.E))
                     Interact();
                 if (Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
@@ -387,11 +386,6 @@ namespace DesertLantern
         {
             if (InteractWithGuestTask() || RequestHousekeeping() || RequestSupplyDelivery() || RequestLuggage())
                 return;
-            if (AtPhone(caretaker.Position) && Service.PhoneRinging)
-            {
-                OpenPhone();
-                return;
-            }
             if (GuestToServe(caretaker.Position) != NoRoom)
             {
                 OpenGuestMenu(GuestToServe(caretaker.Position));
@@ -698,7 +692,9 @@ namespace DesertLantern
                     SetSettingsVisible(true);
             }
 
-            if (isMap)
+            if (isMap && sessionEnded)
+                DrawSessionHome(screen, scale);
+            else if (isMap)
                 DrawMap(screen, margin, scale);
             else if (AtBudgetHotel)
                 DrawBudgetLobby(screen, margin, scale);
@@ -763,12 +759,6 @@ namespace DesertLantern
             if (caretaker == null)
                 return;
 
-            if (lan == null && !Service.GuidedFirstDay && MotelHudButton(new Rect(screen.width - margin - 309 * scale, margin, 101 * scale, 34 * scale),
-                Campaign.UnreadUpdates > 0 ? $"Phone · {Campaign.UnreadUpdates}" : "Phone", scale, HudIcon.Phone))
-                SetReceptionPanel(ReceptionPanel.Portfolio);
-            if (MotelHudButton(new Rect(screen.width - margin - 202 * scale, margin, 107 * scale, 34 * scale),
-                "Notebook", scale, HudIcon.Notebook))
-                SetReceptionPanel(ReceptionPanel.Notebook);
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
             if ((GuestWaiting || Service.CheckoutWaiting() != NoRoom) && DrawWorldButton(MotelWorld.OfficeSign, "Front Office", 116 * scale, scale))
@@ -787,15 +777,6 @@ namespace DesertLantern
             DrawHousekeeping(screen, margin, scale);
             DrawMaintenanceMarkers(scale);
 
-            int room = NearRoom();
-            string objective = HousekeepingObjective() ?? GuestServiceObjective() ?? (AtComputer(caretaker.Position) ? "E  ·  Open the reception computer" : ServiceObjective()) ?? SupplyObjective() ?? (escorting
-                ? $"Guest checked in · Heading to Room {Occupied + 101}"
-                : AtOffice && Service.CheckoutWaiting() != NoRoom ? "Check out the guest in Reservations"
-                : GuestWaiting && InsideOffice(caretaker.Position) ? deskCheckInApproved
-                    ? $"Give the guest the key for Room {Occupied + 101}" : "Check in the guest in Reservations"
-                : room != NoRoom ? (Service.DoorUnlocked(room) ? $"E  ·  Open or close Room {room + 101}" : $"Room {room + 101} is locked")
-                : GuestWaiting ? "Meet your next guest at the Front Office" : vehicleArriving ? "A reserved guest is arriving by car"
-                : guestArriving && guest != null ? "Guest is walking from the parking lot" : "N  ·  Review your next task");
             MotelService reservations = Service;
             float width = Mathf.Min(481 * scale, screen.width - 2 * margin - 108 * scale);
             Rect hud = new Rect(margin, screen.height - margin - 34 * scale, width, 34 * scale);
@@ -804,14 +785,7 @@ namespace DesertLantern
             if (MotelHudButton(speed, $"Time x{Mathf.Max(1, (int)reservations.ClockSpeed)}", scale, HudIcon.Play))
                 CycleClockSpeed();
             DrawServiceAction(screen, scale);
-            Rect objectiveRect = default;
-            if (hudActionPrompt.width == 0)
-            {
-                objectiveRect = new Rect(hud.x, hud.y - 34 * scale, hud.width, 29 * scale);
-                DeskFrame(objectiveRect, HudInk, HudEdge, 6 * scale, 1);
-                DrawHudText(objectiveRect, objective, scale);
-            }
-            float noticeBase = objectiveRect.width > 0 ? objectiveRect.y : hud.y;
+            float noticeBase = margin + 91 * scale;
             int confirmedOnline = reservations.ConfirmedOnlineBookings;
             if (seenOnlineBookings >= 0 && confirmedOnline > seenOnlineBookings)
             {
@@ -822,9 +796,9 @@ namespace DesertLantern
             seenOnlineBookings = confirmedOnline;
             int pending = reservations.GuidedFirstDay ? 0 : reservations.PendingReservationCount;
             bool onlineNotice = Time.unscaledTime < onlineNoticeUntil;
-            float noticeX = housekeepingPanel.width > 0 ? housekeepingPanel.xMax + 6 * scale : hud.x;
+            float noticeX = margin;
             float noticeWidth = Mathf.Max(0, Mathf.Min(hud.width, screen.xMax - noticeX - margin));
-            var notice = new Rect(noticeX, noticeBase - 34 * scale, noticeWidth, 29 * scale);
+            var notice = new Rect(noticeX, noticeBase - 48 * scale, noticeWidth, 29 * scale);
             if (onlineNotice || pending > 0)
             {
                 int first = reservations.FirstPendingReservation;
@@ -832,23 +806,22 @@ namespace DesertLantern
                     : $"{newOnlineBookings} online reservations confirmed"
                     : pending == 1 ? $"New {reservations.ReservationChannel(first).ToString().ToLowerInvariant()} reservation request"
                     : $"{pending} reservation requests awaiting confirmation";
-                if (MotelHudButton(notice, $"{summary} · Reservations", scale, HudIcon.Notebook))
+                if (MotelHudButton(notice, $"{summary} · Reservations", scale, HudIcon.Calendar))
                 {
                     GoToComputer(ReservationsTab, onlineNotice ? ReservationView.Calendar : ReservationView.Requests);
                     onlineNoticeUntil = 0;
                 }
             }
-            Rect lowStock = new Rect(noticeX, noticeBase - (onlineNotice || pending > 0 ? 68 : 34) * scale, noticeWidth, 29 * scale);
+            Rect lowStock = new Rect(noticeX, noticeBase + (onlineNotice || pending > 0 ? -14 : -48) * scale, noticeWidth, 29 * scale);
             bool shortage = !reservations.GuidedFirstDay && reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
             if (shortage && MotelHudButton(lowStock, $"Low stock · {reservations.Towels} clean towels remaining · Order supplies", scale, HudIcon.Warning))
-                OpenRestock(1);
+                GoToComputer(SuppliesTab);
             DrawFirstDayGuide(screen, scale, margin);
-            DrawPinnedOperation(screen, scale, margin);
             if ((!shortage || !lowStock.Contains(Event.current.mousePosition)) &&
-                (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) && !objectiveRect.Contains(Event.current.mousePosition) &&
+                (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) &&
                 !speed.Contains(Event.current.mousePosition) && !hudActionPrompt.Contains(Event.current.mousePosition) &&
                 !housekeepingPanel.Contains(Event.current.mousePosition) &&
-                !taskWaypointPanel.Contains(Event.current.mousePosition) && !guidePanel.Contains(Event.current.mousePosition))
+                !guidePanel.Contains(Event.current.mousePosition))
                 HandleWorldClick();
         }
 
@@ -910,7 +883,6 @@ namespace DesertLantern
             serviceVisitor?.Dispose();
             foreach (MotelWalker guestActor in backgroundGuests)
                 guestActor?.Dispose();
-            world?.DisposeDeskPhone();
             guest?.Dispose();
             foreach (MotelWalker visitor in roomVisitors)
                 visitor?.Dispose();
@@ -922,6 +894,7 @@ namespace DesertLantern
         private void SetSettingsVisible(bool visible)
         {
             showSettings = visible;
+            confirmReset = false;
             SetActorPause(visible);
             if (!visible)
                 PlayerPrefs.Save();
@@ -940,7 +913,12 @@ namespace DesertLantern
 
         private void DrawSettings(Rect screen, float scale)
         {
-            Rect panel = DrawOverlay(screen, 248 * scale, scale);
+            if (confirmReset)
+            {
+                DrawResetConfirmation(screen, scale);
+                return;
+            }
+            Rect panel = DrawOverlay(screen, 329 * scale, scale);
             float left = panel.x + 20 * scale;
             float width = panel.width - 40 * scale;
             GUI.Label(new Rect(left, panel.y + 12 * scale, width, 50 * scale), "Settings", title);
@@ -962,8 +940,70 @@ namespace DesertLantern
                 PlayerPrefs.SetInt(LargeTextKey, largeText ? 1 : 0);
             }
 
-            if (DrawButton(new Rect(left, panel.y + 192 * scale, width, 40 * scale), "Resume"))
+            if (DrawButton(new Rect(left, panel.y + 188 * scale, width, 37 * scale), "Resume"))
                 SetSettingsVisible(false);
+            if (DrawButton(new Rect(left, panel.y + 232 * scale, width, 37 * scale), lan == null ? "Save and end session" : "Leave session"))
+                EndPlaySession();
+            if (lan == null && DrawButton(new Rect(left, panel.y + 276 * scale, width, 37 * scale), "Reset campaign"))
+                confirmReset = true;
+        }
+
+        private void EndPlaySession()
+        {
+            if (lan != null)
+            {
+                SaveLanMotel();
+                lan.Stop("Left the motel session.");
+                return;
+            }
+            if (!isMap && !AtBudgetHotel)
+            {
+                Campaign.Motel.RecoverHousekeepingCart(LocalWorker);
+                Campaign.Motel.ReleaseGuestTasks(LocalWorker);
+                Campaign.Motel.ReleaseOperations(LocalWorker);
+                Campaign.Motel.RecoverBag(LocalWorker);
+                Campaign.Motel.RecoverSupply(LocalWorker);
+            }
+            Campaign.Save();
+            sessionEnded = true;
+            PropertyTravelManager.ReturnToCounty();
+        }
+
+        private void DrawSessionHome(Rect screen, float scale)
+        {
+            if (countyBackdrop != null)
+                GUI.DrawTexture(screen, countyBackdrop, ScaleMode.StretchToFill);
+            Rect panel = DrawOverlay(screen, 185 * scale, scale);
+            Rect row = new Rect(panel.x + 18 * scale, panel.y + 14 * scale, panel.width - 36 * scale, 43 * scale);
+            DrawFittedText(row, "Desert Lantern Motel", title);
+            row.y += 58 * scale;
+            if (DrawButton(row, "Continue campaign"))
+                sessionEnded = false;
+            row.y += 48 * scale;
+            if (DrawButton(row, "Reset campaign"))
+            {
+                SetSettingsVisible(true);
+                confirmReset = true;
+            }
+        }
+
+        private void DrawResetConfirmation(Rect screen, float scale)
+        {
+            Rect panel = DrawOverlay(screen, 210 * scale, scale);
+            Rect row = new Rect(panel.x + 18 * scale, panel.y + 12 * scale, panel.width - 36 * scale, 40 * scale);
+            DrawFittedText(row, "Reset campaign?", title);
+            row.y += 48 * scale;
+            DrawFittedText(row, "This replaces all single-player progress.", label);
+            row.y += 47 * scale;
+            if (DrawButton(row, "Cancel"))
+                confirmReset = false;
+            row.y += 47 * scale;
+            if (DrawButton(row, "Reset and start new game"))
+            {
+                campaign = CountyPortfolio.ResetCampaign();
+                sessionEnded = false;
+                PropertyTravelManager.Visit(PropertyId.RoadsideMotel);
+            }
         }
 
         private void DrawRoomDetails(Rect screen, float scale)

@@ -9,11 +9,10 @@ namespace DesertLantern
     internal partial struct MotelService
     {
         public const int StaffWage = 25;
-        public const int PhonePatienceMinutes = 55;
         private const int ServiceShiftMinutes = 25;
         public int Pillows, Toiletries;
-        public int NextPhoneCall;
-        public int MissedCalls;
+        private int legacyCallMinute;
+        private int legacyMissedCalls;
         private int answeredCall;
         private ushort satisfiedRequests;
         private FixedList32Bytes<byte> requestKinds;
@@ -22,9 +21,6 @@ namespace DesertLantern
         private int lastStaffWork;
         private FixedList128Bytes<int> missedCallTimes;
 
-        public bool PhoneRinging => WaitingRequest(true) >= 0;
-        public int MissedHistoryCount => missedCallTimes.Length;
-        public int MissedCallTime(int index) => missedCallTimes[index];
 
         public GuestRequestKind KindOfRequest(int room) => (GuestRequestKind)requestKinds[room];
         public int GuestId(int room) => checkInMinutes[room] * RoomCount + room;
@@ -97,14 +93,6 @@ namespace DesertLantern
             }
         }
 
-        private void RecordMissed(int minute)
-        {
-            MissedCalls++;
-            if (missedCallTimes.Length == missedCallTimes.Capacity)
-                missedCallTimes.RemoveAt(0);
-            missedCallTimes.Add(minute);
-        }
-
         private void AdvanceOperations(int previous)
         {
             for (int room = 0; room < RoomCount; room++)
@@ -126,8 +114,6 @@ namespace DesertLantern
                 }
                 if (RequestWait(room) >= Patience(room))
                 {
-                    if ((room & 1) == 0 && (KnownRequests & (1 << room)) == 0)
-                        RecordMissed(requestMinutes[room]);
                     CancelRequest(room);
                 }
             }
@@ -160,8 +146,8 @@ namespace DesertLantern
         {
             serializer.SerializeValue(ref Pillows);
             serializer.SerializeValue(ref Toiletries);
-            serializer.SerializeValue(ref NextPhoneCall);
-            serializer.SerializeValue(ref MissedCalls);
+            serializer.SerializeValue(ref legacyCallMinute);
+            serializer.SerializeValue(ref legacyMissedCalls);
             serializer.SerializeValue(ref answeredCall);
             serializer.SerializeValue(ref satisfiedRequests);
             serializer.SerializeValue(ref staff);
@@ -180,8 +166,8 @@ namespace DesertLantern
         }
 
         private bool OperationsEqual(MotelService other) =>
-            Pillows == other.Pillows && Toiletries == other.Toiletries && NextPhoneCall == other.NextPhoneCall &&
-            MissedCalls == other.MissedCalls && answeredCall == other.answeredCall &&
+            Pillows == other.Pillows && Toiletries == other.Toiletries && legacyCallMinute == other.legacyCallMinute &&
+            legacyMissedCalls == other.legacyMissedCalls && answeredCall == other.answeredCall &&
             satisfiedRequests == other.satisfiedRequests && staff == other.staff && urgentOnly == other.urgentOnly &&
             requestKinds.Equals(other.requestKinds) && lastStaffWork == other.lastStaffWork && missedCallTimes.Equals(other.missedCallTimes);
     }

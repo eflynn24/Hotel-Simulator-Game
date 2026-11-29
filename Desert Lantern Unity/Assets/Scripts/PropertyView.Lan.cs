@@ -331,7 +331,7 @@ namespace DesertLantern
             else if (action == ClockSpeedAction && (position.x == 1 || position.x == 2 ||
                 position.x == 4 || position.x == 8))
                 SetClockSpeed((byte)position.x);
-            else if (action == AnswerPhoneAction || action == DeclinePhoneAction || action == HireBellhopAction)
+            else if (action == HireBellhopAction)
                 HandleGuestAction(action, 0, peer.Walker.Position, id);
             else if (action == SellUpgradeAction && position.x >= 0 && position.x < 2 * Guests.Length &&
                 position.x == Mathf.Floor(position.x))
@@ -340,10 +340,6 @@ namespace DesertLantern
                 position.y >= 0 && position.y < MotelService.CleaningTaskCount &&
                 position.x == Mathf.Floor(position.x) && position.y == Mathf.Floor(position.y))
                 HandleCleaning(id, (int)position.x, (CleaningTask)(int)position.y, peer.Walker.Position);
-            else if (action == QuickOrderAction)
-                HandleQuickOrder(id, position.x);
-            else if (action == OperationOwnerAction)
-                HandleOperationOwner(id, position);
             else if (action == GuestTaskAction)
                 HandleGuestTask(id, position, peer.Walker.Position);
             else if (action == LaundryAction)
