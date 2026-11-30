@@ -6,6 +6,7 @@ namespace DesertLantern
     {
         private const byte PurchaseAction = 4;
         private bool computerOpen;
+        private float enteringComputer;
         private const int OverviewTab = 0, ReservationsTab = 1, SuppliesTab = 2,
             StaffTab = 3, ReportsTab = 4, ExpansionTab = 5;
 
@@ -23,10 +24,40 @@ namespace DesertLantern
                 nextIdleDesktopRefresh = 0;
                 RestoreMonitorCursor();
             }
+            if (open && !computerOpen)
+                enteringComputer = .48f;
             computerOpen = open;
             if (open)
                 walkRoute.Clear();
             SetActorPause(open);
+        }
+
+        private void PlaceReceptionCamera(float blend)
+        {
+            Bounds glass = world.ReceptionScreen.bounds;
+            float distance = ReceptionCameraDistance(glass, view.aspect, out float fieldOfView);
+            Vector3 destination = glass.center + Vector3.forward * distance;
+            Quaternion rotation = Quaternion.LookRotation(Vector3.back);
+
+            enteringComputer = Mathf.Max(0, enteringComputer - Time.unscaledDeltaTime);
+            float amount = enteringComputer > 0 ? blend : 1;
+            Transform cameraTransform = view.transform;
+            cameraTransform.SetPositionAndRotation(Vector3.Lerp(cameraTransform.position, destination, amount),
+                Quaternion.Slerp(cameraTransform.rotation, rotation, amount));
+            view.fieldOfView = Mathf.Lerp(view.fieldOfView, fieldOfView, amount);
+            view.nearClipPlane = .035f;
+        }
+
+        private static float ReceptionCameraDistance(Bounds glass, float aspect, out float fieldOfView)
+        {
+            const float screenCoverage = .96f;
+            const float defaultFieldOfView = 39f;
+            const float maximumDistanceFromGlass = .85f;
+            float halfHeight = Mathf.Max(glass.extents.y, glass.extents.x / Mathf.Max(.01f, aspect)) / screenCoverage;
+            float distanceFromGlass = Mathf.Min(maximumDistanceFromGlass,
+                halfHeight / Mathf.Tan(defaultFieldOfView * .5f * Mathf.Deg2Rad));
+            fieldOfView = 2 * Mathf.Atan2(halfHeight, distanceFromGlass) * Mathf.Rad2Deg;
+            return distanceFromGlass + glass.extents.z;
         }
 
         private void TryPurchase(int offer, Vector3 position)

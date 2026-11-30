@@ -110,7 +110,11 @@ namespace DesertLantern
                 return new Vector2(-10000, -10000);
             Ray ray = view.ScreenPointToRay(new Vector3(screen.x, Screen.height - screen.y));
             if (world.ReceptionScreen.Raycast(ray, out RaycastHit hit, 5))
-                return new Vector2(hit.textureCoord.x * DesktopWidth, (1 - hit.textureCoord.y) * DesktopHeight);
+            {
+                Vector2 uv = MotelWorld.ReceptionDesktopUv(hit.textureCoord);
+                if (uv.x >= 0 && uv.x < 1 && uv.y > 0 && uv.y <= 1)
+                    return new Vector2(uv.x * DesktopWidth, (1 - uv.y) * DesktopHeight);
+            }
             return new Vector2(-10000, -10000);
         }
 

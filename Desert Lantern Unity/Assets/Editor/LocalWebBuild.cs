@@ -38,6 +38,7 @@ namespace DesertLantern.Editor
                 }
 
                 PrepareLaunchPage(Path.Combine(output, "index.html"));
+                File.AppendAllText(Path.Combine(output, "TemplateData", "style.css"), ResponsiveCanvasStyle);
             }
             finally
             {
@@ -46,11 +47,22 @@ namespace DesertLantern.Editor
             }
         }
 
+        private const string ResponsiveCanvasStyle = @"
+html, body { width: 100%; height: 100%; overflow: hidden; }
+#unity-container.unity-desktop { inset: 0; transform: none; display: flex; flex-direction: column; }
+#unity-container.unity-desktop #unity-canvas { display: block; width: 100%; height: 0; min-height: 0; flex: 1; }
+#unity-container.unity-desktop #unity-canvas:fullscreen { height: 100%; }
+#unity-footer { flex: none; }
+";
+
         private static void PrepareLaunchPage(string path)
         {
             // GitHub Pages may serve index.html and the player files from independent caches.
             string revision = Guid.NewGuid().ToString("N");
             string html = File.ReadAllText(path);
+            html = html.Replace("        canvas.style.width = \"960px\";", "")
+                       .Replace("        canvas.style.height = \"600px\";", "")
+                       .Replace("TemplateData/style.css\"", $"TemplateData/style.css?v={revision}\"");
             foreach (string name in new[] { "Web.loader.js", "Web.data", "Web.framework.js", "Web.wasm" })
                 html = html.Replace($"/{name}\"", $"/{name}?v={revision}\"");
 

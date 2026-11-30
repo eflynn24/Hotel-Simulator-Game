@@ -201,16 +201,7 @@ namespace DesertLantern
             Transform cameraTransform = view.transform;
             if (computerOpen)
             {
-                Vector3 center = world.ReceptionScreen.bounds.center;
-                Vector3 front = Vector3.forward;
-                float fieldOfView = 39;
-                Bounds glass = world.ReceptionScreen.bounds;
-                float viewHeight = Mathf.Max(glass.size.y, glass.size.x / view.aspect);
-                float monitorDistance = viewHeight * .60f / Mathf.Tan(fieldOfView * .5f * Mathf.Deg2Rad);
-                cameraTransform.SetPositionAndRotation(Vector3.Lerp(cameraTransform.position, center + front * monitorDistance, blend),
-                    Quaternion.Slerp(cameraTransform.rotation, Quaternion.LookRotation(-front), blend));
-                view.fieldOfView = Mathf.Lerp(view.fieldOfView, fieldOfView, blend);
-                view.nearClipPlane = .035f;
+                PlaceReceptionCamera(blend);
                 caretaker.HideForCloseCamera(true);
                 return;
             }

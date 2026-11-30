@@ -14,10 +14,18 @@ namespace DesertLantern
         public Transform ReceptionComputer { get; private set; }
         public MeshCollider ReceptionScreen { get; private set; }
         private Material receptionScreenMaterial;
+        private const float ReceptionDesktopInset = .035f;
+        private static readonly float ReceptionDesktopScale = 1f / (1f - 2f * ReceptionDesktopInset);
+        private static readonly Vector2 ReceptionDesktopOffset = Vector2.one * (-ReceptionDesktopInset * ReceptionDesktopScale);
+
+        public static Vector2 ReceptionDesktopUv(Vector2 glassUv) =>
+            glassUv * ReceptionDesktopScale + ReceptionDesktopOffset;
 
         public void SetReceptionDesktop(RenderTexture desktop)
         {
             receptionScreenMaterial.mainTexture = desktop;
+            receptionScreenMaterial.mainTextureScale = Vector2.one * ReceptionDesktopScale;
+            receptionScreenMaterial.mainTextureOffset = ReceptionDesktopOffset;
             var glow = new GameObject("CRT screen glow");
             glow.transform.SetParent(ReceptionScreen.transform, false);
             glow.transform.position = ReceptionScreen.bounds.center + Vector3.forward * .08f;

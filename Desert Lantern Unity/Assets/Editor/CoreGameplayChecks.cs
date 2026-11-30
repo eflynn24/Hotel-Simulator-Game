@@ -64,6 +64,7 @@ public static partial class CoreGameplayChecks
         ParkedCartAndRoomExit();
         StaffingAndFinances();
         Routing();
+        ReceptionFraming();
         BookedVehicleArrivals();
         RequestsAndBilling();
         Integration();
@@ -570,6 +571,32 @@ public static partial class CoreGameplayChecks
         Vector3 stall = (Vector3)Field(parked, "Position").GetValue(parked);
         Check(Vector3.Distance(start, stall) > 5 && Mathf.Abs(stall.z + 4.63f) < .01f,
             "arrival car moves from entrance to its parking stall");
+    }
+
+    private static void ReceptionFraming()
+    {
+        MethodInfo fit = Type("PropertyView").GetMethod("ReceptionCameraDistance",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        MethodInfo mapUv = Type("MotelWorld").GetMethod("ReceptionDesktopUv");
+        var glass = new Bounds(new Vector3(-10.23f, 1.44f, 7.44f), new Vector3(.255f, .187f, .007f));
+        foreach (float aspect in new[] { 21f / 9, 16f / 9, 4f / 3, 1f, 9f / 16, 1f / 4 })
+        {
+            object[] arguments = { glass, aspect, 0f };
+            float centerDistance = (float)fit.Invoke(null, arguments);
+            float halfHeight = (centerDistance - glass.extents.z) *
+                Mathf.Tan((float)arguments[2] * .5f * Mathf.Deg2Rad);
+            float heightCoverage = glass.extents.y / halfHeight;
+            float widthCoverage = glass.extents.x / (halfHeight * aspect);
+            Check(Mathf.Abs(Mathf.Max(widthCoverage, heightCoverage) - .96f) < .001f,
+                $"CRT fills the limiting axis and stays inside the frame at aspect {aspect:F2}");
+        }
+
+        var center = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.5f, .5f) });
+        var firstCorner = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.035f, .035f) });
+        var lastCorner = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.965f, .965f) });
+        Check(Vector2.Distance(center, new Vector2(.5f, .5f)) < .001f &&
+            firstCorner.magnitude < .001f && Vector2.Distance(lastCorner, Vector2.one) < .001f,
+            "the inset desktop keeps its center and maps pointer coordinates to all four edges");
     }
 
     private static void Routing()

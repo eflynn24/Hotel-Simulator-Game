@@ -16,6 +16,7 @@ Shader "Desert Lantern/Reception CRT"
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
+            float4 _MainTex_ST;
             samplerCUBE _ReflectionTex;
 
             struct ScreenVertex
@@ -45,7 +46,9 @@ Shader "Desert Lantern/Reception CRT"
 
             half4 Frag(ScreenFragment input) : SV_Target
             {
-                half3 desktop = tex2D(_MainTex, input.uv).rgb;
+                float2 desktopUv = TRANSFORM_TEX(input.uv, _MainTex);
+                float2 inside = step(0, desktopUv) * step(desktopUv, 1);
+                half3 desktop = tex2D(_MainTex, desktopUv).rgb * (inside.x * inside.y);
                 float2 grid = float2(input.uv.x * 345.0, input.uv.y * 375.0);
                 float visibility = 1.0 - smoothstep(.30, .84, max(fwidth(grid.x), fwidth(grid.y)));
                 half scanline = 1.0 - .10 * visibility * (.5 + .5 * cos(grid.y * 6.283185));
