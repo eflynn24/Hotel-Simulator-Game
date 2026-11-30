@@ -128,7 +128,12 @@ namespace DesertLantern
             }
 
             for (int index = desktopDraws.Count; index < desktopElements.Count; index++)
-                desktopElements[index].Surface.style.visibility = Visibility.Hidden;
+            {
+                DesktopItem item = desktopElements[index];
+                item.Surface.style.visibility = Visibility.Hidden;
+                if (item.Label != null)
+                    item.Label.style.visibility = Visibility.Hidden;
+            }
         }
 
         private bool DesktopContainsPointer(Rect bounds)
