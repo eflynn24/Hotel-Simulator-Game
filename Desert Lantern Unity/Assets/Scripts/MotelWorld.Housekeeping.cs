@@ -280,7 +280,8 @@ namespace DesertLantern
                 housekeepingCart.SetPositionAndRotation(cartCarrier.Position + cartCarrier.Orientation * new Vector3(.42f, 0, .52f),
                     cartCarrier.Orientation);
             else
-                housekeepingCart.SetPositionAndRotation(CartStation + Vector3.left * .48f, Quaternion.identity);
+                housekeepingCart.SetPositionAndRotation(service.CartParked ? service.ParkedCartPosition :
+                    CartStation + Vector3.left * .48f, Quaternion.identity);
             for (int room = 0; room < RoomX.Length; room++)
             {
                 string notice = service.DoNotDisturb(room) ? "DO NOT DISTURB" : service.RoomUnusable(room) ? "OUT OF SERVICE" : "";

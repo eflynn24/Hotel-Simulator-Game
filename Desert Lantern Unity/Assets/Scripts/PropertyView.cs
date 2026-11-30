@@ -97,6 +97,8 @@ namespace DesertLantern
                 return;
             }
 
+            if (lan == null || !lan.Dedicated)
+                CreateReceptionDesktop();
             InitializeMotelSounds();
             if (lan == null || lan.IsHost)
             {
@@ -153,6 +155,8 @@ namespace DesertLantern
                     TogglePerspective();
                 if (Input.GetKeyDown(KeyCode.E))
                     Interact();
+                if (Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
+                    RequestPropertyCare(10);
                 if (Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
                 {
                     walkRoute.Clear();
@@ -181,7 +185,8 @@ namespace DesertLantern
                 UpdateServicePresentation(Time.deltaTime);
             world.ShowClock(Service.ClockMinute, view, graphicsQuality);
             if (caretaker != null)
-                PlaceCamera(1 - Mathf.Exp(-11f * Time.deltaTime));
+                PlaceCamera(1 - Mathf.Exp(-11f * Time.unscaledDeltaTime));
+            UpdateReceptionDesktop();
         }
 
         private void PlaceCamera(float blend)
@@ -194,15 +199,44 @@ namespace DesertLantern
             Vector3 focus = caretaker.Position + Vector3.up * (firstPerson ? 1.62f : 1.43f);
             Quaternion orbit = Quaternion.Euler(firstPerson ? firstPersonPitch : pitch, yaw, 0);
             Transform cameraTransform = view.transform;
-            if (firstPerson)
+            if (computerOpen)
             {
-                cameraTransform.SetPositionAndRotation(focus, orbit);
-                view.fieldOfView = 73;
+                Vector3 center = world.ReceptionScreen.bounds.center;
+                Vector3 front = Vector3.forward;
+                float fieldOfView = 39;
+                Bounds glass = world.ReceptionScreen.bounds;
+                float viewHeight = Mathf.Max(glass.size.y, glass.size.x / view.aspect);
+                float monitorDistance = viewHeight * .60f / Mathf.Tan(fieldOfView * .5f * Mathf.Deg2Rad);
+                cameraTransform.SetPositionAndRotation(Vector3.Lerp(cameraTransform.position, center + front * monitorDistance, blend),
+                    Quaternion.Slerp(cameraTransform.rotation, Quaternion.LookRotation(-front), blend));
+                view.fieldOfView = Mathf.Lerp(view.fieldOfView, fieldOfView, blend);
+                view.nearClipPlane = .035f;
                 caretaker.HideForCloseCamera(true);
                 return;
             }
 
-            view.fieldOfView = 62;
+            view.nearClipPlane = .09f;
+            leavingComputer = Mathf.Max(0, leavingComputer - Time.unscaledDeltaTime);
+            if (leavingComputer > 0)
+            {
+                cameraTransform.rotation = Quaternion.Slerp(cameraTransform.rotation, orbit, blend);
+                view.fieldOfView = Mathf.Lerp(view.fieldOfView, firstPerson ? 73 : 62, blend);
+            }
+            if (firstPerson)
+            {
+                if (leavingComputer > 0)
+                    cameraTransform.position = Vector3.Lerp(cameraTransform.position, focus, blend);
+                else
+                {
+                    cameraTransform.SetPositionAndRotation(focus, orbit);
+                    view.fieldOfView = 73;
+                }
+                caretaker.HideForCloseCamera(true);
+                return;
+            }
+
+            if (leavingComputer <= 0)
+                view.fieldOfView = 62;
             Vector3 direction = orbit * Vector3.back;
             float distance = indoors ? 2.95f : 5.55f;
             if (Physics.SphereCast(focus, .17f, direction, out RaycastHit hit, distance, 1 << MotelWorld.SolidLayer))
@@ -212,7 +246,7 @@ namespace DesertLantern
             Vector3 offset = next - focus;
             if (Physics.SphereCast(focus, .14f, offset.normalized, out RaycastHit corner, offset.magnitude, 1 << MotelWorld.SolidLayer))
                 next = focus + offset.normalized * Mathf.Max(.29f, corner.distance - .07f);
-            cameraTransform.SetPositionAndRotation(next, orbit);
+            cameraTransform.SetPositionAndRotation(next, leavingComputer > 0 ? cameraTransform.rotation : orbit);
             caretaker.HideForCloseCamera((next - focus).sqrMagnitude < 1.13f * 1.13f);
         }
 
@@ -337,7 +371,7 @@ namespace DesertLantern
                 SpawnGuest();
             if (vehicleArriving)
             {
-                if (!Service.DeskArrivalReady(Occupied) || Service.BookingStart(Occupied) != guestArrivalMinute)
+                if (!Service.HasDeskBooking(Occupied, guestArrivalMinute))
                 {
                     vehicleArriving = false;
                     return;
@@ -367,7 +401,7 @@ namespace DesertLantern
 
             if (!escorting)
             {
-                if (!Service.DeskArrivalReady(Occupied) || Service.BookingStart(Occupied) != guestArrivalMinute)
+                if (!Service.HasDeskBooking(Occupied, guestArrivalMinute))
                 {
                     guest.Dispose();
                     guest = null;
@@ -385,7 +419,7 @@ namespace DesertLantern
                         AdmitGuest();
                     }
                 }
-                else
+                if (!escorting)
                 {
                     guest.Move(Vector3.zero, delta);
                     return;
@@ -408,6 +442,12 @@ namespace DesertLantern
 
         private void Interact()
         {
+            int exit = NearRoom();
+            if (exit != NoRoom && CanExitRoom(exit, caretaker.Position) && (Service.OpenDoors & (1 << exit)) == 0)
+            {
+                RequestDoor(exit);
+                return;
+            }
             if (InteractWithGuestTask() || RequestHousekeeping() || RequestSupplyDelivery() || RequestLuggage())
                 return;
             if (GuestToServe(caretaker.Position) != NoRoom)
@@ -443,7 +483,7 @@ namespace DesertLantern
             }
 
             int room = NearRoom();
-            if (!escorting && room != NoRoom)
+            if (room != NoRoom && (!escorting || CanExitRoom(room, caretaker.Position)))
             {
                 RequestDoor(room);
             }
@@ -483,7 +523,7 @@ namespace DesertLantern
             if (lan != null && !lan.IsHost)
                 lan.State?.ActionRpc(DestinationAction, destination);
             else
-                QueueDestination(walkRoute, caretaker.Position, destination);
+                QueuePlayerDestination(walkRoute, caretaker.Position, destination);
         }
 
         private static void QueueGuestRoomEntry(Queue<Vector3> route, int room, Vector3 destination)
@@ -646,7 +686,7 @@ namespace DesertLantern
                 if (AtComputer(caretaker.Position))
                     OpenComputer();
                 else
-                    SetDestination(MotelWorld.ComputerApproach);
+                    GoToComputer(OverviewTab);
             }
             else if (hit.collider.gameObject.layer == MotelWorld.GroundLayer)
             {
@@ -676,7 +716,7 @@ namespace DesertLantern
 
         private void SelectDoor(int room)
         {
-            if (!escorting && NearRoom() == room)
+            if (NearRoom() == room && (!escorting || CanExitRoom(room, caretaker.Position)))
                 RequestDoor(room);
             else
                 SetDestination(MotelWorld.RoomApproach(room));
@@ -688,9 +728,6 @@ namespace DesertLantern
             float height = Screen.height;
             float scale = Mathf.Clamp(Mathf.Min(width / 800f, height / 540f), .6f, 2);
             var screen = new Rect(0, 0, width, height);
-            PrepareStyles(scale);
-            if (!isMap)
-                Fill(screen, new Color(0, 0, 0, 1 - brightness));
 
             Event input = Event.current;
             if (input.type == EventType.KeyDown && input.keyCode == KeyCode.Escape)
@@ -718,6 +755,13 @@ namespace DesertLantern
                 input.Use();
             }
 
+            DrawReceptionDesktop();
+            if (computerOpen)
+                return;
+
+            PrepareStyles(scale);
+            if (!isMap)
+                Fill(screen, new Color(0, 0, 0, 1 - brightness));
             float margin = 24 * scale;
             GUI.enabled = !Modal;
             if (!isMap)
@@ -745,8 +789,6 @@ namespace DesertLantern
                 DrawReceptionPanel(screen, scale);
             else if (budgetComputer)
                 DrawBudgetComputer(screen, scale);
-            else if (computerOpen)
-                DrawReceptionComputer(screen, scale);
             else if (showSettings)
                 DrawSettings(screen, scale);
             else if (inspectedRoom != NoRoom)
@@ -798,6 +840,7 @@ namespace DesertLantern
 
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
+            DrawCartControls(screen, scale);
             if ((GuestWaiting || Service.CheckoutWaiting() != NoRoom) && DrawWorldButton(MotelWorld.OfficeSign, "Front Office", 116 * scale, scale))
             {
                 if (AtOffice)
@@ -925,6 +968,7 @@ namespace DesertLantern
             guest?.Dispose();
             foreach (MotelWalker visitor in roomVisitors)
                 visitor?.Dispose();
+            DisposeReceptionDesktop();
             world?.Dispose();
             if (view != null)
                 Destroy(view.gameObject);
@@ -1157,17 +1201,28 @@ namespace DesertLantern
             }
         }
 
-        private static void DrawFittedText(Rect bounds, string text, GUIStyle style)
+        private void DrawFittedText(Rect bounds, string text, GUIStyle style)
         {
+            if (computerTheme && Event.current.type != EventType.Repaint)
+                return;
             int fontSize = style.fontSize;
             GUIContent content = new GUIContent(text);
             FitText(bounds, content, style);
-            GUI.Label(bounds, content, style);
+            if (computerTheme)
+                DesktopLabel(bounds, text, style);
+            else
+                GUI.Label(bounds, content, style);
             style.fontSize = fontSize;
         }
 
-        private static void Fill(Rect bounds, Color color)
+        private void Fill(Rect bounds, Color color)
         {
+            if (computerTheme)
+            {
+                if (Event.current.type == EventType.Repaint)
+                    DesktopFill(bounds, color);
+                return;
+            }
             Color previous = GUI.color;
             GUI.color = color;
             GUI.DrawTexture(bounds, Texture2D.whiteTexture);

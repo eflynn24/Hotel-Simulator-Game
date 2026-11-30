@@ -361,15 +361,33 @@ namespace DesertLantern
             return true;
         }
 
+        private static bool CanExitRoom(int room, Vector3 position) =>
+            MotelWorld.InteriorRoom(position) == room ||
+            position.z > MotelWorld.RoomDoor(room).z &&
+            Mathf.Abs(position.x - MotelWorld.RoomDoor(room).x) < .58f;
+
+        private void QueuePlayerDestination(Queue<Vector3> route, Vector3 origin, Vector3 destination)
+        {
+            int room = MotelWorld.InteriorRoom(origin);
+            if (room != NoRoom && MotelWorld.InteriorRoom(destination) != room)
+            {
+                MotelService service = Service;
+                service.OpenDoorFromInside(room);
+                Service = service;
+            }
+            QueueDestination(route, origin, destination);
+        }
+
         private void ToggleDoor(int room, Vector3 position)
         {
             if (room < 0 || room >= Guests.Length || !MotelWorld.NearFloor(position, MotelWorld.RoomDoor(room)) ||
                 MotelWalker.Distance(position, MotelWorld.RoomDoor(room)) > 1.5f)
                 return;
             MotelService service = Service;
-            if (escorting && Occupied == room)
-                return;
-            service.ToggleDoor(room);
+            if (CanExitRoom(room, position) && (service.OpenDoors & (1 << room)) == 0)
+                service.OpenDoorFromInside(room);
+            else if (!escorting || Occupied != room)
+                service.ToggleDoor(room);
             Service = service;
         }
 
@@ -397,14 +415,6 @@ namespace DesertLantern
             Service = service;
             if (lan == null)
                 Campaign.Advance(service.ClockMinute, service.Property, previous);
-            service = Service;
-            if (guest != null && !escorting && (!service.DeskArrivalReady(Occupied) || service.BookingStart(Occupied) != guestArrivalMinute))
-            {
-                guest.Dispose();
-                guest = null;
-                escorting = false;
-                guestRoute.Clear();
-            }
         }
 
         private void SetClockSpeed(byte speed)

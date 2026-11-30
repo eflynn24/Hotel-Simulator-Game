@@ -120,7 +120,7 @@ namespace DesertLantern
             if ((!service.CartInUse || service.CartCarrier != LocalWorker) &&
                 task is CleaningTask.Trash or CleaningTask.Wipe or CleaningTask.Vacuum or CleaningTask.MakeBeds or
                     CleaningTask.Bathroom or CleaningTask.Restock)
-                return "Load the cart in Housekeeping";
+                return service.CartParked ? "Pick up the parked cart" : "Load the cart in Housekeeping";
             return task switch
             {
                 CleaningTask.Trash => "Needs a trash bag",
@@ -144,7 +144,8 @@ namespace DesertLantern
                 RequestLaundry();
                 return true;
             }
-            if (AtHousekeepingCart(caretaker.Position) && (!Service.CartInUse || Service.CartCarrier == LocalWorker))
+            if ((Service.CartInUse && Service.CartCarrier == LocalWorker && AtCartStation(caretaker.Position)) ||
+                (!Service.CartInUse && AtHousekeepingCart(caretaker.Position)))
             {
                 RequestPropertyCare(7);
                 return true;
@@ -165,8 +166,33 @@ namespace DesertLantern
                 $"E  ·  Wash laundry ({service.DirtyLinens} linens, {service.DirtyTowels} towels)";
         }
 
-        private static bool AtHousekeepingCart(Vector3 position) =>
+        private static bool AtCartStation(Vector3 position) =>
             MotelWorld.InsideUtility(position) && MotelWalker.Distance(position, MotelWorld.CartStation) < .85f;
+
+        private static Vector3 HousekeepingCartTarget(MotelService service) =>
+            service.CartParked ? service.ParkedCartPosition : MotelWorld.CartStation;
+
+        private bool AtHousekeepingCart(Vector3 position)
+        {
+            MotelService service = Service;
+            if (!service.CartParked)
+                return AtCartStation(position);
+            return MotelWorld.NearFloor(position, service.ParkedCartPosition) &&
+                MotelWalker.Distance(position, service.ParkedCartPosition) < 1.15f;
+        }
+
+        private void DrawCartControls(Rect screen, float scale)
+        {
+            if (Modal)
+                return;
+            MotelService service = Service;
+            string caption = service.CartInUse && service.CartCarrier == LocalWorker ? "R  ·  Park housekeeping cart" :
+                !service.CartInUse && service.CartParked && AtHousekeepingCart(caretaker.Position) ?
+                    "E  ·  Pick up housekeeping cart" : null;
+            if (caption != null && MotelHudButton(new Rect(screen.center.x - 120 * scale, screen.yMax - 102 * scale,
+                240 * scale, 27 * scale), caption, scale))
+                RequestPropertyCare(service.CartInUse ? 10 : 7);
+        }
 
         private void DrawChecklistRow(Rect row, string caption, bool done, float scale)
         {
@@ -225,7 +251,7 @@ namespace DesertLantern
                 string status = TryNearbyCleaningTask(inside, out CleaningTask nearby) &&
                     !service.CanCleanFor(inside, nearby, LocalWorker) ? CleaningRequirement(inside, nearby) : "";
                 if (status.Length == 0 && !service.CartInUse && service.RoomDirty(inside))
-                    status = "Load the cart in Housekeeping";
+                    status = service.CartParked ? "Pick up the parked cart" : "Load the cart in Housekeeping";
                 DrawFittedText(new Rect(content.x, content.yMax - 24 * scale, content.width, 22 * scale), status, label);
                 return;
             }

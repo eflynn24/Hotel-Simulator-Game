@@ -40,8 +40,8 @@ namespace DesertLantern
             y += 42 * scale;
             if (managementTab == 0)
             {
-                GUI.Label(new Rect(x, y, width, 29 * scale), $"Reputation {service.Reputation}% · Guest demand {service.Demand}%", detail);
-                GUI.Label(new Rect(x, y + 38 * scale, width - 104 * scale, 31 * scale), $"Base nightly rate · ${service.ListedRate}", label);
+                DrawFittedText(new Rect(x, y, width, 29 * scale), $"Reputation {service.Reputation}% · Guest demand {service.Demand}%", detail);
+                DrawFittedText(new Rect(x, y + 38 * scale, width - 104 * scale, 31 * scale), $"Base nightly rate · ${service.ListedRate}", label);
                 if (DrawButton(new Rect(x + width - 100 * scale, y + 38 * scale, 47 * scale, 31 * scale), "−$5"))
                     RequestManagement(ManagementAction.AdjustRate);
                 if (DrawButton(new Rect(x + width - 47 * scale, y + 38 * scale, 47 * scale, 31 * scale), "+$5"))
@@ -63,7 +63,7 @@ namespace DesertLantern
                     furnitureRoom = reception ? 0 : furnitureRoom + 1 < service.RoomCapacity
                         ? furnitureRoom + 1 : MotelService.ReceptionFurniture;
                 int quality = reception ? service.ReceptionQuality : service.RoomQuality(furnitureRoom);
-                GUI.Label(new Rect(x, y + 34 * scale, width, 30 * scale), reception ? $"Reception quality {quality}%"
+                DrawFittedText(new Rect(x, y + 34 * scale, width, 30 * scale), reception ? $"Reception quality {quality}%"
                     : $"Room quality {quality}% · Nightly rate ${service.NightlyRate(furnitureRoom)}", label);
                 bool canChange = reception || (service.ActiveRooms & (1 << furnitureRoom)) == 0;
                 for (int item = 0; item < MotelService.FurnitureCatalog.Length; item++)
@@ -78,7 +78,7 @@ namespace DesertLantern
                     GUI.enabled = true;
                 }
                 if (!canChange)
-                    GUI.Label(new Rect(x, y + 185 * scale, width, 28 * scale), "Furnishings can be changed after checkout.", label);
+                    DrawFittedText(new Rect(x, y + 185 * scale, width, 28 * scale), "Furnishings can be changed after checkout.", label);
             }
             else
             {
@@ -89,12 +89,12 @@ namespace DesertLantern
                     PropertyIncident.UtilityEmergency => "Utility disruption. The pool is temporarily closed.",
                     _ => "No incidents pending."
                 };
-                GUI.Label(new Rect(x, y, width, 66 * scale), notice, detail);
+                DrawFittedText(new Rect(x, y, width, 66 * scale), notice, detail);
                 if (service.Incident != PropertyIncident.None)
                 {
                     string response = service.Incident == PropertyIncident.Pests ? "Dispatch pest control · $22"
                         : service.Incident == PropertyIncident.UtilityEmergency ? "Call emergency utility repair · $38" : "Review parking lot incident";
-                    GUI.Label(new Rect(x, y + 66 * scale, width, 30 * scale),
+                    DrawFittedText(new Rect(x, y + 66 * scale, width, 30 * scale),
                         $"Response due {MotelService.DisplayTime(service.IncidentDue)}", label);
                     if (DrawButton(new Rect(x, y + 108 * scale, width, 32 * scale), response))
                         RequestManagement(ManagementAction.Investigate);

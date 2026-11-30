@@ -72,7 +72,7 @@ namespace DesertLantern
 
         private void HandlePropertyCare(ulong worker, Vector3 data, Vector3 position)
         {
-            if (!(data.x >= 0 && data.x <= 9 && data.y >= 0 && data.y < Guests.Length &&
+            if (!(data.x >= 0 && data.x <= 10 && data.y >= 0 && data.y < Guests.Length &&
                 data.z >= 0 && data.z <= (int)Fixture.Router) ||
                 data.x != Mathf.Floor(data.x) || data.y != Mathf.Floor(data.y) || data.z != Mathf.Floor(data.z))
                 return;
@@ -90,8 +90,10 @@ namespace DesertLantern
                 service.BuyMaintenanceStock(operation == 4);
             else if (AtComputer(position) && (operation == 5 || operation == 6))
                 service.ManageFinances(operation - 5);
-            else if (operation == 7 && AtHousekeepingCart(position))
+            else if (operation == 7 && (service.CartInUse ? AtCartStation(position) : AtHousekeepingCart(position)))
                 service.ToggleHousekeepingCart(worker);
+            else if (operation == 10)
+                service.ParkHousekeepingCart(worker, position);
             else if (operation == 8 && NearActiveGuest(room, position))
                 service.ResolveGuestIssue(room, (GuestIssue)(int)data.z);
             else if (operation == 9 && AtRack(room, position))
@@ -242,7 +244,7 @@ namespace DesertLantern
                 float left = x + (account / rows) * (column + 10 * scale);
                 var row = new Rect(left, y + (34 + account % rows * 27) * scale, column, 25 * scale);
                 if (account % rows % 2 == 0)
-                    Fill(row, DeskSurface);
+                    Fill(row, DesktopPaper);
                 DrawFittedText(new Rect(row.x + 7 * scale, row.y, column - 82 * scale, row.height), AccountNames[account], detail);
                 DrawFittedText(new Rect(row.xMax - 72 * scale, row.y, 68 * scale, row.height),
                     value.ToString("+$0;-$0;$0"), label);

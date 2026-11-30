@@ -319,7 +319,7 @@ namespace DesertLantern
                         CanClean(room, (CleaningTask)step) || CartInUse && CanCleanFor(room, (CleaningTask)step, CartCarrier);
                 bool blocked = DoNotDisturb(room) || !workable;
                 string next = blocked ? HousekeepingBlocker(room) :
-                    owner.HasValue && (!CartInUse || CartCarrier != owner) ? "Load the cart in Housekeeping" : "Complete the room checklist";
+                    owner.HasValue && (!CartInUse || CartCarrier != owner) ? (CartParked ? "Pick up the parked cart" : "Load the cart in Housekeeping") : "Complete the room checklist";
                 tasks.Add(new OperationTask(OperationKind.Cleaning, room, GuestId(room), $"Prepare {location.ToLowerInvariant()}", location,
                     PriorityCleaning(room) ? 2 : 1, CleaningDeadline(room), "Cart · linens · towels · bathroom supplies",
                     $"{Cleanliness(room)}% ready · {next}", blocked ? OperationStatus.Blocked :

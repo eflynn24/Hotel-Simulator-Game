@@ -11,8 +11,24 @@ namespace DesertLantern
         public static readonly Vector3 ComputerApproach = new Vector3(-10.22f, 0, 8.24f);
         public static readonly Vector3 DeskFrontCorner = new Vector3(-11.30f, 0, 6.72f);
         public static readonly Vector3 DeskBackCorner = new Vector3(-11.30f, 0, 8.24f);
-        public static readonly Vector3 ComputerScreen = new Vector3(-10.28f, 1.61f, 7.70f);
         public Transform ReceptionComputer { get; private set; }
+        public MeshCollider ReceptionScreen { get; private set; }
+        private Material receptionScreenMaterial;
+
+        public void SetReceptionDesktop(RenderTexture desktop)
+        {
+            receptionScreenMaterial.mainTexture = desktop;
+            var glow = new GameObject("CRT screen glow");
+            glow.transform.SetParent(ReceptionScreen.transform, false);
+            glow.transform.position = ReceptionScreen.bounds.center + Vector3.forward * .08f;
+            Light light = glow.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.renderMode = LightRenderMode.ForceVertex;
+            light.color = new Color(.58f, .82f, .85f);
+            light.intensity = .12f;
+            light.range = .50f;
+        }
+
         public static Vector3 RoomDoor(int room) => new Vector3(RoomX[room], FloorHeight(room), 6.43f);
         public static Vector3 BagDrop(int room) => RoomPoint(room, -1.43f, 11.83f);
         public static Vector3 RackPosition(int room) => RoomPoint(room, -1.58f, 12.32f) + Vector3.up * .545f;
@@ -360,6 +376,51 @@ namespace DesertLantern
             Transform model = ImportedLobbyModel("RetroWorkstation", "Wired CRT workstation",
                 ReceptionComputer.localPosition, new Vector3(.93f, .91f, .78f));
             model.SetParent(ReceptionComputer, true);
+            foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                Material[] finishes = renderer.sharedMaterials;
+                int screen = System.Array.FindIndex(finishes, finish => finish != null && finish.name == "Screen");
+                if (screen < 0)
+                    continue;
+
+                receptionScreenMaterial = new Material(Resources.Load<Shader>("Lobby/ReceptionCRT"))
+                {
+                    name = "Reception CRT glass"
+                };
+                materials.Add(receptionScreenMaterial);
+                finishes[screen] = receptionScreenMaterial;
+                renderer.sharedMaterials = finishes;
+
+                Mesh glass = renderer.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] sourceVertices = glass.vertices;
+                Vector2[] sourceUvs = glass.uv;
+                int[] triangles = glass.GetTriangles(screen);
+                var vertexMap = new Dictionary<int, int>();
+                var vertices = new List<Vector3>();
+                var uvs = new List<Vector2>();
+                for (int index = 0; index < triangles.Length; index++)
+                {
+                    int source = triangles[index];
+                    if (!vertexMap.TryGetValue(source, out int vertex))
+                    {
+                        vertex = vertices.Count;
+                        vertexMap.Add(source, vertex);
+                        vertices.Add(sourceVertices[source]);
+                        uvs.Add(sourceUvs[source]);
+                    }
+                    triangles[index] = vertex;
+                }
+                var surface = new Mesh { name = "CRT pointer surface" };
+                surface.SetVertices(vertices);
+                surface.SetUVs(0, uvs);
+                surface.SetTriangles(triangles, 0);
+                meshes.Add(surface);
+                var pointerSurface = new GameObject("CRT pointer surface") { layer = 2 };
+                pointerSurface.transform.SetParent(renderer.transform, false);
+                ReceptionScreen = pointerSurface.AddComponent<MeshCollider>();
+                ReceptionScreen.sharedMesh = surface;
+                break;
+            }
             Transform hitbox = Node("Reception computer interaction", ReceptionComputer.localPosition + new Vector3(0f, .235f, .01f));
             hitbox.SetParent(ReceptionComputer, true);
             hitbox.gameObject.layer = SolidLayer;

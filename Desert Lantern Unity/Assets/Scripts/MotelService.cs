@@ -212,7 +212,7 @@ namespace DesertLantern
             if (index < 0 || index >= ReservationCount || !ReservationPending(index) ||
                 ReservationStart(index) != start || ReservationEnd(index) <= ClockMinute ||
                 (ReservationChannel(index) == BookingChannel.WalkIn
-                    ? ClockMinute >= start + WalkInPatience || !RoomReadyForGuest(ReservationRoom(index))
+                    ? !RoomReadyForGuest(ReservationRoom(index))
                     : start < ClockMinute) ||
                 !RoomAvailable(ReservationRoom(index), start, ReservationEnd(index), index))
                 return false;
@@ -418,8 +418,8 @@ namespace DesertLantern
             }
             for (int index = ReservationCount - 1; index >= 0; index--)
             {
-                if (ReservationEnd(index) <= now || ReservationPending(index) && ReservationStart(index) +
-                    (ReservationChannel(index) == BookingChannel.WalkIn ? WalkInPatience - 1 : 0) < now)
+                if (ReservationEnd(index) <= now || ReservationPending(index) &&
+                    ReservationChannel(index) != BookingChannel.WalkIn && ReservationStart(index) < now)
                     RemoveBooking(index, cancelled: true);
                 else if (previous < ReservationStart(index) && ReservationStart(index) <= now)
                     ClockSpeed = 1;
@@ -436,8 +436,6 @@ namespace DesertLantern
                     CompleteCheckout(room, false);
             }
         }
-
-        private const int WalkInPatience = 120;
 
         private void GenerateWalkIn()
         {
@@ -461,8 +459,15 @@ namespace DesertLantern
                 return false;
             int index = NextBooking(room);
             return index >= 0 && (BookingDue(room) || ReservationPending(index) &&
-                ReservationChannel(index) == BookingChannel.WalkIn && ReservationStart(index) <= ClockMinute &&
-                ClockMinute < ReservationStart(index) + WalkInPatience);
+                ReservationChannel(index) == BookingChannel.WalkIn && ReservationStart(index) <= ClockMinute);
+        }
+
+        public bool HasDeskBooking(int room, int start)
+        {
+            for (int index = 0; index < ReservationCount; index++)
+                if (ReservationRoom(index) == room && ReservationStart(index) == start)
+                    return true;
+            return false;
         }
 
         public int NextDeskArrival()
@@ -942,6 +947,8 @@ namespace DesertLantern
                 OpenDoors ^= (ushort)bit;
         }
 
+        public void OpenDoorFromInside(int room) => OpenDoors |= (ushort)(1 << room);
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref property);
@@ -953,6 +960,7 @@ namespace DesertLantern
             SerializeOperationQueue(serializer);
             SerializeParallelDeliveries(serializer);
             SerializeFirstDay(serializer);
+            SerializeParkedCart(serializer);
         }
 
         private void SerializeState<T>(BufferSerializer<T> serializer) where T : IReaderWriter

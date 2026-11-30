@@ -369,7 +369,7 @@ namespace DesertLantern
                 TryPurchase((int)position.x, peer.Walker.Position);
             else if (action == DeskCheckInAction || action == DeskCheckOutAction || action == ConfirmReservationAction || action == OnlineApprovalAction)
                 HandleDeskAction(action, position, peer.Walker.Position);
-            else if (action == BookRoomAction || action == EditBookingAction)
+            else if (action == EditBookingAction)
                 ChangeBooking(action, position, peer.Walker.Position, id);
             else if (action == DoorAction && Finite(position.x) && position.x >= 0 && position.x < Guests.Length)
                 ToggleDoor((int)position.x, peer.Walker.Position);
@@ -378,7 +378,7 @@ namespace DesertLantern
             {
                 peer.NextDestination = Time.unscaledTime + .08f;
                 peer.Direction = Vector2.zero;
-                QueueDestination(peer.Route, peer.Walker.Position, position);
+                QueuePlayerDestination(peer.Route, peer.Walker.Position, position);
             }
         }
 

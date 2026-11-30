@@ -61,6 +61,7 @@ public static partial class CoreGameplayChecks
         SharedOperations();
         Supplies();
         Housekeeping();
+        ParkedCartAndRoomExit();
         StaffingAndFinances();
         Routing();
         BookedVehicleArrivals();
@@ -147,8 +148,10 @@ public static partial class CoreGameplayChecks
         Check(room >= 0 && (int)Call(service, "NextArrival") == -1 &&
             Call(service, "ReservationChannel", 0).ToString() == "WalkIn", "walk-in reaches reception before approval");
         string guest = (string)Call(service, "ReservationGuest", 0);
-        Call(service, "AdvanceClock", 850);
-        Check(Yes(service, "AcceptReservation", 0, 840) && Yes(service, "CheckIn", room, 840, 850),
+        Call(service, "AdvanceClock", 1000);
+        Check(Yes(service, "DeskArrivalReady", room) && (int)Call(service, "NextDeskArrival") == room,
+            "waiting walk-in stays in the queue beyond the former patience limit");
+        Check(Yes(service, "AcceptReservation", 0, 840) && Yes(service, "CheckIn", room, 840, 1000),
             "reception can confirm and admit walk-in after arrival");
         object saved = RoundTrip(service, "SavedState", true);
         Check((string)Call(saved, "StayGuest", room) == guest && (string)Call(saved, "StaySource", room) == "WalkIn",
@@ -415,6 +418,37 @@ public static partial class CoreGameplayChecks
             "ready only after completing the turnover list");
         Check(Number(service, "Towels") == 1 && Yes(service, "CleaningCompleted", 0, EnumValue("CleaningTask", "Restock")),
             "turnover physically restocks a towel and toiletries");
+    }
+
+    private static void ParkedCartAndRoomExit()
+    {
+        object service = NewMotel();
+        int linens = Number(service, "LinenSets");
+        var parkingSpot = new Vector3(5, 3.2f, 7);
+        Call(service, "ToggleHousekeepingCart", 7ul);
+        int load = Number(service, "CartLinen");
+        Call(service, "ParkHousekeepingCart", 9ul, parkingSpot);
+        Check((bool)Field(service, "CartInUse").GetValue(service), "only the carrier can park the cart");
+        Call(service, "ParkHousekeepingCart", 7ul, parkingSpot);
+        object synced = RoundTrip(service, null, false);
+        object saved = RoundTrip(synced, "SavedState", true);
+        Check((bool)Field(saved, "CartParked").GetValue(saved) &&
+            !(bool)Field(saved, "CartInUse").GetValue(saved) &&
+            (Vector3)Field(saved, "ParkedCartPosition").GetValue(saved) == parkingSpot &&
+            Number(saved, "CartLinen") == load && Number(saved, "LinenSets") == linens - load,
+            "parked cart keeps its position and load through LAN and save serialization");
+        Call(saved, "ToggleHousekeepingCart", 9ul);
+        Check(!(bool)Field(saved, "CartParked").GetValue(saved) &&
+            (ulong)Field(saved, "CartCarrier").GetValue(saved) == 9ul && Number(saved, "CartLinen") == load,
+            "picking up a parked cart retains its supplies");
+        Call(saved, "RecoverHousekeepingCart", 9ul);
+        Check(Number(saved, "LinenSets") == linens, "returning the cart restores unused stock once");
+
+        Call(service, "ToggleDoor", 0);
+        Check((Number(service, "OpenDoors") & 1) == 0, "locked room denies the outside toggle");
+        Call(service, "OpenDoorFromInside", 0);
+        Check((Number(service, "OpenDoors") & 1) != 0 && !Yes(service, "DoorUnlocked", 0),
+            "inside release opens a locked room without removing the lock");
     }
 
     private static void StaffingAndFinances()

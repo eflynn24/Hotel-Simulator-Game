@@ -1,3 +1,4 @@
+using UnityEngine;
 using Unity.Collections;
 using Unity.Netcode;
 
@@ -24,6 +25,8 @@ namespace DesertLantern
         public int Disinfectant;
         public bool CartInUse;
         public ulong CartCarrier;
+        public bool CartParked;
+        public Vector3 ParkedCartPosition;
         public byte CartBags, CartLinen, CartDisinfectant;
         private byte cartTowels, cartToiletries;
         private ushort restockRooms, restockedRooms;
@@ -38,6 +41,12 @@ namespace DesertLantern
 
             CartCarrier = worker;
             CartInUse = true;
+            if (CartParked)
+            {
+                CartParked = false;
+                ParkedCartPosition = default;
+                return;
+            }
             CartBags = (byte)System.Math.Min(2, TrashBags);
             CartLinen = (byte)System.Math.Min(4, LinenSets);
             CartDisinfectant = (byte)System.Math.Min(2, Disinfectant);
@@ -48,6 +57,25 @@ namespace DesertLantern
             TrashBags -= CartBags;
             LinenSets -= CartLinen;
             Disinfectant -= CartDisinfectant;
+        }
+
+        public void ParkHousekeepingCart(ulong worker, Vector3 position)
+        {
+            if (!CartInUse || CartCarrier != worker)
+                return;
+            CartCarrier = 0;
+            CartInUse = false;
+            CartParked = true;
+            ParkedCartPosition = position;
+        }
+
+        private void SerializeParkedCart<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref CartParked);
+            if (CartParked)
+                serializer.SerializeValue(ref ParkedCartPosition);
+            else if (serializer.IsReader)
+                ParkedCartPosition = default;
         }
 
         public void RecoverHousekeepingCart(ulong worker)
@@ -332,6 +360,7 @@ namespace DesertLantern
             laundryDue == other.laundryDue && cleaningTasks.Equals(other.cleaningTasks) && completedCleaning.Equals(other.completedCleaning) &&
             housekeepingRequests == other.housekeepingRequests && doNotDisturb == other.doNotDisturb && Disinfectant == other.Disinfectant &&
             CartInUse == other.CartInUse && CartCarrier == other.CartCarrier && CartBags == other.CartBags &&
-            CartLinen == other.CartLinen && CartDisinfectant == other.CartDisinfectant;
+            CartLinen == other.CartLinen && CartDisinfectant == other.CartDisinfectant &&
+            CartParked == other.CartParked && ParkedCartPosition.Equals(other.ParkedCartPosition);
     }
 }

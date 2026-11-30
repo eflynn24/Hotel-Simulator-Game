@@ -8,7 +8,6 @@ namespace DesertLantern
         private bool computerOpen;
         private const int OverviewTab = 0, ReservationsTab = 1, SuppliesTab = 2,
             StaffTab = 3, ReportsTab = 4, ExpansionTab = 5;
-        private int computerTab = OverviewTab;
 
         private static bool AtComputer(Vector3 position) =>
             InsideOffice(position) && position.z >= 7.98f &&
@@ -16,6 +15,14 @@ namespace DesertLantern
 
         private void SetComputerVisible(bool open)
         {
+            if (computerOpen && !open)
+            {
+                leavingComputer = .48f;
+                startMenu = fileMenu = desktopHelp = draggingWindow = false;
+                desktopClickTarget = desktopScrollDrag = default;
+                nextIdleDesktopRefresh = 0;
+                RestoreMonitorCursor();
+            }
             computerOpen = open;
             if (open)
                 walkRoute.Clear();
@@ -37,96 +44,8 @@ namespace DesertLantern
                 TryPurchase(offer, caretaker.Position);
         }
 
-        private void DrawReceptionComputer(Rect screen, float scale)
-        {
-            scale = Mathf.Min(scale, screen.height / 580f, screen.width / 880f);
-            Fill(screen, new Color(0, 0, 0, .58f));
-            var panel = new Rect((screen.width - 850 * scale) / 2, (screen.height - 554 * scale) / 2,
-                850 * scale, 554 * scale);
-            DeskFrame(panel, DeskShell, DeskGold, 10 * scale, 2 * scale);
-            float x = panel.x + 16 * scale;
-            float width = panel.width - 32 * scale;
-            var heading = new Rect(x + 33 * scale, panel.y + 2 * scale, width - 275 * scale, 31 * scale);
-            DrawComputerIcon(new Rect(x, panel.y + 13 * scale, 23 * scale, 23 * scale), 5, DeskPriority);
-            computerHeading ??= new GUIStyle(title)
-            {
-                font = Resources.Load<Font>("Fonts/DejaVuSerif-Bold"),
-                fontStyle = FontStyle.Normal,
-                padding = new RectOffset(0, 0, 0, 0)
-            };
-            computerHeading.fontSize = Mathf.RoundToInt(30 * scale);
-            computerHeading.normal.textColor = DeskPaper;
-            DrawFittedText(heading, "Desert Lantern Motel", computerHeading);
-            DrawFittedText(new Rect(heading.x, panel.y + 31 * scale, heading.width, 15 * scale), "Reception computer", label);
-            var property = new Rect(panel.xMax - 267 * scale, panel.y + 12 * scale, 179 * scale, 28 * scale);
-            DeskFrame(property, DeskCard, DeskTrim, 5 * scale, 1);
-            DrawComputerIcon(new Rect(property.x + 10 * scale, property.y + 6 * scale, 16 * scale, 16 * scale), 4, DeskPriority);
-            DrawFittedText(new Rect(property.x + 34 * scale, property.y, property.width - 40 * scale, property.height),
-                MotelService.DisplayTime(Service.ClockMinute), label);
-            if (BookingButton(new Rect(panel.xMax - 70 * scale, property.y, 53 * scale, 28 * scale), "Close", DeskSurface))
-            {
-                SetComputerVisible(false);
-                return;
-            }
-
-            Fill(new Rect(x, panel.y + 48 * scale, width, scale), DeskTrim);
-            bool guided = Service.GuidedFirstDay;
-            bool guestDesk = computerTab == ReservationsTab || Service.FirstDayStep is FirstDay.CheckIn or FirstDay.CheckOut;
-            int count = guided ? guestDesk ? 3 : 2 : ComputerTabs.Length;
-            float tabWidth = (width - 6 * scale * (count - 1)) / count;
-            int column = 0;
-            for (int tab = 0; tab < ComputerTabs.Length; tab++)
-            {
-                if (guided && tab is not (OverviewTab or SuppliesTab) && !(tab == ReservationsTab && guestDesk))
-                    continue;
-                var tabRect = new Rect(x + (tabWidth + 6 * scale) * column++, panel.y + 56 * scale, tabWidth, 36 * scale);
-                if (BookingButton(tabRect, ComputerTabs[tab], tab == computerTab ? DeskPriority : DeskSurface, TabIcons[tab]))
-                    computerTab = tab;
-            }
-            Fill(new Rect(x, panel.y + 98 * scale, width, scale), DeskTrim);
-
-            computerTheme = true;
-            try
-            {
-                var workspace = new Rect(x, panel.y + 106 * scale, width, 430 * scale);
-                if (computerTab == OverviewTab)
-                {
-                    DrawOperationsOverview(workspace, scale);
-                    return;
-                }
-                if (computerTab == ReservationsTab)
-                {
-                    DrawReservationWorkspace(workspace, scale);
-                    return;
-                }
-
-                var card = new Rect(x, panel.y + 106 * scale, width, 430 * scale);
-                DeskFrame(card, DeskCard, DeskTrim, 9 * scale, 1);
-                Rect body = InsetDesk(card, 13 * scale);
-                DrawFittedText(new Rect(body.x, body.y, body.width, 31 * scale), ComputerTabs[computerTab], detail);
-                Fill(new Rect(body.x, body.y + 35 * scale, body.width, scale), DeskTrim);
-                panel.y = body.y - 61 * scale;
-                switch (computerTab)
-                {
-                    case SuppliesTab: DrawSupplyRows(panel, body.x, body.width, scale); break;
-                    case StaffTab: DrawStaff(panel, body.x, body.width, scale); break;
-                    case ReportsTab: DrawFinancialReport(panel, body.x, body.width, scale); break;
-                    case ExpansionTab: DrawExpansionOffice(panel, body.x, body.width, scale); break;
-                }
-            }
-            finally
-            {
-                computerTheme = false;
-            }
-        }
-
         private bool computerTheme;
-        private GUIStyle computerHeading;
-        private static readonly string[] ComputerTabs =
-            { "Overview", "Bookings", "Supplies", "Staff", "Reports", "Upgrades" };
-        private static readonly int[] TabIcons = { 5, 1, 0, 2, 3, 4 };
 
-        private const byte BookRoomAction = 18;
         private const byte EditBookingAction = 19;
         private const byte DeskCheckInAction = 28;
         private const byte DeskCheckOutAction = 29;
@@ -141,7 +60,9 @@ namespace DesertLantern
                 RequestOpeningDay(1);
             if (!computerOpen)
                 PlayMotelSound(interfaceTap, .48f);
-            computerTab = tab;
+            if (!computerOpen)
+                ActivateDesktopApp(OverviewTab);
+            ActivateDesktopApp(tab);
             orderHistory = trackOrders;
             SetComputerVisible(true);
         }
@@ -204,33 +125,16 @@ namespace DesertLantern
                         service.ReservationEnd(index) == data.z && service.AcceptReservation(index, (int)data.y))
                     {
                         Service = service;
-                        bookingFeedback = "Reservation confirmed";
+                        reservationEditFeedback = "Reservation confirmed";
                         break;
                     }
         }
 
-        private int bookingRoom = NoRoom;
-        private int bookingStart = -1;
-        private int bookingNights = 1;
-        private BookingPreference bookingPreference;
-        private int calendarOffset;
-        private string bookingFeedback;
         private string reservationEditFeedback;
 
         private void ReceiveBookingResult(byte action, bool success, Vector3 selection)
         {
-            if (action == BookRoomAction)
-            {
-                bookingFeedback = success ? "Reservation confirmed" : "Room unavailable for those dates";
-                if (success && reservationView == ReservationView.New)
-                {
-                    reservationView = ReservationView.Calendar;
-                    selectedRoom = (int)selection.x;
-                    selectedArrival = (int)selection.y;
-                    editingReservation = confirmingCancellation = false;
-                }
-            }
-            else if (action == EditBookingAction)
+            if (action == EditBookingAction)
             {
                 if (success && selection.x >= 0 && selection.y >= 0)
                 {
@@ -266,10 +170,7 @@ namespace DesertLantern
             Vector3 selection = new Vector3(room, data.y, data.z);
             if (AtComputer(point))
             {
-                if (action == BookRoomAction && option <= (int)BookingPreference.Toiletries)
-                    success = service.BookRoom(service.RoomReference(room), (int)data.y, (int)data.z,
-                        BookingChannel.Online, (BookingPreference)option);
-                else if (action == EditBookingAction && option == 6 && service.RoomBuilt(room) &&
+                if (action == EditBookingAction && option == 6 && service.RoomBuilt(room) &&
                     service.DepartureMinute(room) == data.y && service.GuestId(room) == data.z)
                 {
                     selection.y = -1;
@@ -307,71 +208,6 @@ namespace DesertLantern
                 ChangeBooking(action, data, caretaker.Position, LocalWorker);
         }
 
-        private static int CalendarArrival(int day, int now)
-        {
-            int afternoon = day * MotelService.MinutesPerDay + 15 * 60;
-            return day == now / MotelService.MinutesPerDay
-                ? Mathf.Max(afternoon, (now / MotelService.ScheduleStep + 2) * MotelService.ScheduleStep)
-                : afternoon;
-        }
-
-        private void BeginBooking(MotelService service, int day, int room = NoRoom)
-        {
-            bookingStart = CalendarArrival(day, service.ClockMinute);
-            bookingNights = 1;
-            bookingPreference = BookingPreference.None;
-            bookingRoom = room;
-            bookingFeedback = null;
-            reservationView = ReservationView.New;
-        }
-
-        private void DrawBookingForm(Rect area, float scale, MotelService service)
-        {
-            int today = service.ClockMinute / MotelService.MinutesPerDay;
-            if (bookingStart < service.ClockMinute && bookingStart / MotelService.MinutesPerDay == today)
-                bookingStart = CalendarArrival(today, service.ClockMinute);
-            float width = area.width / 3;
-            var row = new Rect(area.x, area.y, area.width, 30 * scale);
-            if (DrawButton(new Rect(row.x, row.y, width - 5 * scale, row.height), "Previous day") &&
-                bookingStart / MotelService.MinutesPerDay > service.ClockMinute / MotelService.MinutesPerDay)
-                bookingStart = CalendarArrival(bookingStart / MotelService.MinutesPerDay - 1, service.ClockMinute);
-            DrawFittedText(new Rect(row.x + width, row.y, width, row.height), MotelService.DisplayTime(bookingStart), detail);
-            if (DrawButton(new Rect(row.x + 2 * width, row.y, width, row.height), "Next day") &&
-                bookingStart / MotelService.MinutesPerDay < service.ClockMinute / MotelService.MinutesPerDay + 12)
-                bookingStart = CalendarArrival(bookingStart / MotelService.MinutesPerDay + 1, service.ClockMinute);
-            if (DrawButton(new Rect(row.x, row.y + 37 * scale, width - 5 * scale, row.height), $"{bookingNights} nights"))
-                bookingNights = bookingNights % 7 + 1;
-            int end = MotelService.DepartureForNights(bookingStart, bookingNights);
-            if (bookingStart < service.ClockMinute || end > service.ClockMinute + 14 * MotelService.MinutesPerDay)
-            {
-                bookingRoom = NoRoom;
-                DrawFittedText(new Rect(row.x + width, row.y + 37 * scale, width - 5 * scale, row.height),
-                    "Dates outside booking window", label);
-            }
-            else
-            {
-                if (!service.RoomAvailable(bookingRoom, bookingStart, end))
-                    bookingRoom = service.SuggestRoom(bookingStart, end);
-                GUI.enabled = bookingRoom != NoRoom;
-                if (DrawButton(new Rect(row.x + width, row.y + 37 * scale, width - 5 * scale, row.height),
-                    bookingRoom == NoRoom ? "No room available" : $"Room {bookingRoom + 101}"))
-                    bookingRoom = service.SuggestRoom(bookingStart, end, bookingRoom);
-                GUI.enabled = true;
-            }
-            if (DrawButton(new Rect(row.x + 2 * width, row.y + 37 * scale, width, row.height),
-                MotelService.PreferenceLabel(bookingPreference)))
-                bookingPreference = (BookingPreference)(((int)bookingPreference + 1) % 4);
-            string quote = bookingRoom == NoRoom ? "Choose dates with availability." :
-                $"Check-out {MotelService.DisplayTime(end)} · ${service.NightlyRate(bookingRoom)}/night · ${service.NightlyRate(bookingRoom) * bookingNights} total";
-            DrawFittedText(new Rect(row.x, row.y + 75 * scale, row.width, row.height), quote, detail);
-            GUI.enabled = bookingRoom != NoRoom;
-            if (BookingButton(new Rect(row.x, row.y + 112 * scale, row.width, row.height), "Confirm reservation", DeskPriority))
-                RequestBookingAction(BookRoomAction, new Vector3(bookingRoom + (int)bookingPreference * MotelService.RoomCount, bookingStart, end));
-            GUI.enabled = true;
-            if (bookingFeedback != null)
-                DrawFittedText(new Rect(row.x, row.y + 150 * scale, row.width, row.height), bookingFeedback, label);
-        }
-
         private static readonly string[] StaffNames = CountyPortfolio.StaffRoles;
         private Vector2 staffScroll;
         private readonly System.Collections.Generic.List<OperationTask> employeeTasks = new System.Collections.Generic.List<OperationTask>();
@@ -387,7 +223,7 @@ namespace DesertLantern
                 $"Cash ${service.Cash}    ·    ${MotelService.StaffWage}/day per employee");
             var viewport = new Rect(x, panel.y + 145 * scale, width, 270 * scale);
             float rowWidth = width - 29 * scale;
-            staffScroll = GUI.BeginScrollView(viewport, staffScroll, new Rect(0, 0, rowWidth, StaffNames.Length * 56 * scale));
+            staffScroll = BeginDesktopScroll(viewport, staffScroll, new Rect(0, 0, rowWidth, StaffNames.Length * 56 * scale));
             x = 0;
             width = rowWidth;
             for (int role = 0; role < StaffNames.Length; role++)
@@ -416,7 +252,7 @@ namespace DesertLantern
                     RequestOperations(StaffAction, new Vector3(role, 0, 0));
                 GUI.enabled = true;
             }
-            GUI.EndScrollView();
+            EndDesktopScroll();
         }
 
         private const byte CartOrderAction = 17;
@@ -450,7 +286,7 @@ namespace DesertLantern
             {
                 int lines = service.PendingOrderCount + service.CompletedOrderCount * 2;
                 var viewport = new Rect(x, panel.y + 166 * scale, width, 243 * scale);
-                orderScroll = GUI.BeginScrollView(viewport, orderScroll,
+                orderScroll = BeginDesktopScroll(viewport, orderScroll,
                     new Rect(0, 0, width - 20 * scale, Mathf.Max(viewport.height, lines * 27 * scale)));
                 int line = 0;
                 for (int index = 0; index < service.PendingOrderCount; index++)
@@ -482,12 +318,12 @@ namespace DesertLantern
                     DrawFittedText(new Rect(0, line++ * 27 * scale, width, 27 * scale),
                         $"   {products} products · {units} units", label);
                 }
-                GUI.EndScrollView();
+                EndDesktopScroll();
                 return;
             }
 
             var catalogArea = new Rect(x, panel.y + 166 * scale, width, 215 * scale);
-            supplyScroll = GUI.BeginScrollView(catalogArea, supplyScroll,
+            supplyScroll = BeginDesktopScroll(catalogArea, supplyScroll,
                 new Rect(0, 0, width - 29 * scale, 6 * 33 * scale));
             x = 0;
             width -= 29 * scale;
@@ -521,7 +357,7 @@ namespace DesertLantern
                 GUI.enabled = true;
             }
 
-            GUI.EndScrollView();
+            EndDesktopScroll();
             x = catalogArea.x;
             width = catalogArea.width;
             int cost = MotelService.CartCost(supplyCart);

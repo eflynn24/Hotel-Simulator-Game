@@ -141,7 +141,7 @@ namespace DesertLantern
                         if (AtHousekeepingCart(caretaker.Position))
                             RequestPropertyCare(7);
                         else
-                            SetDestination(MotelWorld.CartStation);
+                            SetDestination(HousekeepingCartTarget(service));
                     }
                     else if (MotelWorld.InteriorRoom(caretaker.Position) != 0)
                     {

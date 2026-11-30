@@ -178,6 +178,7 @@ namespace DesertLantern
             if (receptionProbe == null)
                 return;
             receptionProbe.customBakedTexture = daylight > .29f ? lobbyDayReflection : lobbyNightReflection;
+            receptionScreenMaterial?.SetTexture("_ReflectionTex", receptionProbe.customBakedTexture);
             receptionProbe.intensity = Mathf.Lerp(.62f, .87f, daylight);
             lobbyWelcomeGlow.intensity = Mathf.Lerp(1.08f, .29f, daylight);
             lobbyTaskLight.intensity = Mathf.Lerp(1.57f, .71f, daylight);

@@ -22,7 +22,7 @@ namespace DesertLantern
             MotelService service = Service;
             if (service.PendingDecision == ManagementDecision.None)
             {
-                GUI.Label(new Rect(x, panel.y + 150 * scale, width, 50 * scale), "No decisions waiting.", label);
+                DrawFittedText(new Rect(x, panel.y + 150 * scale, width, 50 * scale), "No decisions waiting.", label);
                 return;
             }
 
@@ -33,9 +33,9 @@ namespace DesertLantern
                 ? $"A walk-in offers $250 for Room {service.DecisionRoom + 101}, held for a ${service.DecisionQuote}/night booking. Displacement costs $35 and 9 reputation."
                 : supplier ? $"Only {service.Towels} towels in stock. Two suppliers are offering a four-towel pack."
                 : $"Room {service.DecisionRoom + 101} · {FixtureName(service.DecisionFixture)} · {service.Condition(service.DecisionRoom, service.DecisionFixture)}% condition.";
-            GUI.Label(new Rect(x, panel.y + 138 * scale, width, 31 * scale), heading, detail);
-            GUI.Label(new Rect(x, panel.y + 172 * scale, width, 50 * scale), summary, label);
-            GUI.Label(new Rect(x, panel.y + 223 * scale, width, 23 * scale),
+            DrawFittedText(new Rect(x, panel.y + 138 * scale, width, 31 * scale), heading, detail);
+            DrawFittedText(new Rect(x, panel.y + 172 * scale, width, 50 * scale), summary, label);
+            DrawFittedText(new Rect(x, panel.y + 223 * scale, width, 23 * scale),
                 $"Respond by {MotelService.DisplayTime(service.DecisionDeadline)}", label);
             int upgrade = vip ? service.UpgradedAlternative() : -1;
             string[] options = vip ? new[]
@@ -78,7 +78,7 @@ namespace DesertLantern
             float stars = Campaign.MasteryStars(slot);
             int staff = Campaign.StaffCount(slot);
             int roles = CountyPortfolio.StaffRoles.Length;
-            GUI.Label(new Rect(area.x, area.y, area.width, 27 * scale),
+            DrawFittedText(new Rect(area.x, area.y, area.width, 27 * scale),
                 $"Property mastery · Optional ${CountyPortfolio.MasteryReward} company reward", detail);
             DrawMasteryRow(area, scale, 0, $"Guest rating · {stars:0.0} / 4 stars", stars / 4);
             DrawMasteryRow(area, scale, 1, $"80% occupancy · {mastery.occupancyDays}/7 days · Last day {mastery.lastOccupancy}%", mastery.occupancyDays / 7f);
@@ -97,7 +97,7 @@ namespace DesertLantern
         private void DrawMasteryRow(Rect area, float scale, int row, string caption, float progress)
         {
             float y = area.y + (32 + row * 36) * scale;
-            GUI.Label(new Rect(area.x, y, area.width, 23 * scale), caption, countyBodyStyle ?? label);
+            DrawFittedText(new Rect(area.x, y, area.width, 23 * scale), caption, countyBodyStyle ?? label);
             Fill(new Rect(area.x, y + 24 * scale, area.width, 5 * scale), CountyGray);
             Fill(new Rect(area.x, y + 24 * scale, area.width * Mathf.Clamp01(progress), 5 * scale), CountyGold);
         }

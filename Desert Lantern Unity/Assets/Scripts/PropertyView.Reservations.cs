@@ -4,7 +4,7 @@ namespace DesertLantern
 {
     public sealed partial class PropertyView
     {
-        private enum ReservationView { Calendar, All, Arrivals, Departures, Requests, New, Decisions }
+        private enum ReservationView { Calendar, All, Arrivals, Departures, Requests, Decisions }
 
         private static readonly Color DeskShell = new Color32(43, 29, 21, 255);
         private static readonly Color DeskGold = new Color32(177, 126, 71, 255);
@@ -22,6 +22,7 @@ namespace DesertLantern
         private static readonly Color[] DeskStates = { DeskCard, DeskAvailable, DeskReserved, DeskOccupied, DeskMaintenance, DeskDanger };
         private ReservationView reservationView;
         private int calendarFilter;
+        private int calendarOffset;
         private int selectedRoom = NoRoom;
         private int selectedArrival = -1;
         private bool editingReservation;
@@ -32,13 +33,15 @@ namespace DesertLantern
         private GUIStyle deskPaperText;
         private GUIStyle bookingLightLabel, bookingLightDetail, calendarRoomLabel;
         private bool bookingPaper;
-        private static readonly Color BookingBackground = new Color32(245, 230, 207, 255);
-        private static readonly Color BookingPanel = new Color32(254, 241, 221, 255);
-        private static readonly Color BookingLine = new Color32(210, 180, 143, 255);
-        private static readonly Color BookingButtonPaper = new Color32(235, 217, 189, 255);
+        private static readonly Color BookingBackground = new Color32(211, 212, 206, 255);
+        private static readonly Color BookingPanel = new Color32(247, 248, 243, 255);
+        private static readonly Color BookingLine = new Color32(144, 148, 143, 255);
+        private static readonly Color BookingButtonPaper = new Color32(216, 218, 211, 255);
 
         private bool BookingButton(Rect rect, string text, Color surface, int icon = -1)
         {
+            if (computerTheme)
+                return DesktopButton(rect, text, surface, icon);
             if (deskButton == null)
                 deskButton = new GUIStyle(GUIStyle.none)
                 {
@@ -75,15 +78,21 @@ namespace DesertLantern
         private static void DeskRound(Rect rect, Color color, float radius, float border) =>
             GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, color, border, radius);
 
-        private static void DeskFrame(Rect rect, Color color, Color trim, float radius, float border)
+        private void DeskFrame(Rect rect, Color color, Color trim, float radius, float border)
         {
+            if (computerTheme)
+            {
+                Fill(rect, color == DeskSurface ? DesktopFace : color == DeskCard || color == DeskPaper ? DesktopPaper : color);
+                DesktopEdge(rect, false);
+                return;
+            }
             DeskRound(rect, color, radius, 0);
             DeskRound(rect, trim, radius, border);
         }
 
         private void DrawDeskSummary(Rect rect, float scale, string text)
         {
-            DeskFrame(rect, DeskPaper, DeskGold, 6 * scale, 1);
+            DeskFrame(rect, computerTheme ? DesktopPaper : DeskPaper, DeskGold, 6 * scale, 1);
             deskPaperText ??= new GUIStyle(label) { padding = new RectOffset(0, 0, 0, 0) };
             deskPaperText.fontSize = detail.fontSize;
             deskPaperText.normal.textColor = Ink;
@@ -101,7 +110,7 @@ namespace DesertLantern
             { 0x08, 0x1C, 0x3E, 0x3E, 0x3E, 0x7F, 0xFF, 0x18 }
         };
 
-        private static void DrawComputerIcon(Rect rect, int icon, Color color)
+        private void DrawComputerIcon(Rect rect, int icon, Color color)
         {
             if (Event.current.type != EventType.Repaint)
                 return;
@@ -158,7 +167,7 @@ namespace DesertLantern
             detail = bookingLightDetail;
             label.fontSize = previousLabel.fontSize;
             detail.fontSize = previousDetail.fontSize;
-            label.normal.textColor = detail.normal.textColor = Ink;
+            label.normal.textColor = detail.normal.textColor = DesktopInk;
             bookingPaper = true;
             try
             {
@@ -178,25 +187,19 @@ namespace DesertLantern
             DeskFrame(area, BookingBackground, BookingLine, 8 * scale, 1);
             area = InsetDesk(area, 10 * scale);
             var heading = new Rect(area.x, area.y, area.width, 32 * scale);
-            DrawComputerIcon(new Rect(heading.x, heading.y + 6 * scale, 19 * scale, 19 * scale), 1, Ink);
+            DrawDesktopIcon(new Rect(heading.x, heading.y + 6 * scale, 19 * scale, 19 * scale), 1);
             DrawFittedText(new Rect(heading.x + 28 * scale, heading.y, heading.width - 194 * scale, heading.height),
-                "Bookings", detail);
-            if (!service.GuidedFirstDay && BookingButton(new Rect(heading.xMax - 163 * scale, heading.y,
-                163 * scale, heading.height), "+ New reservation", DeskPriority))
-                BeginBooking(service, service.ClockMinute / MotelService.MinutesPerDay);
+                "Reservation Register", detail);
+            GUI.enabled = service.PendingReservationCount > 0 || WaitingWalkIn(service);
+            if (BookingButton(new Rect(heading.xMax - 164 * scale, heading.y, 164 * scale, heading.height),
+                "Booking requests", DeskSurface))
+                OpenBookingRequests();
+            GUI.enabled = true;
             area.yMin += 38 * scale;
             var sidebar = new Rect(area.x, area.y, 160 * scale, area.height);
             var main = new Rect(sidebar.xMax + 10 * scale, area.y, area.xMax - sidebar.xMax - 10 * scale, area.height);
-            DeskFrame(sidebar, BookingPanel, BookingLine, 7 * scale, scale);
+            DeskFrame(sidebar, BookingPanel, BookingLine, 0, scale);
             DrawReservationSidebar(sidebar, scale, service);
-            if (reservationView == ReservationView.New)
-            {
-                DeskFrame(main, BookingPanel, BookingLine, 7 * scale, scale);
-                Rect form = InsetDesk(main, 14 * scale);
-                DrawFittedText(new Rect(form.x, form.y, form.width, 34 * scale), "New reservation", detail);
-                DrawBookingForm(new Rect(form.x, form.y + 41 * scale, form.width, 200 * scale), scale, service);
-                return;
-            }
             if (reservationView == ReservationView.Decisions)
             {
                 DeskFrame(main, BookingPanel, BookingLine, 7 * scale, scale);
@@ -283,6 +286,14 @@ namespace DesertLantern
             row.y += 30 * scale;
         }
 
+        private static int CalendarArrival(int day, int now)
+        {
+            int afternoon = day * MotelService.MinutesPerDay + 15 * 60;
+            return day == now / MotelService.MinutesPerDay
+                ? Mathf.Max(afternoon, (now / MotelService.ScheduleStep + 2) * MotelService.ScheduleStep)
+                : afternoon;
+        }
+
         private static int BookingForDay(MotelService service, int room, int start)
         {
             int arrival = CalendarArrival(start / MotelService.MinutesPerDay, service.ClockMinute);
@@ -367,8 +378,8 @@ namespace DesertLantern
                             SelectStay(room);
                         else if (booking >= 0)
                             SelectBooking(service, booking);
-                        else if (state == 1 || state == 5)
-                            BeginBooking(service, first + day, room);
+                        else
+                            SelectStay(NoRoom);
                     }
                 }
                 y += row;
@@ -417,7 +428,7 @@ namespace DesertLantern
             }
             var viewport = new Rect(area.x, area.y + 32 * scale, area.width, area.height - 32 * scale);
             float width = area.width - 16 * scale;
-            reservationScroll = GUI.BeginScrollView(viewport, reservationScroll, new Rect(0, 0, width, entries * row));
+            reservationScroll = BeginDesktopScroll(viewport, reservationScroll, new Rect(0, 0, width, entries * row));
             float y = 0;
             int selected = SelectedBooking(service);
             for (int index = 0; index < service.ReservationCount; index++)
@@ -444,7 +455,7 @@ namespace DesertLantern
                     SelectStay(room);
                 y += row;
             }
-            GUI.EndScrollView();
+            EndDesktopScroll();
         }
 
         private static bool IsExpectedArrival(MotelService service, int index) =>
