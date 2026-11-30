@@ -433,6 +433,7 @@ namespace DesertLantern
             hitbox.SetParent(ReceptionComputer, true);
             hitbox.gameObject.layer = SolidLayer;
             hitbox.gameObject.AddComponent<BoxCollider>().size = new Vector3(.60f, .51f, .56f);
+            ReceptionComputer.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
         private void GableRoof(string name, float x, float y, float z, float width, float depth, float rise, bool acrossFront)

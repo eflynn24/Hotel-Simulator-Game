@@ -7,7 +7,8 @@ namespace DesertLantern
 {
     public sealed partial class PropertyView
     {
-        private const int DesktopWidth = 1000, DesktopHeight = 750, TaskbarHeight = 35;
+        private const int DesktopWidth = 1000, DesktopHeight = 750, TaskbarHeight = 44;
+        private const int DesktopMargin = 12, WindowMenuHeight = 30;
         private static readonly Color DesktopTeal = new Color32(35, 111, 113, 255);
         private static readonly Color DesktopFace = new Color32(212, 212, 204, 255);
         private static readonly Color DesktopPaper = new Color32(245, 246, 239, 255);
@@ -18,6 +19,10 @@ namespace DesertLantern
         {
             "Front Desk Manager", "Reservations", "Supply Orders", "Employee Manager",
             "Accounting", "Property Management"
+        };
+        private static readonly string[] DesktopTaskLabels =
+        {
+            "Front Desk", "Reservations", "Supplies", "Employees", "Accounting", "Property"
         };
         private static readonly int[] DesktopIcons = { 5, 1, 0, 2, 3, 4 };
 
@@ -152,8 +157,8 @@ namespace DesertLantern
         {
             if (desktopWindows[app] == null)
             {
-                float offset = app == OverviewTab ? 0 : ((app - 1) % 3) * 10;
-                desktopWindows[app] = new DesktopWindow { Bounds = new Rect(139 + offset, 42 + offset, 833, 638) };
+                float offset = app == OverviewTab ? 0 : ((app - 1) % 3) * 7;
+                desktopWindows[app] = new DesktopWindow { Bounds = new Rect(126 + offset, 19 + offset, 843, 654) };
             }
             desktopWindows[app].Minimized = false;
             desktopStack.Remove(app);
@@ -184,8 +189,11 @@ namespace DesertLantern
             fileMenu = desktopHelp = draggingWindow = false;
         }
 
+        private static Rect DesktopWorkArea => new Rect(DesktopMargin, DesktopMargin,
+            DesktopWidth - 2 * DesktopMargin, DesktopHeight - TaskbarHeight - 2 * DesktopMargin);
+
         private Rect DesktopWindowBounds(int app) => desktopWindows[app].Maximized
-            ? new Rect(0, 0, DesktopWidth, DesktopHeight - TaskbarHeight) : desktopWindows[app].Bounds;
+            ? DesktopWorkArea : desktopWindows[app].Bounds;
 
         private void PrepareDesktopStyles()
         {
@@ -194,7 +202,7 @@ namespace DesertLantern
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             desktopText = new GUIStyle(GUIStyle.none)
             {
-                font = font, fontSize = 17, alignment = TextAnchor.MiddleLeft,
+                font = font, fontSize = 19, alignment = TextAnchor.MiddleLeft,
                 clipping = TextClipping.Clip, padding = new RectOffset(3, 3, 0, 0)
             };
             desktopText.normal.textColor = DesktopInk;
@@ -256,12 +264,12 @@ namespace DesertLantern
             Event input = Event.current;
             bool repaint = input.type == EventType.Repaint;
             Vector2 pointer = input.mousePosition;
-            Rect start = new Rect(24, DesktopHeight - TaskbarHeight + 3, 89, 27);
-            Rect menu = new Rect(start.x, start.y - 282, 263, 278);
+            Rect start = new Rect(24, DesktopHeight - TaskbarHeight + 5, 104, 34);
+            Rect menu = new Rect(start.x, start.y - 329, 306, 324);
             Rect help = new Rect(325, 257, 410, 182);
             Rect windowBounds = computerTab >= 0 ? DesktopWindowBounds(computerTab) : default;
-            var fileButton = new Rect(windowBounds.x + 8, windowBounds.y + 35, 48, 24);
-            var fileDropdown = new Rect(fileButton.x, fileButton.yMax, 191, 65);
+            var fileButton = new Rect(windowBounds.x + 8, windowBounds.y + 35, 58, WindowMenuHeight);
+            var fileDropdown = new Rect(fileButton.x, fileButton.yMax, 223, 77);
 
             if (!repaint && !computerOpen && input.isMouse)
                 input.Use();
@@ -340,7 +348,8 @@ namespace DesertLantern
                     continue;
                 var task = new Rect(taskX, start.y, taskWidth, start.height);
                 taskX += task.width + 3;
-                if (DesktopButton(task, DesktopApps[app], app == computerTab ? DeskPriority : DeskSurface, DesktopIcons[app]))
+                int icon = taskWidth >= 140 ? DesktopIcons[app] : -1;
+                if (DesktopButton(task, DesktopTaskLabels[app], app == computerTab ? DeskPriority : DeskSurface, icon))
                 {
                     if (app == computerTab)
                         CloseDesktopWindow(app, true);
@@ -398,7 +407,7 @@ namespace DesertLantern
             DesktopWindow window = desktopWindows[app];
             Rect rect = DesktopWindowBounds(app);
             DrawWindowFrame(app, rect, true);
-            var caption = new Rect(rect.x + 4, rect.y + 4, rect.width - 84, 28);
+            var caption = new Rect(rect.x + 4, rect.y + 4, rect.width - 101, 28);
             Event input = Event.current;
             if (input.type == EventType.MouseDown && input.button == 0 && caption.Contains(input.mousePosition))
             {
@@ -415,21 +424,22 @@ namespace DesertLantern
                 input.mousePosition.x >= 0 && input.mousePosition.y >= 0)
             {
                 Vector2 next = input.mousePosition - dragOffset;
-                window.Bounds.position = new Vector2(Mathf.Clamp(next.x, 0, DesktopWidth - rect.width),
-                    Mathf.Clamp(next.y, 0, DesktopHeight - TaskbarHeight - rect.height));
+                Rect workArea = DesktopWorkArea;
+                window.Bounds.position = new Vector2(Mathf.Clamp(next.x, workArea.xMin, workArea.xMax - rect.width),
+                    Mathf.Clamp(next.y, workArea.yMin, workArea.yMax - rect.height));
                 input.Use();
             }
 
-            float x = rect.xMax - 77;
+            float x = rect.xMax - 93;
             float y = rect.y + 7;
-            if (DesktopButton(new Rect(x, y, 22, 22), "_", DeskSurface))
+            if (DesktopButton(new Rect(x, y, 27, 22), "–", DeskSurface))
             {
                 CloseDesktopWindow(app, true);
                 return;
             }
-            if (DesktopButton(new Rect(x + 23, y, 22, 22), window.Maximized ? "❐" : "□", DeskSurface))
+            if (DesktopMaximizeButton(new Rect(x + 28, y, 27, 22), window.Maximized))
                 window.Maximized = !window.Maximized;
-            if (DesktopButton(new Rect(x + 47, y, 22, 22), "×", DeskSurface))
+            if (DesktopButton(new Rect(x + 56, y, 27, 22), "×", DeskSurface))
             {
                 CloseDesktopWindow(app, false);
                 return;
@@ -437,21 +447,21 @@ namespace DesertLantern
 
             float menuX = rect.x + 8;
             y = rect.y + 35;
-            if (DesktopMenuItem(ref menuX, y, 48, "File"))
+            if (DesktopMenuItem(ref menuX, y, 58, "File"))
             {
                 startMenu = false;
                 fileMenu = !fileMenu;
             }
-            if (DesktopMenuItem(ref menuX, y, 113, "Reservations"))
+            if (DesktopMenuItem(ref menuX, y, 133, "Reservations"))
                 OpenOverviewBookings(ReservationView.Calendar);
-            if (DesktopMenuItem(ref menuX, y, 85, "Inventory"))
+            if (DesktopMenuItem(ref menuX, y, 99, "Inventory"))
                 OpenComputer(SuppliesTab);
-            if (DesktopMenuItem(ref menuX, y, 72, "Reports") && !Service.GuidedFirstDay)
+            if (DesktopMenuItem(ref menuX, y, 88, "Reports") && !Service.GuidedFirstDay)
                 OpenComputer(ReportsTab);
-            if (DesktopMenuItem(ref menuX, y, 51, "Help"))
+            if (DesktopMenuItem(ref menuX, y, 59, "Help"))
                 desktopHelp = true;
-            Fill(new Rect(rect.x + 7, y + 26, rect.width - 14, 1), DesktopShadow);
-            Rect body = new Rect(rect.x + 12, y + 35, rect.width - 24, rect.height - 113);
+            Fill(new Rect(rect.x + 7, y + WindowMenuHeight + 2, rect.width - 14, 1), DesktopShadow);
+            Rect body = new Rect(rect.x + 12, y + 41, rect.width - 24, rect.height - 119);
             if (app == OverviewTab)
                 DrawOperationsOverview(body, 1);
             else if (app == ReservationsTab)
@@ -479,7 +489,7 @@ namespace DesertLantern
 
         private bool DesktopMenuItem(ref float x, float y, float width, string caption)
         {
-            var bounds = new Rect(x, y, width, 24);
+            var bounds = new Rect(x, y, width, WindowMenuHeight);
             x += width;
             if (bounds.Contains(Event.current.mousePosition))
                 Fill(bounds, DesktopPaper);
@@ -491,9 +501,9 @@ namespace DesertLantern
         {
             Fill(bounds, DesktopFace);
             DesktopEdge(bounds, false);
-            if (DesktopButton(new Rect(bounds.x + 4, bounds.y + 4, bounds.width - 8, 27), "Close window", DeskSurface))
+            if (DesktopButton(new Rect(bounds.x + 4, bounds.y + 4, bounds.width - 8, 32), "Close window", DeskSurface))
                 CloseDesktopWindow(computerTab, false);
-            if (DesktopButton(new Rect(bounds.x + 4, bounds.y + 34, bounds.width - 8, 27),
+            if (DesktopButton(new Rect(bounds.x + 4, bounds.y + 40, bounds.width - 8, 32),
                 "Leave workstation", DeskSurface))
                 SetComputerVisible(false);
         }
@@ -511,12 +521,12 @@ namespace DesertLantern
             }
             for (int app = 0; app < DesktopApps.Length; app++)
             {
-                var item = new Rect(menu.x + 41, menu.y + 6 + app * 38, menu.width - 47, 34);
+                var item = new Rect(menu.x + 41, menu.y + 6 + app * 43, menu.width - 47, 38);
                 if (DrawAppShortcut(item, app))
                     OpenComputer(app);
             }
-            Fill(new Rect(menu.x + 41, menu.yMax - 43, menu.width - 47, 1), DesktopShadow);
-            if (DesktopButton(new Rect(menu.x + 42, menu.yMax - 37, menu.width - 50, 29),
+            Fill(new Rect(menu.x + 41, menu.yMax - 49, menu.width - 47, 1), DesktopShadow);
+            if (DesktopButton(new Rect(menu.x + 42, menu.yMax - 43, menu.width - 50, 35),
                 "Leave workstation", DeskSurface))
                 SetComputerVisible(false);
         }
@@ -562,12 +572,33 @@ namespace DesertLantern
                 DrawDesktopIcon(new Rect(rect.x + 5, rect.center.y - iconSize * .5f, iconSize, iconSize), icon);
             desktopButtonStyle.alignment = icon < 0 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             desktopButtonStyle.padding.left = icon < 0 ? 3 : iconSize + 9;
-            desktopButtonStyle.fontSize = rect.height < 18 ? 12 : 16;
+            desktopButtonStyle.fontSize = rect.height < 18 ? 12 : 19;
             Color ink = GUI.enabled ? DesktopInk : DesktopShadow;
             desktopButtonStyle.normal.textColor = desktopButtonStyle.hover.textColor = desktopButtonStyle.active.textColor =
                 desktopButtonStyle.focused.textColor = ink;
             DrawFittedText(rect, caption, desktopButtonStyle);
             return DesktopHit(rect);
+        }
+
+        private bool DesktopMaximizeButton(Rect bounds, bool maximized)
+        {
+            bool clicked = DesktopButton(bounds, "", DeskSurface);
+            Rect glyph = new Rect(bounds.center.x - 5, bounds.center.y - 4, 10, 8);
+            if (maximized)
+            {
+                Outline(new Rect(glyph.x + 3, glyph.y - 2, glyph.width, glyph.height));
+                Fill(glyph, DesktopFace);
+            }
+            Outline(glyph);
+            return clicked;
+
+            void Outline(Rect rect)
+            {
+                Fill(new Rect(rect.x, rect.y, rect.width, 2), DesktopInk);
+                Fill(new Rect(rect.x, rect.yMax - 1, rect.width, 1), DesktopInk);
+                Fill(new Rect(rect.x, rect.y + 2, 1, rect.height - 3), DesktopInk);
+                Fill(new Rect(rect.xMax - 1, rect.y + 2, 1, rect.height - 3), DesktopInk);
+            }
         }
 
         private void DesktopEdge(Rect rect, bool recessed)
