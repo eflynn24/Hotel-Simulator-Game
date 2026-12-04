@@ -7,7 +7,7 @@ The guest suite retains the existing motel footprint and room numbers. The sleep
 - [Blue Swallow Motel, National Trust for Historic Preservation](https://savingplaces.org/stories/blue-swallow-motel-a-historic-route-66-legend) informed the Route 66 fixtures, period lighting and modest room proportions.
 - [Austin Motel rooms](https://www.hyatt.com/bunkhouse-hotels/en-US/ausky-austin-motel/rooms) informed the use of recognizable motel furniture and warm color accents.
 - [Hotel San José rooms and bathrooms](https://www.hyatt.com/bunkhouse-hotels/en-US/auske-hotel-san-jose/rooms) informed the compact vanity, shower and tile treatment.
-- The workspace's `room.jpg` and `interior.png` informed the twin-bed arrangement, colored textiles, wood trim and warm sconces.
+- The workspace's `room.jpg` and `reference-images/interior.png` informed the twin-bed arrangement, colored textiles, wood trim and warm sconces.
 
 ## Model assets
 
