@@ -79,6 +79,7 @@ namespace DesertLantern
             animationPhase = (profile % 1000) * .013f;
             model.transform.localScale = Vector3.one * presentationScale;
             RepairOutfitMaterials(asset);
+            TuneCharacterMaterials();
             foreach (Transform bone in model.GetComponentsInChildren<Transform>())
             {
                 if (!bone.name.EndsWith("RightHand", StringComparison.OrdinalIgnoreCase))
@@ -156,19 +157,46 @@ namespace DesertLantern
                         source.shader == null || !source.shader.name.Equals("Standard", StringComparison.OrdinalIgnoreCase))
                         continue;
 
+                    Shader humanoidShader = Shader.Find("Desert Lantern/Humanoid");
                     Material fabric = new Material(source)
                     {
                         name = asset + " outfit fabric"
                     };
+                    if (humanoidShader != null)
+                        fabric.shader = humanoidShader;
                     fabric.color = outfit;
                     fabric.SetFloat("_Metallic", 0);
-                    fabric.SetFloat("_Glossiness", .24f);
+                    fabric.SetFloat("_Smoothness", .2f);
                     materials[index] = fabric;
                     presentationMaterials.Add(fabric);
                     changed = true;
                 }
                 if (changed)
                     renderer.sharedMaterials = materials;
+            }
+        }
+
+        private void TuneCharacterMaterials()
+        {
+            foreach (Renderer renderer in characterRenderers)
+            {
+                Material[] materials = renderer.sharedMaterials;
+                for (int index = 0; index < materials.Length; index++)
+                {
+                    Material material = materials[index];
+                    if (material == null)
+                        continue;
+
+                    string name = material.name;
+                    float smoothness = name.IndexOf("Skin", StringComparison.OrdinalIgnoreCase) >= 0 ? .32f :
+                        name.IndexOf("Hair", StringComparison.OrdinalIgnoreCase) >= 0 ? .2f :
+                        name.IndexOf("Eye", StringComparison.OrdinalIgnoreCase) >= 0 ? .42f :
+                        name.IndexOf("Shoe", StringComparison.OrdinalIgnoreCase) >= 0 ? .28f : .2f;
+                    MaterialPropertyBlock properties = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(properties, index);
+                    properties.SetFloat("_Smoothness", smoothness);
+                    renderer.SetPropertyBlock(properties, index);
+                }
             }
         }
 
