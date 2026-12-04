@@ -577,7 +577,8 @@ public static partial class CoreGameplayChecks
     {
         MethodInfo fit = Type("PropertyView").GetMethod("ReceptionCameraDistance",
             BindingFlags.NonPublic | BindingFlags.Static);
-        MethodInfo mapUv = Type("MotelWorld").GetMethod("ReceptionDesktopUv");
+        MethodInfo fitDesktop = Type("MotelWorld").GetMethod("FitReceptionDesktop",
+            BindingFlags.NonPublic | BindingFlags.Static);
         var glass = new Bounds(new Vector3(-10.23f, 1.44f, 7.44f), new Vector3(.255f, .187f, .007f));
         foreach (float aspect in new[] { 21f / 9, 16f / 9, 4f / 3, 1f, 9f / 16, 1f / 4 })
         {
@@ -591,12 +592,16 @@ public static partial class CoreGameplayChecks
                 $"CRT fills the limiting axis and stays inside the frame at aspect {aspect:F2}");
         }
 
-        var center = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.5f, .5f) });
-        var firstCorner = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.035f, .035f) });
-        var lastCorner = (Vector2)mapUv.Invoke(null, new object[] { new Vector2(.965f, .965f) });
-        Check(Vector2.Distance(center, new Vector2(.5f, .5f)) < .001f &&
-            firstCorner.magnitude < .001f && Vector2.Distance(lastCorner, Vector2.one) < .001f,
-            "the inset desktop keeps its center and maps pointer coordinates to all four edges");
+        const float desktopAspect = 4f / 3;
+        foreach (float glassAspect in new[] { 1f, desktopAspect, 16f / 9 })
+        {
+            var viewport = (Rect)fitDesktop.Invoke(null, new object[] { glassAspect, desktopAspect });
+            Check(Vector2.Distance(viewport.center, Vector2.one / 2) < .001f &&
+                viewport.xMin >= .034f && viewport.yMin >= .034f &&
+                viewport.xMax <= .966f && viewport.yMax <= .966f &&
+                Mathf.Abs(viewport.width * glassAspect / viewport.height - desktopAspect) < .001f,
+                $"desktop fits the CRT glass at aspect {glassAspect:F2} with its aspect ratio intact");
+        }
     }
 
     private static void Routing()

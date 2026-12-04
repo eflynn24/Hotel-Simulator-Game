@@ -36,4 +36,5 @@ Guest finish maps are under `Assets/Resources/GuestRooms/Finishes`. The wood and
 | Carpet | [Dirty Carpet](https://polyhaven.com/a/dirty_carpet) |
 | Bathroom walls | [Square Tiled Wall](https://polyhaven.com/a/square_tiled_wall) |
 | Bathroom floor | [Square Tiles 02](https://polyhaven.com/a/square_tiles_02) |
-| Rumpled coverlet | [Rough Linen](https://polyhaven.com/a/rough_linen) |
+| Rumpled coverlet and Room 101 woven bedspread | [Rough Linen](https://polyhaven.com/a/rough_linen) |
+| Room 101 glazed bathroom walls | [Long White Tiles](https://polyhaven.com/a/long_white_tiles) |

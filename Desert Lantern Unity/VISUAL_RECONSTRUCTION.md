@@ -1,0 +1,37 @@
+# Motel visual reconstruction
+
+The benchmark covers the roadside approach, main forecourt, reception, and Room 101. The visual direction is a working Southwestern motel with sandstone and dusty gravel outside, oxidized teal paint and amber signage at the curb, and walnut, clay plaster, and worn vinyl indoors. The day, blue-hour, and night views use the same layout and game clock.
+
+## Visual audit
+
+| Area | Baseline finding | Reconstruction |
+| --- | --- | --- |
+| Forecourt and desert | Block-shaped display cars dominated the architecture. The foreground cactus sat beyond its planter. The survey ridge read as a single saturated surface. | Modeled a period pickup with a shaped body, pressed wheels, trim, glass, and bed hardware. Added a covered vehicle and scanned rock and vegetation clusters. Grounded the planting and added gravel shoulders, pavement repairs, and varied rock color. |
+| Motel façade | Uninterrupted fascia and thin timber posts gave the building a flat repeated rhythm. | Rebuilt the veranda from modeled columns, split-face stone bases, folded and riveted fascia, and recessed masonry courses. Kept the structural openings at their gameplay dimensions. |
+| Reception | The desk front read as a uniform plane. | Modeled a recessed walnut counter with a worn toe kick, fluting, and a rolled edge. Added a scanned register and a painted porch bench. The CRT, key rack, and interaction points remain on their original mounts. |
+| Room 101 | Beds sat against a plain wainscot. The writing area and nightstand read as display furniture. | Built a continuous fitted headwall with upholstered panels. Added a writing chair and a portable radio. Clay plaster, window reflections, and the room probe add surface depth. |
+| Characters and objects | The five humanoids shared the same jacket and cargo-pants silhouette. Luggage was a stack of boxes. | Re-exported the rigged characters in distinct workwear and casual outfits. Added a seated clip and lobby chair interaction, recalibrated walk and run cadence, and eased door motion. Guest luggage uses a scanned case on the existing physics and carry root. |
+| Rendering | Interiors rendered through opaque walls. Sunset and night were too similar. | Kept Built-in forward rendering and WebGL 2. Added a photographic evening sky, separate sun and ambient transitions, custom reflection probes, and a presentation cull for rear room interiors. Collision and interaction objects remain available during culling. |
+
+## Art sources
+
+The original [Roadside Joinery.blend](ArtSource/Roadside%20Joinery.blend) contains the pickup, veranda columns and fascias, stone base courses, reception counter front, and guest headwall. The game imports glTF variants grouped by material under `Assets/Resources/Reconstruction/Models`.
+
+The following scans are [CC0](https://polyhaven.com/license). Their models were resized, reduced for the browser, and supplied with shared color, normal, and material maps. The guest suitcase uses the closed first variant from its source.
+
+| Use | Poly Haven source |
+| --- | --- |
+| Forecourt | [Covered Car](https://polyhaven.com/a/covered_car), [Namaqualand Boulder 02](https://polyhaven.com/a/namaqualand_boulder_02), [Othonna Cerarioides](https://polyhaven.com/a/othonna_cerarioides), [Didelta Spinosa](https://polyhaven.com/a/didelta_spinosa) |
+| Porch and service area | [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench), [Wooden Broom](https://polyhaven.com/a/wooden_broom), [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02) |
+| Reception and room | [Binder Notebook](https://polyhaven.com/a/binder_notebook), [Portable Cassette Player](https://polyhaven.com/a/portable_cassette_player), [Painted Wooden Chair 02](https://polyhaven.com/a/painted_wooden_chair_02), [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) |
+| Surfaces and sky | [Sandy Gravel 02](https://polyhaven.com/a/sandy_gravel_02), [Rock Face 03](https://polyhaven.com/a/rock_face_03), [Clay Plaster](https://polyhaven.com/a/clay_plaster), [Fabric Leather 01](https://polyhaven.com/a/fabric_leather_01), [Rogland Sunset](https://polyhaven.com/a/rogland_sunset) |
+
+The caretaking and guest models use the project's [MakeHuman asset library](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md) and [Ara 3D Gen](https://github.com/TuriaArt/3d-gen-TU) export rig. The outfit IDs are `male_worksuit01`, `male_casualsuit01`, `female_elegantsuit01`, `female_casualsuit02`, and `male_casualsuit05` for Caretaker, Eli, June, Mara, and Vic respectively. The clips are Idle, Walk, Run, and Sit (passenger). Blender 4.5 exports the generic-rig FBXs.
+
+The [House Flipper 2](https://store.steampowered.com/app/1190970/) reference informed the layered interior joinery and functional clutter. [Contraband Police](https://store.steampowered.com/app/756800/) informed the surfaces that receive wear around traffic and work areas. [Motel Manager Simulator](https://store.steampowered.com/app/2594540/) informed the composition between the road, sign, office, and room frontage.
+
+## Review method
+
+The captures in `Builds/Visual Reconstruction` use matching camera positions, a 1.66 m eye height, 67° vertical field of view, the same clock minutes, and the same frame size. Chromium captures show the actual WebGL player. The rendering budget remains bounded by Built-in forward lights, compact texture sets and distance culling. Probes use static textures. The property builds its geometry at runtime, so scene lightmaps would require a different authoring workflow.
+
+The commercial comparisons are a quality target. The annex, remaining room interiors, and active guest-vehicle chassis are outside this art benchmark.

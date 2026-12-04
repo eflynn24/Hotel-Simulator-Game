@@ -354,10 +354,14 @@ namespace DesertLantern
             }
 
             var catalogArea = new Rect(x, panel.y + 166 * scale, width, 215 * scale);
-            supplyScroll = BeginDesktopScroll(catalogArea, supplyScroll,
-                new Rect(0, 0, width - 29 * scale, 6 * 33 * scale));
+            float catalogHeight = 0;
+            for (int item = 0; item < MotelService.Catalog.Length; item++)
+                if (MotelService.RetailSupply(item))
+                    catalogHeight += 33 * scale;
+            width -= catalogHeight > catalogArea.height ? DesktopScrollbarWidth + 4 * scale : 4 * scale;
+            supplyScroll = BeginDesktopScroll(catalogArea, supplyScroll, new Rect(0, 0, width, catalogHeight));
             x = 0;
-            width -= 29 * scale;
+            float stockX = width * .34f;
             int row = 0;
             int recommended = service.RecommendedCart();
             for (int item = 0; item < MotelService.Catalog.Length; item++)
@@ -369,12 +373,12 @@ namespace DesertLantern
                 int step = 1 << (4 * item);
                 float y = 33 * row++ * scale;
                 DeskFrame(new Rect(x, y, width, 32 * scale), DeskSurface, DeskTrim, 4 * scale, scale);
-                DrawFittedText(new Rect(x + 8 * scale, y, width * .30f, 32 * scale),
+                DrawFittedText(new Rect(x + 8 * scale, y, stockX - 16 * scale, 32 * scale),
                     $"{offer.Name} ×{offer.Quantity} · ${offer.Price}", detail);
                 int stock = service.Stock(item);
                 int packs = MotelService.CartQuantity(recommended, item);
                 string kind = item is 1 or 2 ? "clean" : "in stock";
-                DrawFittedText(new Rect(x + width * .30f, y, width * .70f - 152 * scale, 32 * scale),
+                DrawFittedText(new Rect(x + stockX, y, width - stockX - 152 * scale, 32 * scale),
                     $"{stock} {kind} · {service.IncomingStock(item)} incoming" + (packs > 0 ? $" · Order {packs * offer.Quantity} · ${packs * offer.Price}" : ""), label);
                 GUI.enabled = quantity > 0;
                 if (DrawButton(new Rect(x + width - 135 * scale, y + 3 * scale, 34 * scale, 29 * scale), "-"))

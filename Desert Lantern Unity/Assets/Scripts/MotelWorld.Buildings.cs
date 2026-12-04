@@ -15,17 +15,33 @@ namespace DesertLantern
         public MeshCollider ReceptionScreen { get; private set; }
         private Material receptionScreenMaterial;
         private const float ReceptionDesktopInset = .035f;
-        private static readonly float ReceptionDesktopScale = 1f / (1f - 2f * ReceptionDesktopInset);
-        private static readonly Vector2 ReceptionDesktopOffset = Vector2.one * (-ReceptionDesktopInset * ReceptionDesktopScale);
+        private Rect receptionDesktopViewport;
 
-        public static Vector2 ReceptionDesktopUv(Vector2 glassUv) =>
-            glassUv * ReceptionDesktopScale + ReceptionDesktopOffset;
+        internal static Rect FitReceptionDesktop(float glassAspect, float desktopAspect)
+        {
+            float span = 1 - 2 * ReceptionDesktopInset;
+            float width = span * Mathf.Min(1, desktopAspect / glassAspect);
+            float height = span * Mathf.Min(1, glassAspect / desktopAspect);
+            return new Rect((1 - width) / 2, (1 - height) / 2, width, height);
+        }
+
+        public bool TryReceptionDesktopUv(Vector2 glassUv, out Vector2 desktopUv)
+        {
+            Rect viewport = receptionDesktopViewport;
+            desktopUv = (glassUv - viewport.position) / viewport.size;
+            return glassUv.x >= viewport.xMin && glassUv.x <= viewport.xMax &&
+                glassUv.y >= viewport.yMin && glassUv.y <= viewport.yMax;
+        }
 
         public void SetReceptionDesktop(RenderTexture desktop)
         {
+            Vector3 glassSize = ReceptionScreen.bounds.size;
+            receptionDesktopViewport = FitReceptionDesktop(glassSize.x / glassSize.y, (float)desktop.width / desktop.height);
+            Rect viewport = receptionDesktopViewport;
+            Vector2 scale = new Vector2(1 / viewport.width, 1 / viewport.height);
             receptionScreenMaterial.mainTexture = desktop;
-            receptionScreenMaterial.mainTextureScale = Vector2.one * ReceptionDesktopScale;
-            receptionScreenMaterial.mainTextureOffset = ReceptionDesktopOffset;
+            receptionScreenMaterial.mainTextureScale = scale;
+            receptionScreenMaterial.mainTextureOffset = -Vector2.Scale(viewport.position, scale);
             var glow = new GameObject("CRT screen glow");
             glow.transform.SetParent(ReceptionScreen.transform, false);
             glow.transform.position = ReceptionScreen.bounds.center + Vector3.forward * .08f;
@@ -57,9 +73,8 @@ namespace DesertLantern
 
         private void CreateFinishes()
         {
-            facade = Surface(new Color32(188, 159, 130, 255), .36f, 27, .14f);
-            ApplySurfaceDetail(facade, "Plaster", .46f, .74f);
-            facade.SetFloat("_StuccoWear", .92f);
+            facade = ExteriorFinish("Stucco", new Color(.97f, .88f, .77f), Vector2.one * .71f, .57f);
+            facade.SetFloat("_WallWeathering", 1);
             railPaint = Surface(new Color32(69, 105, 94, 255), .53f, 21, .31f, .14f);
             shadowGlass = Surface(new Color32(62, 74, 78, 255), .24f, 23, .38f);
             siding = Surface(new Color32(106, 84, 68, 255), .46f, 19, .19f, grainStretch: .16f);
@@ -83,7 +98,7 @@ namespace DesertLantern
             float x = RoomX[room];
             if (!overview)
                 PrepareGuestFinishes();
-            Material wall = overview ? plaster : guestWall;
+            Material wall = overview ? plaster : room == BenchmarkRoom ? benchmarkClay : guestWall;
             Box("Room floor", new Vector3(x, -.04f, 9.91f), new Vector3(4.92f, .10f, 6.92f), overview ? carpet : guestCarpet, GroundLayer);
             Box("Room back wall", new Vector3(x, 1.45f, 13.30f), new Vector3(5, 2.9f, .15f), wall, SolidLayer);
             Box("Room west wall", new Vector3(x - 2.43f, 1.45f, 9.89f), new Vector3(.15f, 2.9f, 6.8f), wall, SolidLayer);
@@ -105,10 +120,16 @@ namespace DesertLantern
             door.SetParent(roomDoors[room], true);
             for (int side = -1; side <= 1; side += 2)
                 Box("Door trim", new Vector3(x + side * .59f, 1.08f, 6.39f), new Vector3(.10f, 2.17f, .10f), railPaint);
-            Box("Room number enamel", new Vector3(x, 2.34f, 6.354f), new Vector3(.47f, .25f, .065f), teal);
-            TextMeshPro plate = LobbyLettering((room + 101).ToString(), new Vector3(x, 2.34f, 6.302f), .204f, new Color32(255, 221, 165, 255));
+            bool benchmark = room == BenchmarkRoom && !overview;
+            if (benchmark)
+                BuildRoomNumberHousing(x);
+            else
+                Box("Room number enamel", new Vector3(x, 2.34f, 6.354f), new Vector3(.47f, .25f, .065f), teal);
+            var numberColor = benchmark ? new Color32(26, 49, 45, 255) : new Color32(255, 221, 165, 255);
+            TextMeshPro plate = LobbyLettering((room + 101).ToString(), new Vector3(x, 2.34f, benchmark ? 6.280f : 6.302f), .204f, numberColor);
             plate.fontStyle = FontStyles.Bold;
-            exteriorRoomNumbers.Add(plate);
+            if (!benchmark)
+                exteriorRoomNumbers.Add(plate);
             // The facade remains the wall collider. Apply authored carpentry and equipment to its front.
             Box("Guest lintel", new Vector3(x, 2.49f, 6.37f), new Vector3(1.38f, .085f, .13f), oak);
             Box("Guest window header", new Vector3(x + 1.54f, 2.22f, 6.365f), new Vector3(1.58f, .080f, .13f), oak);
@@ -118,23 +139,34 @@ namespace DesertLantern
 
             ExteriorModel("Condenser", new Vector3(x + 1.54f, -.03f, 6.38f),
                 new Vector3(.95f, .67f, .83f), 180);
-            for (int side = -1; side <= 1; side += 2)
-                Box("Foot of stucco wall", new Vector3(x + side * 1.49f, .10f, 6.407f),
-                    new Vector3(1.76f, .18f, .075f), stone);
+            if (!overview && room < 4)
+            {
+                AuthoredModel("SandstoneBase", new Vector3(x - 1.54f, .006f, 6.407f), Vector3.one);
+                AuthoredModel("SandstoneBase", new Vector3(x + 1.54f, .006f, 6.407f), Vector3.one);
+            }
+            else
+                for (int side = -1; side <= 1; side += 2)
+                    Box("Foot of stucco wall", new Vector3(x + side * 1.49f, .10f, 6.407f),
+                        new Vector3(1.76f, .18f, .075f), stone);
             if (overview)
                 return;
 
+            int firstInteriorObject = root.childCount;
             BuildGuestSuite(room);
             BuildRoomMess(room);
             BuildFurniture(room);
+            CacheRoomPresentation(room, firstInteriorObject);
         }
 
-        private void BuildUpperWalkway()
+        private void BuildUpperWalkway(bool overview)
         {
             Box("Upper balcony floor", new Vector3(3.5f, 2.97f, 5.70f), new Vector3(20.45f, .22f, 2.18f), exteriorConcrete, GroundLayer);
             BuildBalconyRails(-6.72f, 20.45f, 4.70f, 8);
-            Box("Walkway fascia board", new Vector3(3.5f, 2.94f, 4.58f), new Vector3(20.73f, .24f, .12f), railPaint);
-            Box("Walkway fascia drip bead", new Vector3(3.5f, 2.807f, 4.60f), new Vector3(20.76f, .045f, .15f), trim);
+            if (overview)
+                Box("Walkway fascia board", new Vector3(3.5f, 2.94f, 4.58f), new Vector3(20.73f, .24f, .12f), railPaint);
+            else
+                for (int bay = 0; bay < 4; bay++)
+                    AuthoredModel("VerandaFascia", new Vector3(-4f + 5f * bay, 2.94f, 4.554f), Vector3.one);
             Box("Ground-floor walkway", new Vector3(3.5f, -.035f, 5.66f),
                 new Vector3(20.3f, .09f, 2.22f), exteriorConcrete, GroundLayer);
             for (int joint = 0; joint < 16; joint++)
@@ -143,11 +175,16 @@ namespace DesertLantern
             for (int i = 0; i <= 4; i++)
             {
                 float x = -6.5f + 5f * i;
-                Box("Walkway timber post", new Vector3(x, 2.70f, 4.71f), new Vector3(.185f, 5.40f, .20f), railPaint, SolidLayer);
-                Box("Cast concrete post base", new Vector3(x, .34f, 4.71f), new Vector3(.31f, .68f, .34f), exteriorConcrete, SolidLayer);
-                Box("Stepped column plinth", new Vector3(x, .045f, 4.71f), new Vector3(.40f, .09f, .42f), exteriorConcrete);
-                Box("Stepped column cap", new Vector3(x, .695f, 4.71f), new Vector3(.36f, .056f, .39f), trim);
-                Box("Corbel", new Vector3(x, 5.88f, 4.71f), new Vector3(.32f, .15f, .33f), oak);
+                GameObject post = Box("Walkway timber post", new Vector3(x, 2.70f, 4.71f),
+                    new Vector3(.185f, 5.40f, .20f), railPaint, SolidLayer);
+                GameObject footing = Box("Cast concrete post base", new Vector3(x, .34f, 4.71f),
+                    new Vector3(.31f, .68f, .34f), exteriorConcrete, SolidLayer);
+                if (!overview)
+                {
+                    post.GetComponent<MeshRenderer>().enabled = false;
+                    footing.GetComponent<MeshRenderer>().enabled = false;
+                    AuthoredModel("VerandaColumn", new Vector3(x, 0f, 4.71f), Vector3.one);
+                }
             }
             Box("Upper walkway soffit", new Vector3(3.5f, 6.08f, 5.67f), new Vector3(20.7f, .15f, 2.20f), siding);
             GableRoof("Wing gable", 3.5f, 6.18f, 9.36f, 20.80f, 9.50f, 1.55f, false);
@@ -228,17 +265,19 @@ namespace DesertLantern
             Box("Office ceiling", new Vector3(x, 2.96f, 6.36f + ReceptionExtension / 2), new Vector3(4.95f, .15f, 4.98f + ReceptionExtension), officeCeiling, SolidLayer);
             if (overview)
                 Glazing(-8.18f, 1.55f, 3.96f, 1.35f, .91f);
-            GableRoof("Office main roof", x, 3.03f, 6.31f + ReceptionExtension / 2, 5.25f, 5.50f + ReceptionExtension, 1.39f, true);
-            GableRoof("Office entry porch", x, 2.62f, 3.62f, 5.28f, 2.13f, 1.03f, true);
+            GableRoof("Office main roof", x, 3.03f, 6.31f + ReceptionExtension / 2, 5.25f, 5.50f + ReceptionExtension, 1.39f, true, !overview);
+            GableRoof("Office entry porch", x, 2.62f, 3.62f, 5.28f, 2.13f, 1.03f, true, !overview);
             ExteriorModel("Downspout", new Vector3(-11.99f, 0, 3.97f), new Vector3(.67f, .84f, .63f), 180);
             RoofGutter(x, 3.03f, 4.08f, 5.23f);
             for (int side = -1; side <= 1; side += 2)
             {
                 float postX = x + side * 2.30f;
-                Box("Porch support", new Vector3(postX, 1.35f, 2.75f), new Vector3(.19f, 2.70f, .19f), siding, SolidLayer);
+                Box("Porch support", new Vector3(postX, 1.35f, 2.75f), new Vector3(.19f, 2.70f, .19f), fasciaPaint, SolidLayer);
                 Box("Porch stone pedestal", new Vector3(postX, .39f, 2.75f), new Vector3(.42f, .78f, .42f), stone, SolidLayer);
             }
-            Box("Motel timber sign board", new Vector3(x, 3.15f, 2.48f), new Vector3(2.87f, .79f, .09f), siding);
+            if (!overview)
+                BuildReceptionPorchFinish(x);
+            Box("Motel porcelain enamel sign", new Vector3(x, 3.15f, 2.48f), new Vector3(2.87f, .79f, .09f), fasciaPaint);
             Box("Sign brass inlay", new Vector3(x, 2.78f, 2.427f), new Vector3(2.74f, .027f, .025f), cream);
             LobbyLettering("Desert Lantern", new Vector3(x, 3.31f, 2.419f), .30f, new Color32(247, 215, 156, 255));
             LobbyLettering("M O T E L", new Vector3(x, 3.03f, 2.419f), .23f, new Color32(247, 215, 156, 255));
@@ -254,8 +293,10 @@ namespace DesertLantern
             Material tealPaint = LobbySurface("Plaster", LobbyTeal * 1.34f, new Vector2(1.05f, 1.05f), .41f, 0, .56f);
             Material brass = Surface(new Color32(173, 128, 72, 255), .31f, 20, .54f, .79f);
             ApplySurfaceDetail(brass, "Wood", 2.4f, .09f);
-            Box("Walnut rear paneling", new Vector3(-9.66f, 1.46f, 9.474f),
-                new Vector3(4.54f, 2.89f, .015f), paneling);
+            Box("Staff wall walnut wainscot", new Vector3(-9.66f, .59f, 9.474f),
+                new Vector3(4.54f, 1.16f, .026f), paneling);
+            Box("Continuous staff wall chair rail", new Vector3(-9.66f, 1.175f, 9.445f),
+                new Vector3(4.55f, .061f, .085f), honey);
             Box("Walnut waiting wall paneling", new Vector3(-11.884f, 1.55f, 8.01f),
                 new Vector3(.021f, 2.65f, 2.23f), paneling);
             Box("Painted teal wainscot", new Vector3(-7.416f, .532f, 6.76f),
@@ -263,6 +304,7 @@ namespace DesertLantern
             Box("Counter collision", new Vector3(-9.37f, .54f, 7.43f),
                 new Vector3(2.87f, 1.08f, .79f), oak, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
             BuildReceptionFinish(walnut, honey, paneling);
+            BuildReceptionReconstruction();
             BuildReceptionComputer();
             BuildReceptionArchitecture(walnut, honey);
             BuildReceptionGrille(tealPaint);
@@ -306,7 +348,10 @@ namespace DesertLantern
                     Box("Office binder", new Vector3(-11.21f + binder * .14f, y + .13f, 8.36f + ReceptionExtension),
                         new Vector3(.102f, .22f - .03f * (binder % 2), .21f), binder % 2 == 0 ? dark : cream);
             }
-            FloorRug(-9.76f, 4.74f, walnut, honey);
+            Material rug = GuestFinish("Linen", new Color32(106, 129, 118, 255), 3.1f, .49f);
+            rug.SetFloat("_Textile", 1);
+            rug.SetFloat("_Contact", 0);
+            FloorRug(-9.76f, 4.90f, teal, rug);
             BuildFurniture(MotelService.ReceptionFurniture);
             Box("Vacancy sign casing", new Vector3(-11.83f, 1.76f, 5.89f), new Vector3(.068f, .21f, .87f), dark);
             receptionVacancy = LobbyLettering("VACANCY", new Vector3(-11.788f, 1.76f, 5.89f), .144f,
@@ -436,7 +481,7 @@ namespace DesertLantern
             ReceptionComputer.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
-        private void GableRoof(string name, float x, float y, float z, float width, float depth, float rise, bool acrossFront)
+        private void GableRoof(string name, float x, float y, float z, float width, float depth, float rise, bool acrossFront, bool standingSeam = false)
         {
             float run = (acrossFront ? width : depth) / 2;
             float ridge = acrossFront ? depth : width;
@@ -447,22 +492,30 @@ namespace DesertLantern
                 Vector3 center = acrossFront ? new Vector3(x + side * run / 2, y + rise / 2, z)
                     : new Vector3(x, y + rise / 2, z + side * run / 2);
                 Vector3 size = acrossFront ? new Vector3(length, .18f, ridge) : new Vector3(ridge, .18f, length);
-                var roofHalf = Box(name + " roof slope", center, size, roof);
-                roofHalf.transform.rotation = acrossFront ? Quaternion.Euler(0, 0, -side * slope)
-                    : Quaternion.Euler(side * slope, 0, 0);
+                if (standingSeam)
+                {
+                    float heading = acrossFront ? -side * 90f : side > 0 ? 180f : 0f;
+                    StandingSeamRoof(name, center, ridge, length, Quaternion.Euler(0, heading, 0) * Quaternion.Euler(-slope, 0, 0));
+                }
+                else
+                {
+                    var roofHalf = Box(name + " roof slope", center, size, roof);
+                    roofHalf.transform.localRotation = acrossFront ? Quaternion.Euler(0, 0, -side * slope)
+                        : Quaternion.Euler(side * slope, 0, 0);
+                }
                 Vector3 fasciaPosition = acrossFront ? new Vector3(x + side * run, y - .023f, z)
                     : new Vector3(x, y - .023f, z + side * run);
                 Box(name + " profiled fascia", fasciaPosition,
-                    acrossFront ? new Vector3(.17f, .22f, ridge + .12f) : new Vector3(ridge + .12f, .22f, .17f), siding);
+                    acrossFront ? new Vector3(.17f, .22f, ridge + .12f) : new Vector3(ridge + .12f, .22f, .17f), standingSeam ? fasciaPaint : siding);
                 Vector3 ridgePosition = new Vector3(x, y + rise + .11f, z);
                 if (side == 1)
                     Box(name + " ridge cap", ridgePosition,
-                        acrossFront ? new Vector3(.32f, .115f, ridge + .12f) : new Vector3(ridge + .12f, .115f, .32f), roof);
+                        acrossFront ? new Vector3(.32f, .115f, ridge + .12f) : new Vector3(ridge + .12f, .115f, .32f), standingSeam ? galvanized : roof);
                 float face = side * (ridge / 2 - .09f);
                 var vertices = acrossFront
                     ? new[] { new Vector3(x - run, y, z + face), new Vector3(x, y + rise, z + face), new Vector3(x + run, y, z + face) }
                     : new[] { new Vector3(x + face, y, z - run), new Vector3(x + face, y + rise, z), new Vector3(x + face, y, z + run) };
-                ShapeTwoSided(name + " timber gable", vertices, new[] { 0, 1, 2 }, siding);
+                ShapeTwoSided(name + " timber gable", vertices, new[] { 0, 1, 2 }, standingSeam ? roofSoffit : siding);
             }
         }
 

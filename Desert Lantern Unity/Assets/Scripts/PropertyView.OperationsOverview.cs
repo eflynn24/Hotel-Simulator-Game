@@ -6,6 +6,7 @@ namespace DesertLantern
     {
         private int queuedComputerTab = -1;
         private ReservationView queuedBookingView;
+        private Vector2 overviewRoomScroll;
 
         private void GoToComputer(int tab, ReservationView reservations = ReservationView.Calendar)
         {
@@ -54,9 +55,14 @@ namespace DesertLantern
             DrawFittedText(headline, "Room Availability", detail);
             DrawFittedText(new Rect(headline.xMax - 195, headline.y, 195, headline.height),
                 MotelService.DisplayTime(service.ClockMinute), label);
-            int columns = 4;
-            float roomWidth = (area.width - (columns - 1) * gap) / columns;
-            float roomTop = headline.yMax;
+            const float rowHeight = 63;
+            int columns = area.width >= 720 * scale ? 4 : 3;
+            float roomHeight = ((service.RoomCapacity + columns - 1) / columns) * rowHeight;
+            float gridHeight = Mathf.Min(roomHeight, area.yMax - headline.yMax - 161 * scale);
+            var grid = new Rect(area.x, headline.yMax, area.width, gridHeight);
+            float gridWidth = grid.width - (roomHeight > grid.height ? DesktopScrollbarWidth : 0);
+            float roomWidth = (gridWidth - (columns - 1) * gap) / columns;
+            overviewRoomScroll = BeginDesktopScroll(grid, overviewRoomScroll, new Rect(0, 0, gridWidth, roomHeight));
             for (int room = 0; room < service.RoomCapacity; room++)
             {
                 bool occupied = (service.ActiveRooms & (1 << room)) != 0;
@@ -68,8 +74,7 @@ namespace DesertLantern
                     1 => "Available", 2 => "Reserved", 3 => "Occupied", 4 => "Unavailable", _ => "Dirty"
                 };
                 Color color = DeskStates[state];
-                var cell = new Rect(area.x + room % columns * (roomWidth + gap),
-                    roomTop + room / columns * 63, roomWidth, 58);
+                var cell = new Rect(room % columns * (roomWidth + gap), room / columns * rowHeight, roomWidth, 58);
                 Fill(cell, Color.Lerp(DesktopPaper, color, .14f));
                 Fill(new Rect(cell.x + 1, cell.y + 1, cell.width - 2, 24), Color.Lerp(DesktopFace, color, .26f));
                 DesktopEdge(cell, true);
@@ -88,8 +93,9 @@ namespace DesertLantern
                         }
                 }
             }
-            float noticeTop = roomTop + ((service.RoomCapacity + columns - 1) / columns) * 63 + 9;
-            var notices = new Rect(area.x, noticeTop, area.width, area.yMax - noticeTop - 23);
+            EndDesktopScroll();
+            float noticeTop = grid.yMax + 9;
+            var notices = new Rect(area.x, noticeTop, area.width, area.yMax - noticeTop);
             Fill(notices, DesktopPaper);
             DesktopEdge(notices, true);
             DrawFittedText(new Rect(notices.x + 10, notices.y + 5, notices.width - 20, 25), "Front Desk Notices", detail);

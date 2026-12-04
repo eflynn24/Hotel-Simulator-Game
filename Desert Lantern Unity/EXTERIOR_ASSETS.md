@@ -1,6 +1,6 @@
 # Desert Lantern Motel exterior assets
 
-The exterior uses the existing Built-in Render Pipeline. Unity imports each GLB as a reusable model prefab from `Assets/Resources/Exterior/Models`. Its matching material bindings and textures live in `Bindings` and `Maps`. The motel attaches the prefabs to its existing room, vehicle, and property roots, which own collision and gameplay. The roadside lettering and cabinet, fitted roof edges and gutters, and utility wire spans are original project work.
+The exterior uses the existing Built-in Render Pipeline. Unity imports each GLB as a reusable model prefab from `Assets/Resources/Exterior/Models`. Its matching material bindings and textures live in `Bindings` and `Maps`. The motel attaches the prefabs to its existing room, vehicle, and property roots, which own collision and gameplay. The roadside lettering and cabinet, standing-seam reception roof, fitted roof edges and gutters, and utility wire spans are original project work.
 
 ## Models
 
@@ -40,10 +40,26 @@ The Poly Haven sets below are [CC0 1.0](https://polyhaven.com/license). The proj
 | `Roof` | [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) |
 | `Concrete` | [Gravel Concrete 03](https://polyhaven.com/a/gravel_concrete_03) |
 | `Ground` | [Dry Ground Rocks](https://polyhaven.com/a/dry_ground_rocks) |
+| `Stucco` | [Plastered Wall 04](https://polyhaven.com/a/plastered_wall_04) |
+| `LedgerStone` | [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05) |
+| `Galvanized` | [Metal Plate](https://polyhaven.com/a/metal_plate) |
+
+`Exterior/DaySky.jpg` is a tone-mapped 1,024 × 512 version of the CC0 [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) panorama.
+
+`Exterior/Models/DesertBasin.glb` uses the [Tilezen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) Terrarium tiles covering Monument Valley and Oljato, centered near 36.968°N, 110.104°W. The US elevation data is credited to USGS in the [Tilezen data source list](https://github.com/tilezen/joerd/blob/master/docs/data-sources.md). The mesh rotates and compresses the survey relief, grades the motel pad and highway, and renders as one terrain mesh with 32,768 triangles. The lot and walkways retain their separate gameplay surfaces.
 
 ## Architectural references
 
 - [Roadside Motel – Clean and Abandoned](https://assetstore.unity.com/packages/3d/environments/urban/roadside-motel-clean-and-abandoned-427886) informed the layer depth at rooflines and the relationship between signage, parking, and repeated room fronts.
 - [80s Motel Environment Kit](https://assetstore.unity.com/packages/3d/environments/urban/third-person-shooter-kit-80s-motel-pickup-truck-and-cover-bots-410402) informed the roadside scale, steel circulation, utility details, and vehicle palette.
 
-Both kits are paid and were used as visual references. A licensed drop-in shell matching the motel's exact layout was unavailable in the free sources reviewed. The existing structural envelope carries the new modular components. Existing mountain silhouettes remain in place with the new gravel, cactus, and rock assets in the foreground.
+The existing structural envelope carries the new modular components. The reception roof uses a folded sheet mesh per slope. Asphalt markings are combined by material and scattered props use screen-size culling.
+
+The additional references informed these visual choices.
+
+- [Arctic Motel Simulator](https://store.steampowered.com/app/3098470/) and [Motel Simulator](https://store.steampowered.com/app/1792100/) for illuminated entrances against a dark landscape.
+- [House Flipper 2](https://store.steampowered.com/app/1190970/) and [Denizen](https://store.steampowered.com/app/2010030/) for interior scale and the arrangement of furnishings.
+- [Contraband Police](https://store.steampowered.com/app/756800/) and [Internet Cafe Simulator 2](https://store.steampowered.com/app/1563180/) for localized surface wear and functional props.
+- [Motel Manager Simulator](https://store.steampowered.com/app/2594540/), [Grand Rock Motel](https://assetstore.unity.com/packages/3d/environments/urban/grand-rock-motel-60492), and [Roadside Motel](https://assetstore.unity.com/packages/3d/environments/roadside-motel-346176) for the forecourt approach and repeated architectural bays.
+
+Unity's [URP 3D Sample](https://unity.com/demos/urp-3d-sample) and [Measured Material Library](https://github.com/Unity-Technologies/MeasuredMaterialLibraryURP) informed the use of decals and material channels. [Boat Attack](https://github.com/Unity-Technologies/BoatAttack), [Vacation Island](https://github.com/saturadev/vacation-island-unity), and [Seaside](https://github.com/raminres/Seaside) served as rendering references for prioritizing the playable foreground and simplifying distant scenery. The implementation uses the project's Built-in Render Pipeline.

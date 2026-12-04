@@ -154,7 +154,12 @@ namespace DesertLantern
                 if (Input.GetKeyDown(KeyCode.V))
                     TogglePerspective();
                 if (Input.GetKeyDown(KeyCode.E))
+                {
+                    caretaker.Stand();
                     Interact();
+                }
+                if (Input.GetKeyDown(KeyCode.F))
+                    ToggleReceptionSeat();
                 if (Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
                     RequestPropertyCare(10);
                 if (Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
@@ -185,7 +190,10 @@ namespace DesertLantern
                 UpdateServicePresentation(Time.deltaTime);
             world.ShowClock(Service.ClockMinute, view, graphicsQuality);
             if (caretaker != null)
+            {
                 PlaceCamera(1 - Mathf.Exp(-11f * Time.unscaledDeltaTime));
+                world.PresentRoomInteriors(view.transform.position, caretaker.Position);
+            }
             UpdateReceptionDesktop();
         }
 
@@ -196,7 +204,19 @@ namespace DesertLantern
             UpdateMotelSounds(indoors, Time.unscaledDeltaTime);
             if (colorGrade != null && colorGrade.enabled)
                 colorGrade.SetOcclusion(InsideOffice(caretaker.Position) ? (graphicsQuality == 2 ? 8 : 4) : 0);
-            Vector3 focus = caretaker.Position + Vector3.up * (firstPerson ? 1.62f : 1.43f);
+            float eyeHeight = firstPerson ? FirstPersonEyeHeight : 1.43f;
+            Vector3 focus = caretaker.ViewPosition + Vector3.up * (eyeHeight - caretaker.SeatBlend * .43f);
+            if (firstPerson)
+            {
+                if (!firstPersonEyeReady || Mathf.Abs(focus.y - firstPersonEyeY) > 1.70f)
+                    firstPersonEyeY = focus.y;
+                else
+                    firstPersonEyeY = Mathf.Lerp(firstPersonEyeY, focus.y, blend);
+                firstPersonEyeReady = true;
+                focus.y = firstPersonEyeY;
+            }
+            else
+                firstPersonEyeReady = false;
             Quaternion orbit = Quaternion.Euler(firstPerson ? firstPersonPitch : pitch, yaw, 0);
             Transform cameraTransform = view.transform;
             if (computerOpen)
@@ -211,7 +231,7 @@ namespace DesertLantern
             if (leavingComputer > 0)
             {
                 cameraTransform.rotation = Quaternion.Slerp(cameraTransform.rotation, orbit, blend);
-                view.fieldOfView = Mathf.Lerp(view.fieldOfView, firstPerson ? 73 : 62, blend);
+                view.fieldOfView = Mathf.Lerp(view.fieldOfView, firstPerson ? FirstPersonFieldOfView : 62, blend);
             }
             if (firstPerson)
             {
@@ -220,7 +240,7 @@ namespace DesertLantern
                 else
                 {
                     cameraTransform.SetPositionAndRotation(focus, orbit);
-                    view.fieldOfView = 73;
+                    view.fieldOfView = FirstPersonFieldOfView;
                 }
                 caretaker.HideForCloseCamera(true);
                 return;

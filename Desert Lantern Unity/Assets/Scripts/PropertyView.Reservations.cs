@@ -28,7 +28,8 @@ namespace DesertLantern
         private bool editingReservation;
         private int rosterOffset;
         private bool confirmingCancellation;
-        private Vector2 reservationScroll;
+        private Vector2 reservationScroll, calendarScroll;
+        private readonly int[] calendarRooms = new int[MotelService.RoomCount];
         private GUIStyle deskButton;
         private GUIStyle deskPaperText;
         private GUIStyle bookingLightLabel, bookingLightDetail, calendarRoomLabel;
@@ -208,7 +209,8 @@ namespace DesertLantern
                 return;
             }
 
-            var overview = new Rect(main.x, main.y, main.width, 207 * scale);
+            float overviewHeight = Mathf.Clamp(main.height * .46f, 207 * scale, 235 * scale);
+            var overview = new Rect(main.x, main.y, main.width, overviewHeight);
             DeskFrame(overview, BookingPanel, BookingLine, 7 * scale, scale);
             if (reservationView == ReservationView.Calendar)
                 DrawReservationCalendar(InsetDesk(overview, 9 * scale), scale, service);
@@ -262,7 +264,10 @@ namespace DesertLantern
                         rooms++;
                 string caption = filter == 0 ? DeskFilters[filter] : $"{DeskFilters[filter]}   {rooms}";
                 if (BookingButton(row, caption, filter == calendarFilter ? DeskPriority : DeskStates[filter]))
+                {
                     calendarFilter = filter;
+                    calendarScroll = Vector2.zero;
+                }
                 row.y += 20 * scale;
             }
         }
@@ -334,14 +339,7 @@ namespace DesertLantern
 
             float gridY = area.y + 31 * scale;
             float gutter = 62 * scale;
-            float column = (area.width - gutter) / 7;
-            float row = Mathf.Min(19 * scale, (area.height - 69 * scale) / service.RoomCapacity);
-            DrawFittedText(new Rect(area.x, gridY, gutter, 19 * scale), "Room", label);
-            for (int day = 0; day < 7; day++)
-                DrawFittedText(new Rect(area.x + gutter + day * column + 3 * scale, gridY, column - 3 * scale, 19 * scale),
-                    $"Day {first + day + 1}", label);
-
-            float y = gridY + 20 * scale;
+            float row = 18 * scale;
             int shown = 0;
             for (int room = 0; room < service.RoomCapacity; room++)
             {
@@ -351,24 +349,38 @@ namespace DesertLantern
                     int start = (first + day) * MotelService.MinutesPerDay;
                     visible = CalendarState(service, room, start, BookingForDay(service, room, start)) == calendarFilter;
                 }
-                if (!visible)
-                    continue;
+                if (visible)
+                    calendarRooms[shown++] = room;
+            }
 
-                shown++;
-                calendarRoomLabel ??= new GUIStyle(label)
-                {
-                    alignment = TextAnchor.MiddleLeft,
-                    padding = new RectOffset(0, 0, 0, 0)
-                };
-                calendarRoomLabel.fontSize = Mathf.Max(8, Mathf.RoundToInt(row * .70f));
-                DrawFittedText(new Rect(area.x, y, gutter, row), (room + 101).ToString(), calendarRoomLabel);
-                int selected = SelectedBooking(service);
+            var grid = new Rect(area.x, gridY + 20 * scale, area.width, area.yMax - gridY - 41 * scale);
+            float contentHeight = shown * row;
+            float gridWidth = grid.width - (contentHeight > grid.height ? DesktopScrollbarWidth : 0);
+            float column = (gridWidth - gutter) / 7;
+            DrawFittedText(new Rect(area.x, gridY, gutter, 19 * scale), "Room", label);
+            for (int day = 0; day < 7; day++)
+                DrawFittedText(new Rect(area.x + gutter + day * column + 3 * scale, gridY, column - 3 * scale, 19 * scale),
+                    $"Day {first + day + 1}", label);
+
+            calendarScroll = BeginDesktopScroll(grid, calendarScroll, new Rect(0, 0, gridWidth, contentHeight));
+            calendarRoomLabel ??= new GUIStyle(label)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(0, 0, 0, 0)
+            };
+            calendarRoomLabel.fontSize = Mathf.Max(8, Mathf.RoundToInt(row * .70f));
+            int selected = SelectedBooking(service);
+            for (int index = 0; index < shown; index++)
+            {
+                int room = calendarRooms[index];
+                float y = index * row;
+                DrawFittedText(new Rect(0, y, gutter, row), (room + 101).ToString(), calendarRoomLabel);
                 for (int day = 0; day < 7; day++)
                 {
                     int start = (first + day) * MotelService.MinutesPerDay;
                     int booking = BookingForDay(service, room, start);
                     int state = CalendarState(service, room, start, booking);
-                    var cell = new Rect(area.x + gutter + day * column, y, column - 2 * scale, row - 2 * scale);
+                    var cell = new Rect(gutter + day * column, y, column - 2 * scale, row - 2 * scale);
                     bool highlighted = state == 3 && selectedRoom == room && selectedArrival == -1 || booking >= 0 && booking == selected;
                     string caption = state == 4 ? "Unavailable" : state == 3 ? "Occupied" :
                         booking >= 0 ? service.ReservationPending(booking) ? "Request" : "Reserved" : state == 5 ? "Dirty" : "";
@@ -382,10 +394,10 @@ namespace DesertLantern
                             SelectStay(NoRoom);
                     }
                 }
-                y += row;
             }
+            EndDesktopScroll();
             if (shown == 0)
-                DrawFittedText(new Rect(area.x, y, area.width, 28 * scale), "No rooms match this filter.", detail);
+                DrawFittedText(new Rect(grid.x, grid.y, grid.width, 28 * scale), "No rooms match this filter.", detail);
             float cellWidth = area.width / 5;
             for (int state = 1; state <= 5; state++)
             {

@@ -49,7 +49,7 @@ namespace DesertLantern
         private readonly List<DesktopDraw> desktopDraws = new List<DesktopDraw>();
         private bool desktopDrawsReady;
         private Rect desktopClickTarget;
-        private Rect desktopScrollViewport, desktopScrollDrag;
+        private Rect desktopClip, desktopScrollViewport, desktopScrollDrag;
         private Vector2 desktopScrollOffset;
         private float nextIdleDesktopRefresh;
         private Texture2D desktopCursor, desktopTitleGradient;
@@ -70,6 +70,8 @@ namespace DesertLantern
             desktopPanel = template != null ? Instantiate(template) : ScriptableObject.CreateInstance<PanelSettings>();
             desktopPanel.name = "Reception CRT Panel";
             desktopPanel.targetTexture = desktopTarget;
+            desktopPanel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            desktopPanel.scale = 1;
             desktopPanel.clearColor = true;
             desktopPanel.clearDepthStencil = true;
             desktopPanel.colorClearValue = DesktopTeal;
@@ -79,8 +81,7 @@ namespace DesertLantern
             desktopDocument = document.AddComponent<UIDocument>();
             desktopDocument.panelSettings = desktopPanel;
             desktopCanvas = new VisualElement { name = "Motel workstation", pickingMode = PickingMode.Ignore };
-            desktopCanvas.style.width = DesktopWidth;
-            desktopCanvas.style.height = DesktopHeight;
+            desktopCanvas.StretchToParentSize();
             desktopCanvas.style.overflow = Overflow.Hidden;
             desktopDocument.rootVisualElement.pickingMode = PickingMode.Ignore;
             desktopDocument.rootVisualElement.Add(desktopCanvas);
@@ -114,12 +115,9 @@ namespace DesertLantern
                 screen.x >= Screen.width || screen.y >= Screen.height)
                 return new Vector2(-10000, -10000);
             Ray ray = view.ScreenPointToRay(new Vector3(screen.x, Screen.height - screen.y));
-            if (world.ReceptionScreen.Raycast(ray, out RaycastHit hit, 5))
-            {
-                Vector2 uv = MotelWorld.ReceptionDesktopUv(hit.textureCoord);
-                if (uv.x >= 0 && uv.x < 1 && uv.y > 0 && uv.y <= 1)
-                    return new Vector2(uv.x * DesktopWidth, (1 - uv.y) * DesktopHeight);
-            }
+            if (world.ReceptionScreen.Raycast(ray, out RaycastHit hit, 5) &&
+                world.TryReceptionDesktopUv(hit.textureCoord, out Vector2 uv))
+                return new Vector2(uv.x * DesktopWidth, (1 - uv.y) * DesktopHeight);
             return new Vector2(-10000, -10000);
         }
 
@@ -158,7 +156,10 @@ namespace DesertLantern
             if (desktopWindows[app] == null)
             {
                 float offset = app == OverviewTab ? 0 : ((app - 1) % 3) * 7;
-                desktopWindows[app] = new DesktopWindow { Bounds = new Rect(126 + offset, 19 + offset, 843, 654) };
+                Rect workArea = DesktopWorkArea;
+                var bounds = new Rect(workArea.x + 114 + offset, workArea.y + 7 + offset,
+                    workArea.width - 133, workArea.height - 28);
+                desktopWindows[app] = new DesktopWindow { Bounds = ConstrainDesktopWindow(bounds) };
             }
             desktopWindows[app].Minimized = false;
             desktopStack.Remove(app);
@@ -192,8 +193,17 @@ namespace DesertLantern
         private static Rect DesktopWorkArea => new Rect(DesktopMargin, DesktopMargin,
             DesktopWidth - 2 * DesktopMargin, DesktopHeight - TaskbarHeight - 2 * DesktopMargin);
 
+        private static Rect ConstrainDesktopWindow(Rect bounds)
+        {
+            Rect workArea = DesktopWorkArea;
+            bounds.size = Vector2.Min(bounds.size, workArea.size);
+            bounds.x = Mathf.Clamp(bounds.x, workArea.xMin, workArea.xMax - bounds.width);
+            bounds.y = Mathf.Clamp(bounds.y, workArea.yMin, workArea.yMax - bounds.height);
+            return bounds;
+        }
+
         private Rect DesktopWindowBounds(int app) => desktopWindows[app].Maximized
-            ? DesktopWorkArea : desktopWindows[app].Bounds;
+            ? DesktopWorkArea : ConstrainDesktopWindow(desktopWindows[app].Bounds);
 
         private void PrepareDesktopStyles()
         {
@@ -234,6 +244,7 @@ namespace DesertLantern
             if (input.type == EventType.MouseDown)
                 desktopClickTarget = default;
             bool release = input.type == EventType.MouseUp;
+            desktopClip = new Rect(0, 0, DesktopWidth, DesktopHeight);
             desktopScrollViewport = default;
             desktopScrollOffset = default;
             GUIStyle previousLabel = label, previousDetail = detail;
@@ -266,7 +277,8 @@ namespace DesertLantern
             Vector2 pointer = input.mousePosition;
             Rect start = new Rect(24, DesktopHeight - TaskbarHeight + 5, 104, 34);
             Rect menu = new Rect(start.x, start.y - 329, 306, 324);
-            Rect help = new Rect(325, 257, 410, 182);
+            Vector2 helpSize = new Vector2(410, 182);
+            Rect help = new Rect(DesktopWorkArea.center - helpSize / 2, helpSize);
             Rect windowBounds = computerTab >= 0 ? DesktopWindowBounds(computerTab) : default;
             var fileButton = new Rect(windowBounds.x + 8, windowBounds.y + 35, 58, WindowMenuHeight);
             var fileDropdown = new Rect(fileButton.x, fileButton.yMax, 223, 77);
@@ -339,7 +351,7 @@ namespace DesertLantern
                 fileMenu = false;
                 startMenu = !startMenu;
             }
-            var tray = new Rect(844, start.y, 132, start.height);
+            var tray = new Rect(DesktopWidth - 156, start.y, 132, start.height);
             float taskX = start.xMax + 6;
             float taskWidth = Mathf.Min(210, (tray.x - taskX - 7) / Mathf.Max(1, desktopStack.Count) - 3);
             for (int app = 0; app < DesktopApps.Length; app++)
@@ -423,10 +435,8 @@ namespace DesertLantern
             if (draggingWindow && !window.Maximized && input.type == EventType.MouseDrag &&
                 input.mousePosition.x >= 0 && input.mousePosition.y >= 0)
             {
-                Vector2 next = input.mousePosition - dragOffset;
-                Rect workArea = DesktopWorkArea;
-                window.Bounds.position = new Vector2(Mathf.Clamp(next.x, workArea.xMin, workArea.xMax - rect.width),
-                    Mathf.Clamp(next.y, workArea.yMin, workArea.yMax - rect.height));
+                rect.position = input.mousePosition - dragOffset;
+                window.Bounds = ConstrainDesktopWindow(rect);
                 input.Use();
             }
 
@@ -461,7 +471,23 @@ namespace DesertLantern
             if (DesktopMenuItem(ref menuX, y, 59, "Help"))
                 desktopHelp = true;
             Fill(new Rect(rect.x + 7, y + WindowMenuHeight + 2, rect.width - 14, 1), DesktopShadow);
-            Rect body = new Rect(rect.x + 12, y + 41, rect.width - 24, rect.height - 119);
+            var body = new Rect(rect.x + 12, y + 41, rect.width - 24, rect.height - 119);
+            Rect previousClip = desktopClip;
+            desktopClip = body;
+            DrawDesktopApp(app, body);
+            desktopClip = previousClip;
+
+            MotelService service = Service;
+            var status = new Rect(rect.x + 7, rect.yMax - 33, rect.width - 14, 26);
+            DesktopEdge(status, true);
+            DrawFittedText(new Rect(status.x + 6, status.y, 208, status.height),
+                $"Occupancy  {service.ActiveRoomCount} / {service.RoomCapacity}", desktopText);
+            DrawFittedText(new Rect(status.x + 219, status.y, 244, status.height), $"Cash balance  ${service.Cash:N2}", desktopText);
+            DrawFittedText(new Rect(status.xMax - 84, status.y, 80, status.height), "Ready", desktopCentered);
+        }
+
+        private void DrawDesktopApp(int app, Rect body)
+        {
             if (app == OverviewTab)
                 DrawOperationsOverview(body, 1);
             else if (app == ReservationsTab)
@@ -477,14 +503,6 @@ namespace DesertLantern
                     case ExpansionTab: DrawExpansionOffice(anchor, body.x, body.width, 1); break;
                 }
             }
-
-            MotelService service = Service;
-            var status = new Rect(rect.x + 7, rect.yMax - 33, rect.width - 14, 26);
-            DesktopEdge(status, true);
-            DrawFittedText(new Rect(status.x + 6, status.y, 208, status.height),
-                $"Occupancy  {service.ActiveRoomCount} / {service.RoomCapacity}", desktopText);
-            DrawFittedText(new Rect(status.x + 219, status.y, 244, status.height), $"Cash balance  ${service.Cash:N2}", desktopText);
-            DrawFittedText(new Rect(status.xMax - 84, status.y, 80, status.height), "Ready", desktopCentered);
         }
 
         private bool DesktopMenuItem(ref float x, float y, float width, string caption)

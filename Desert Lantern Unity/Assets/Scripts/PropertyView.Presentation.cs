@@ -7,7 +7,11 @@ namespace DesertLantern
         private const string CameraPreference = "DesertLantern.Camera.FirstPerson";
         private const string QualityPreference = "DesertLantern.GraphicsQuality";
         private static readonly string[] GraphicsModes = { "Low", "Balanced", "High" };
+        private const float FirstPersonEyeHeight = 1.66f;
+        private const float FirstPersonFieldOfView = 67f;
         private bool firstPerson;
+        private bool firstPersonEyeReady;
+        private float firstPersonEyeY;
         private int graphicsQuality;
         private float firstPersonPitch;
         private RoadsideColorGrade colorGrade;
@@ -47,6 +51,7 @@ namespace DesertLantern
         private void TogglePerspective()
         {
             firstPerson = !firstPerson;
+            firstPersonEyeReady = false;
             PlayerPrefs.SetInt(CameraPreference, firstPerson ? 1 : 0);
             if (caretaker != null && !isMap && !AtBudgetHotel)
                 PlaceCamera(1f);
@@ -86,6 +91,22 @@ namespace DesertLantern
             insideSound.volume = indoorAudio * .55f;
         }
 
+        private bool NearReceptionSeat => lan == null && caretaker.CanSit && InsideOffice(caretaker.Position) &&
+            MotelWalker.Distance(caretaker.Position, MotelWorld.ReceptionSeat) < .94f;
+
+        private void ToggleReceptionSeat()
+        {
+            if (caretaker.Sitting)
+            {
+                caretaker.Stand();
+                return;
+            }
+            if (!NearReceptionSeat)
+                return;
+            walkRoute.Clear();
+            caretaker.Sit(MotelWorld.ReceptionSeat);
+        }
+
         private void DrawContextPrompt(Rect screen, float scale)
         {
             contextPrompt = default;
@@ -100,11 +121,20 @@ namespace DesertLantern
                 hint = "Talk to guest";
             else if (AtComputer(caretaker.Position))
                 hint = "Use reception computer";
-            if (hint == null)
+            bool seatPrompt = hint == null && (caretaker.Sitting || NearReceptionSeat);
+            if (hint == null && !seatPrompt)
                 return;
             contextPrompt = new Rect(screen.center.x - 119 * scale, screen.yMax - 65 * scale, 238 * scale, 26 * scale);
-            if (MotelHudButton(contextPrompt, $"E  ·  {hint}", scale))
+            string label = seatPrompt ? caretaker.Sitting ? "F  ·  Stand up" : "F  ·  Sit down" : $"E  ·  {hint}";
+            if (!MotelHudButton(contextPrompt, label, scale))
+                return;
+            if (seatPrompt)
+                ToggleReceptionSeat();
+            else
+            {
+                caretaker.Stand();
                 Interact();
+            }
         }
 
         private void PlayMotelSound(AudioClip clip, float gain)

@@ -80,10 +80,11 @@ The buildings, terrain, and characters are 3D. The caretaker is a new
 skinned model based on the original concept in `Assets/Art/Caretaker.png`.
 The caretaker and guest FBX assets use the CC0 MakeHuman anatomy assets and
 were exported with Ara 3D Gen. Unity blends idle, walk, and run clips on
-their skeletons while a capsule controller handles collisions. The two-story
-wing, porch, reception, four furnished ground-floor rooms, and cars are built
-from Unity geometry and procedural materials. The upper floor is exterior
-scenery. The reference photos were used for design only.
+their skeletons while a capsule controller handles collisions. The motel
+combines its walkable Unity layout with imported architecture, furniture,
+vehicles, and scanned materials. The visual benchmark covers the reception,
+entrance, forecourt, and Room 101. See the exterior and guest room manifests
+below for asset sources and licenses.
 
 [MakeHuman asset license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md)
 and [Ara 3D Gen exporter](https://github.com/TuriaArt/3d-gen-TU).

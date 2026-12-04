@@ -88,6 +88,7 @@ namespace DesertLantern
             materials.Add(guestArtwork);
             guestWall.SetFloat("_Contact", 0);
             guestWood.SetFloat("_Contact", 0);
+            PrepareBenchmarkRoomFinishes();
         }
 
         private Material GuestFinish(string asset, Color color, float scale, float normal)
@@ -141,6 +142,8 @@ namespace DesertLantern
             float x = RoomX[room];
             BuildGuestSleepingArea(room, x);
             BuildGuestRearRooms(room, x);
+            if (room == BenchmarkRoom)
+                BuildBenchmarkRoomDetails(x);
         }
 
         private void BuildGuestSleepingArea(int room, float x)
@@ -166,6 +169,15 @@ namespace DesertLantern
                 float z = GuestBeds[index];
                 Transform bed = GuestModel("TwinBed", new Vector3(x - 1.32f, .01f, z),
                     new Vector3(1.10f, 1.06f, 1.02f), 90, cover, "Linen_Blue");
+                if (room == BenchmarkRoom)
+                    foreach (MeshRenderer renderer in bed.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        Material[] finishes = renderer.sharedMaterials;
+                        for (int slot = 0; slot < finishes.Length; slot++)
+                            if (finishes[slot].name == "Linen_Blue")
+                                finishes[slot] = benchmarkBedspread;
+                        renderer.sharedMaterials = finishes;
+                    }
                 GuestCollision("Bed footprint", new Vector3(x - 1.32f, .31f, z), new Vector3(2.06f, .62f, 1.13f));
                 foreach (Transform part in bed.GetComponentsInChildren<Transform>())
                     if (part.name == "Clean_Linens")
@@ -179,12 +191,15 @@ namespace DesertLantern
             GuestModel("Sconce", new Vector3(x - 2.365f, 1.09f, 9.07f), Vector3.one * .78f, 90);
             guestReadingLights[room] = WarmLight(new Vector3(x - 1.98f, 1.72f, 9.07f), 3.2f, .80f);
             guestReadingLights[room].color = new Color(1f, .82f, .59f);
-            Box("Stained oak bed-wall wainscot", new Vector3(x - 2.338f, .48f, 9.0f),
-                new Vector3(.034f, .92f, 4.64f), guestWood);
-            Box("Beveled bed-wall cap", new Vector3(x - 2.303f, .948f, 9.0f),
-                new Vector3(.086f, .043f, 4.65f), oak);
-            Box("Bed-wall baseboard", new Vector3(x - 2.303f, .06f, 9.0f),
-                new Vector3(.063f, .105f, 4.64f), oak);
+            if (room != BenchmarkRoom)
+            {
+                Box("Stained oak bed-wall wainscot", new Vector3(x - 2.338f, .48f, 9.0f),
+                    new Vector3(.034f, .92f, 4.64f), guestWood);
+                Box("Beveled bed-wall cap", new Vector3(x - 2.303f, .948f, 9.0f),
+                    new Vector3(.086f, .043f, 4.65f), oak);
+                Box("Bed-wall baseboard", new Vector3(x - 2.303f, .06f, 9.0f),
+                    new Vector3(.063f, .105f, 4.64f), oak);
+            }
             Box("Walnut desert print frame", new Vector3(x - 2.337f, 1.59f, 8.10f), new Vector3(.05f, .53f, .68f), guestWood);
             Box("Desert print mat", new Vector3(x - 2.307f, 1.59f, 8.10f), new Vector3(.017f, .47f, .62f), trim);
             Box("Desert print", new Vector3(x - 2.294f, 1.59f, 8.10f), new Vector3(.010f, .39f, .54f), guestArtwork);
@@ -232,11 +247,12 @@ namespace DesertLantern
             GuestModel("BathCasing", new Vector3(x + BathDoorX, .01f, GuestPartitionZ), Vector3.one);
             GuestModel("ClosetCasing", new Vector3(x + ClosetDoorX, .01f, GuestPartitionZ), Vector3.one);
 
+            Material bathWall = room == BenchmarkRoom ? benchmarkBathTile : guestTile;
             Box("Bathroom floor tiles", new Vector3(x + .957f, .012f, 12.33f), new Vector3(2.826f, .026f, 1.80f), guestBathFloor, GroundLayer);
-            Box("Bathroom tiled back wall", new Vector3(x + .954f, .99f, 13.194f), new Vector3(2.82f, 1.96f, .045f), guestTile);
-            Box("Bathroom tiled shower wall", new Vector3(x + 2.35f, .99f, 12.32f), new Vector3(.042f, 1.96f, 1.74f), guestTile);
+            Box("Bathroom tiled back wall", new Vector3(x + .954f, .99f, 13.194f), new Vector3(2.82f, 1.96f, .045f), bathWall);
+            Box("Bathroom tiled shower wall", new Vector3(x + 2.35f, .99f, 12.32f), new Vector3(.042f, 1.96f, 1.74f), bathWall);
             Box("Bathroom tiled divider", new Vector3(x + GuestRearDivider + .077f, .99f, 12.34f),
-                new Vector3(.030f, 1.96f, 1.78f), guestTile);
+                new Vector3(.030f, 1.96f, 1.78f), bathWall);
             Box("Teal bath tile band", new Vector3(x + .954f, 1.14f, 13.164f), new Vector3(2.82f, .097f, .018f), railPaint);
             Box("Teal shower tile band", new Vector3(x + 2.321f, 1.14f, 12.32f), new Vector3(.016f, .097f, 1.74f), railPaint);
 

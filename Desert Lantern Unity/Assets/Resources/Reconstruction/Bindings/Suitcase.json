@@ -1,0 +1,25 @@
+{
+  "surfaces": [
+    {
+      "name": "vintage_suitcase_01",
+      "albedo": "Albedo0",
+      "normal": "Normal1",
+      "surface": "Surface2",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 1
+    }
+  ]
+}

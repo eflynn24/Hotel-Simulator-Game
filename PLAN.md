@@ -81,4 +81,40 @@ The current build adds a shared cash balance, a nightly charge, and the
 first luggage run. Each guest parks in an assigned bay; after escorting
 them to a room, collect their suitcase from that car and carry it to the
 room's rack. The prototype tracks these transactions for the current
-play session. The four ground-floor rooms and the reception are walkable.
+play session. Eight furnished rooms, the upper stairs and balcony, and reception are walkable.
+
+### Upcoming systems
+
+1. **Reservation desk and calendar**. Unify walk-ins, advance online bookings,
+   and telephone reservations in one availability ledger. Track dates,
+   lengths of stay, preferences and special requests. Add cancellation,
+   extensions, room reassignment, and cross-channel availability checks.
+2. **Supply ordering**. Add a multi-product cart with quantities and bulk
+   pricing, multiple orders in flight, delivery tracking, order history,
+   and low-stock alerts. Keep deliveries and inventory consumption connected
+   to guest requests and housekeeping.
+3. **Guest requests and notebook**. Track a shared queue with guest IDs, room
+   IDs, priorities, wait time, completion, cancellation, and exclusive
+   assignment. Add guest name and room tags, request indicators and
+   interaction menus. The portable manager notebook shows guests, tasks,
+   arrivals, departures and deliveries, with pinning for requests.
+4. **Customer service and telephone**. Expand item fulfillment to pillows and
+   toiletries, alongside luggage and escorts. Add complaints, patience and
+   satisfaction. Handle incoming reservations and guest requests, outgoing
+   supplier calls, and missed-call history on the reception phone.
+5. **Staffing**. Expand the bellhop into a shared staff task system, then add
+   guest service attendants, housekeepers, and stockers. Add hiring,
+   dismissal, wages and task priorities.
+
+
+### Reception fit-out and key handoff
+
+Use `reception.jpg` as the 3D design reference for the next reception pass.
+Match the long cream counter, wood paneling, warm lighting, wall clock,
+rate board and key cubbies with modelled props.
+
+- Give each room a numbered key. At check-in, select and pick up the key
+  from the reception rack, then hand it to the guest being checked in.
+- Keep the guest's door locked until the correct key is handed over.
+  The guest unlocks their assigned door on arrival. Track rack, player,
+  and guest ownership on the LAN host so a key cannot be issued twice.

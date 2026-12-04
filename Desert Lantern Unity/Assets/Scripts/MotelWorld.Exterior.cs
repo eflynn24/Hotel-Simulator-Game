@@ -9,6 +9,7 @@ namespace DesertLantern
     {
         private Material exteriorConcrete, chippedPaint, oilResidue, potholePatch, neonHalo;
         private Mesh exteriorQuad;
+        private readonly Dictionary<Material, List<CombineInstance>> forecourtMarkings = new();
         private Light roadsideGlow;
         private TextMeshPro neonLetters, roadsideOpen, roadsideFull;
         private readonly List<TextMeshPro> exteriorRoomNumbers = new();
@@ -17,14 +18,17 @@ namespace DesertLantern
         private void PrepareExteriorFinishes()
         {
             exteriorConcrete = ExteriorFinish("Concrete", new Color(.90f, .87f, .81f), Vector2.one * .66f, .53f);
+            asphalt.SetFloat("_Asphalt", 1);
+            asphalt.SetTexture("_DamageTex", Resources.Load<Texture2D>("Exterior/Finishes/Cracked/Albedo"));
             chippedPaint = new Material(Resources.Load<Shader>("Exterior/ForecourtMark"));
             chippedPaint.SetColor("_Tint", new Color32(211, 189, 136, 205));
             chippedPaint.SetTexture("_WearTex", Resources.Load<Texture2D>("Exterior/Finishes/Asphalt/Albedo"));
-            oilResidue = new Material(chippedPaint);
-            oilResidue.SetColor("_Tint", new Color32(26, 22, 20, 145));
+            chippedPaint.name = "Faded parking striping";
+            oilResidue = new Material(chippedPaint) { name = "Oil and tire residue" };
+            oilResidue.SetColor("_Tint", new Color32(58, 51, 44, 70));
             oilResidue.SetFloat("_Stain", 1);
-            potholePatch = new Material(chippedPaint);
-            potholePatch.SetColor("_Tint", new Color(.45f, .40f, .34f, .93f));
+            potholePatch = new Material(chippedPaint) { name = "Repaired asphalt" };
+            potholePatch.SetColor("_Tint", new Color(.77f, .75f, .71f, .68f));
             potholePatch.SetTexture("_DamageTex", Resources.Load<Texture2D>("Exterior/Finishes/Cracked/Albedo"));
             potholePatch.SetFloat("_Stain", 2);
             materials.Add(chippedPaint);
@@ -43,16 +47,34 @@ namespace DesertLantern
             meshes.Add(exteriorQuad);
         }
 
-        private void ForecourtMark(string name, Vector3 position, Vector2 size, float rotation, Material material)
+        private void ForecourtMark(Vector3 position, Vector2 size, float heading, Material material)
         {
-            Transform mark = Node(name, position);
-            mark.localScale = new Vector3(size.x, 1f, size.y);
-            mark.localRotation = Quaternion.Euler(0, rotation, 0);
-            mark.gameObject.AddComponent<MeshFilter>().sharedMesh = exteriorQuad;
-            var renderer = mark.gameObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = true;
+            if (!forecourtMarkings.TryGetValue(material, out var marks))
+            {
+                marks = new List<CombineInstance>();
+                forecourtMarkings.Add(material, marks);
+            }
+            marks.Add(new CombineInstance
+            {
+                mesh = exteriorQuad,
+                transform = Matrix4x4.TRS(position, Quaternion.Euler(0, heading, 0), new Vector3(size.x, 1, size.y))
+            });
+        }
+
+        private void FlushForecourtMarkings()
+        {
+            foreach (var entry in forecourtMarkings)
+            {
+                var mesh = new Mesh { name = "Batched " + entry.Key.name };
+                mesh.CombineMeshes(entry.Value.ToArray());
+                meshes.Add(mesh);
+                Transform batch = Node(mesh.name, Vector3.zero);
+                batch.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = batch.gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = entry.Key;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            forecourtMarkings.Clear();
         }
 
         private void BuildExteriorForecourt()
@@ -61,9 +83,9 @@ namespace DesertLantern
             for (int stall = 0; stall < 8; stall++)
             {
                 float x = -6.55f + stall * 2.48f;
-                ForecourtMark("Faded parking divider", new Vector3(x, .010f, .48f), new Vector2(.085f, 3.85f), 0, chippedPaint);
-                ForecourtMark("Oil and tire residue", new Vector3(x + 1.10f, .011f, .16f),
-                    new Vector2(.55f + .6f * (float)random.NextDouble(), 1.7f), random.Next(-22, 22), oilResidue);
+                ForecourtMark(new Vector3(x, .010f, .48f), new Vector2(.085f, 3.85f), 0, chippedPaint);
+                ForecourtMark(new Vector3(x + 1.10f, .011f, .16f),
+                    new Vector2(.45f + .5f * (float)random.NextDouble(), 2.3f), random.Next(-22, 22), oilResidue);
                 ExteriorModel("Curb", new Vector3(x + 1.17f, .01f, 2.48f), new Vector3(1.46f, .66f, 1.26f));
             }
             for (int index = 0; index < 10; index++)
@@ -72,15 +94,19 @@ namespace DesertLantern
                 ExteriorModel("Curb", new Vector3(x, -.015f, 4.43f), new Vector3(2.025f, .51f, 1.12f));
             }
 
-            for (int patch = 0; patch < 5; patch++)
+            // Keep the arrival lane open and define the path from parking to the office.
+            for (int stripe = 0; stripe < 5; stripe++)
+                ForecourtMark(new Vector3(-10.63f + stripe * .39f, .012f, 1.69f), new Vector2(.20f, 1.65f), 0, chippedPaint);
+            MarkForecourtRepairs();
+            for (int patch = 0; patch < 8; patch++)
             {
-                var damage = new Vector3(-9.3f + patch * 4.5f, .012f, -1.9f - 1.6f * (float)random.NextDouble());
-                ForecourtMark("Feathered pothole wear patch", damage, new Vector2(1.46f, .86f),
+                var damage = new Vector3(-14.2f + patch * 3.8f, .012f, -1.9f - 1.6f * (float)random.NextDouble());
+                ForecourtMark(damage, new Vector2(1.2f + .9f * (float)random.NextDouble(), .44f + .8f * (float)random.NextDouble()),
                     random.Next(0, 180), potholePatch);
             }
 
             ExteriorModel("StormDrain", new Vector3(12.3f, -.060f, 3.97f), new Vector3(.62f, .38f, .59f));
-            ExteriorModel("Bench", new Vector3(-11.04f, .015f, 3.51f), new Vector3(.64f, 1f, .91f), 180);
+            ScannedProp("PorchBench", new Vector3(-11.12f, .015f, 3.57f), new Vector3(.88f, .90f, .89f), 180);
             ExteriorModel("TrashCans", new Vector3(-15.45f, .005f, 3.98f), Vector3.one * .65f, 180);
             ExteriorModel("Meter", new Vector3(-16.1f, 1.11f, 4.0f), Vector3.one * .83f, 180);
             ExteriorModel("Disconnect", new Vector3(-15.65f, .98f, 4.012f), Vector3.one * .67f, 180);
@@ -88,30 +114,38 @@ namespace DesertLantern
                 new Vector3(-16.06f, 2.32f, 3.96f), new Vector3(-15.67f, 2.32f, 3.96f),
                 new Vector3(-15.64f, 2.27f, 3.96f), new Vector3(-15.64f, 1.38f, 3.96f) }, .032f, iron);
 
-            // The display vehicles occupy reserved stalls. Keep active guest parking and approach lanes clear.
-            PlaceDisplayVehicle("Pickup", new Vector3(-2.75f, 0, .52f), new Color32(151, 73, 53, 255), .80f);
-            PlaceDisplayVehicle("Suv", new Vector3(3.30f, 0, .60f), new Color32(62, 97, 93, 255), .83f);
-            PlaceDisplayVehicle("Van", new Vector3(-16.10f, 0, -3.2f), new Color32(207, 188, 151, 255), .76f);
-            PlaceDisplayVehicle("Sedan", new Vector3(10.55f, 0, .56f), new Color32(108, 126, 154, 255), .85f);
+            BuildDisplayVehicles();
         }
 
-        private void PlaceDisplayVehicle(string model, Vector3 position, Color32 color, float scale)
+        private void BuildDesertProps(bool overview)
         {
-            ExteriorModel(model, position, Vector3.one * scale, 0f, color);
-            Box("Reserved stall vehicle collision", position + Vector3.up * .50f,
-                new Vector3(1.64f, 1f, model is "Van" or "Pickup" ? 4.25f : 3.94f), dark, SolidLayer)
-                .GetComponent<MeshRenderer>().enabled = false;
-        }
-
-        private void BuildDesertProps()
-        {
-            ExteriorModel("Saguaro", new Vector3(-14.45f, .25f, -10.18f), new Vector3(.70f, .88f, .70f), 40);
-            ExteriorModel("Saguaro", new Vector3(-13.09f, .25f, -9.46f), Vector3.one * .49f, 164);
+            ExteriorModel("Saguaro", new Vector3(-14.82f, .242f, -10.71f), new Vector3(.59f, .71f, .59f), 40,
+                new Color32(156, 154, 120, 255), "Cactus");
+            ExteriorModel("Saguaro", new Vector3(-12.51f, .239f, -9.24f), Vector3.one * .49f, 164, new Color32(156, 154, 120, 255), "Cactus");
             ExteriorModel("Rocks", new Vector3(-12.17f, .25f, -10.25f), Vector3.one * .88f, 72);
             ExteriorModel("Shrub", new Vector3(-12.32f, .25f, -10.56f), Vector3.one * .36f, 15, cull: .024f);
-            ExteriorModel("Saguaro", new Vector3(17.7f, 0, -9.0f), Vector3.one * .82f, 28);
+            ExteriorModel("Saguaro", new Vector3(17.7f, 0, -9.0f), Vector3.one * .82f, 28, new Color32(156, 154, 120, 255), "Cactus");
             ExteriorModel("Rocks", new Vector3(19.25f, 0, -9.7f), Vector3.one * 1.3f, 36);
             ExteriorModel("Shrub", new Vector3(18f, 0, -10.1f), Vector3.one * .53f, 91, cull: .024f);
+            if (!overview)
+            {
+                Vector2[] verge =
+                {
+                    new(-19.2f, -13.4f), new(-22.5f, -10.5f), new(-18.2f, -5.0f), new(-19.7f, 1.5f),
+                    new(-21.8f, 8.2f), new(-18.7f, 13.6f), new(-12.9f, 15.0f), new(-5.3f, 15.9f),
+                    new(1.6f, 18.1f), new(8.1f, 15.7f), new(16.1f, 13.7f), new(18.7f, -11.8f),
+                    new(21.9f, -13.3f), new(23.4f, -3.9f), new(27.5f, -18.7f)
+                };
+                for (int i = 0; i < verge.Length; i++)
+                {
+                    Vector2 point = verge[i];
+                    Vector3 position = new Vector3(point.x, -.02f, point.y);
+                    ExteriorModel("Shrub", position, Vector3.one * (.31f + i % 4 * .13f), i * 37, cull: .018f);
+                    if (i % 2 == 0)
+                        ExteriorModel("Rocks", position + new Vector3(.54f, 0f, .38f),
+                            Vector3.one * (.42f + i % 3 * .22f), i * 51);
+                }
+            }
             for (int i = 0; i < 4; i++)
             {
                 float x = -31f + i * 27f;
@@ -174,6 +208,15 @@ namespace DesertLantern
                 loop[i] = center + new Vector3(shape[i % shape.Length].x * .93f, shape[i % shape.Length].y * .88f, -.185f);
             Tube("Soft neon glow", loop, .23f, neonHalo);
             Tube("Glass neon outline", loop, .042f, neonTube);
+            Vector3 arrow = center + new Vector3(1.14f, -.98f, -.205f);
+            Vector3[] arrowStroke = { arrow, arrow + new Vector3(1.20f, 0f, 0f),
+                arrow + new Vector3(.91f, .20f, 0f), arrow + new Vector3(1.20f, 0f, 0f),
+                arrow + new Vector3(.91f, -.20f, 0f) };
+            Tube("Reception arrow neon halo", arrowStroke, .134f, neonHalo);
+            Tube("Reception arrow glass", arrowStroke, .04f, neonTube);
+            Vector3 star = center + new Vector3(1.78f, .72f, -.188f);
+            Tube("Lantern star vertical glass", new[] { star + Vector3.down * .33f, star + Vector3.up * .37f }, .044f, neonTube);
+            Tube("Lantern star horizontal glass", new[] { star + Vector3.left * .32f, star + Vector3.right * .32f }, .044f, neonTube);
             LobbyLettering("D E S E R T   L A N T E R N", center + new Vector3(-.15f, .39f, -.20f), .20f,
                 new Color32(246, 215, 157, 255)).fontStyle = FontStyles.Bold;
             neonLetters = LobbyLettering("M O T E L", center + new Vector3(-.10f, -.13f, -.21f),

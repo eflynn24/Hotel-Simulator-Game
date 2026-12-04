@@ -6,6 +6,7 @@ namespace DesertLantern
 {
     internal sealed partial class MotelWorld
     {
+        public static readonly Vector3 ReceptionSeat = new Vector3(-11.47f, .012f, 5.87f);
         private readonly Dictionary<string, Material> lobbyFinishes = new Dictionary<string, Material>();
         private Light lobbyWelcomeGlow, lobbyTaskLight, lobbyEastWindow;
         private ReflectionProbe receptionProbe;
@@ -43,7 +44,7 @@ namespace DesertLantern
             // The west side is for waiting. Leave the center aisle and staff turn open.
             for (int seat = 0; seat < 2; seat++)
             {
-                Vector3 position = new Vector3(-11.47f, .012f, 4.96f + seat * .91f);
+                Vector3 position = ReceptionSeat - Vector3.forward * ((1 - seat) * .91f);
                 LobbyAsset("mid_century_lounge_chair", "Upholstered lobby chair", position, Vector3.one * .70f, 90);
                 LobbyFootprint(position, new Vector3(.69f, .55f, .65f));
             }
@@ -178,12 +179,17 @@ namespace DesertLantern
             if (receptionProbe == null)
                 return;
             receptionProbe.customBakedTexture = daylight > .29f ? lobbyDayReflection : lobbyNightReflection;
+            if (guestRoomProbe != null)
+            {
+                guestRoomProbe.customBakedTexture = receptionProbe.customBakedTexture;
+                guestRoomProbe.intensity = Mathf.Lerp(.43f, .63f, daylight);
+            }
             receptionScreenMaterial?.SetTexture("_ReflectionTex", receptionProbe.customBakedTexture);
             receptionProbe.intensity = Mathf.Lerp(.62f, .87f, daylight);
             lobbyWelcomeGlow.intensity = Mathf.Lerp(1.08f, .29f, daylight);
-            lobbyTaskLight.intensity = Mathf.Lerp(1.57f, .71f, daylight);
-            lobbyEastWindow.intensity = .64f * daylight;
-            receptionWindowFill.intensity = 1.06f * daylight;
+            lobbyTaskLight.intensity = Mathf.Lerp(1.32f, .57f, daylight);
+            lobbyEastWindow.intensity = .73f * daylight;
+            receptionWindowFill.intensity = 1.21f * daylight;
             receptionWindowFill.color = Color.Lerp(new Color(.78f, .87f, 1f), new Color(1f, .70f, .42f), warmth);
             receptionWindowFill.shadows = quality > 0 && daylight > .35f ? LightShadows.Soft : LightShadows.None;
             receptionWindowFill.shadowStrength = .60f;

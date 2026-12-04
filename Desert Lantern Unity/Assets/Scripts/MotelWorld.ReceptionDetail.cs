@@ -72,7 +72,15 @@ namespace DesertLantern
         {
             // Keep the model's authored UVs and texture maps on the reception's built-in pipeline shader.
             if (source.name == "Glass")
-                return new Material(Resources.Load<Shader>("Lobby/Glazing")) { name = source.name };
+            {
+                var glass = new Material(Resources.Load<Shader>("Lobby/Glazing")) { name = source.name };
+                if (asset == "SashWindow")
+                {
+                    glass.SetFloat("_Window", 1f);
+                    glass.SetTexture("_Sky", Resources.Load<Texture2D>("Exterior/DaySky"));
+                }
+                return glass;
+            }
 
             Material finish;
             if (source.HasProperty("baseColorTexture"))

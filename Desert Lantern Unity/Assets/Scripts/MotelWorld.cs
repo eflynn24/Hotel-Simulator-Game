@@ -55,30 +55,41 @@ namespace DesertLantern
             ApplySurfaceDetail(wood, "Wood", 1.20f, .76f);
             CreateFinishes();
             PrepareExteriorFinishes();
+            PrepareBenchmarkFinishes();
+            if (!overview)
+                PrepareReconstructionFinishes();
             Lighting(overview);
-            Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
+            if (overview)
+                Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
+            else
+                BuildSurveyTerrain();
             Box("Parking lot", new Vector3(0, -.14f, -2.4f), new Vector3(34, .28f, 25), asphalt, GroundLayer);
             Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f),
                 ExteriorFinish("Cracked", new Color(.77f, .75f, .71f), new Vector2(.19f, .29f), .72f));
             for (int i = -20; i <= 20; i++)
-                ForecourtMark("Weathered highway stripe", new Vector3(i * 7, .009f, -17), new Vector2(2.8f, .09f), 0, chippedPaint);
+                ForecourtMark(new Vector3(i * 7, .009f, -17), new Vector2(2.8f, .09f), 0, chippedPaint);
 
             BuildRoomWing(overview);
             BuildExpansionGrounds();
-            BuildUpperWalkway();
+            BuildUpperWalkway(overview);
             BuildExternalStairs();
             BuildReception(overview);
             BuildUtilityRoom(overview);
             BuildRoadsideFeatures();
-            BuildDesert();
-            BuildPlanting();
-            BuildDesertProps();
+            if (overview)
+            {
+                BuildDesert();
+                BuildPlanting();
+            }
+            BuildDesertProps(overview);
             if (!overview)
             {
                 BuildForecourtDetails();
+                BuildDesertVerge();
                 BuildExteriorForecourt();
             }
             BuildParking(overview);
+            FlushForecourtMarkings();
             if (!overview)
             {
                 BuildSupplyDelivery();
@@ -187,23 +198,25 @@ namespace DesertLantern
             lastShownMinute = absoluteMinute;
             lastLightingQuality = quality;
             float hour = absoluteMinute % MotelService.MinutesPerDay / 60f;
-            float elevation = Mathf.Sin((hour - 6f) * Mathf.PI / 12f);
-            float daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.14f, .36f, elevation));
-            float warm = Mathf.Clamp01(1f - Mathf.Abs(elevation) * 3f) * daylight;
-            daylightSun.transform.rotation = Quaternion.Euler(Mathf.Max(4f, elevation * 45f), hour * 11f - 85f, 0);
-            daylightSun.intensity = 1.12f * daylight;
-            if (receptionWindowFill != null)
-                receptionWindowFill.intensity = .64f * daylight;
-            daylightSun.color = Color.Lerp(new Color(1f, .95f, .84f), new Color(1f, .63f, .38f), warm);
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.19f, .22f, .34f),
-                new Color(.57f, .63f, .69f), daylight);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.18f, .20f, .27f),
-                new Color(.47f, .49f, .49f), daylight);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.13f, .12f, .14f),
-                new Color(.42f, .37f, .30f), daylight);
-            Color sky = Color.Lerp(new Color(.075f, .105f, .19f), new Color(.76f, .82f, .87f), daylight);
-            camera.backgroundColor = Color.Lerp(sky, new Color(.81f, .49f, .36f), warm * .55f);
+            float elevation = Mathf.Sin((hour - 6.63f) * Mathf.PI / 12f) + .13f;
+            float daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.22f, .38f, elevation));
+            float sunlight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.065f, .44f, elevation));
+            float twilight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.025f, .54f, Mathf.Abs(elevation)));
+            float warm = twilight * Mathf.Lerp(.76f, 1f, Mathf.InverseLerp(11f, 18f, hour));
+            daylightSun.transform.rotation = Quaternion.Euler(Mathf.Max(2f, elevation * 48f), hour * 10f - 71f, 0);
+            daylightSun.intensity = 1.38f * sunlight;
+            daylightSun.color = Color.Lerp(new Color(1f, .96f, .89f), new Color(1f, .65f, .38f), warm);
+            Color skyFill = Color.Lerp(new Color(.175f, .218f, .32f), new Color(.47f, .54f, .65f), daylight);
+            RenderSettings.ambientSkyColor = Color.Lerp(skyFill, new Color(.36f, .37f, .54f), twilight * .38f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.115f, .143f, .194f),
+                new Color(.36f, .37f, .38f), daylight);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.085f, .076f, .09f),
+                new Color(.34f, .285f, .22f), daylight);
+            Color sky = Color.Lerp(new Color(.058f, .082f, .15f), new Color(.68f, .75f, .83f), daylight);
+            camera.backgroundColor = Color.Lerp(sky, new Color(.73f, .52f, .47f), warm * .51f);
             RenderSettings.fogColor = camera.backgroundColor;
+            RenderSettings.fogStartDistance = Mathf.Lerp(29f, 47f, daylight);
+            RenderSettings.fogEndDistance = Mathf.Lerp(245f, 294f, daylight);
             if (motelSky != null)
             {
                 if (camera.clearFlags != CameraClearFlags.Skybox)
@@ -213,10 +226,13 @@ namespace DesertLantern
                 }
                 motelSky.SetFloat("_Daylight", daylight);
                 motelSky.SetColor("_Horizon", camera.backgroundColor);
+                motelSky.SetVector("_SunDirection", -daylightSun.transform.forward);
+                motelSky.SetFloat("_GoldenHour", warm);
             }
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);
             UpdateExteriorLights(daylight);
+            UpdateBenchmarkLights(daylight);
             UpdateGuestDaylight(daylight);
             UpdateReceptionLighting(daylight, warm, quality);
             clockHour.localRotation = Quaternion.Euler(0, 0, -hour * 30f);
@@ -232,8 +248,8 @@ namespace DesertLantern
             RenderSettings.fog = !overview;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.63f, .70f, .71f);
-            RenderSettings.fogStartDistance = 32;
-            RenderSettings.fogEndDistance = 175;
+            RenderSettings.fogStartDistance = 44;
+            RenderSettings.fogEndDistance = 335;
             var sun = new GameObject("Desert sun").AddComponent<Light>();
             sun.transform.SetParent(root, false);
             sun.transform.rotation = Quaternion.Euler(45, -31, 0);
@@ -247,6 +263,8 @@ namespace DesertLantern
             if (!overview && Resources.Load<Shader>("MotelSky") is Shader skyShader && skyShader.isSupported)
             {
                 motelSky = new Material(skyShader);
+                motelSky.SetTexture("_DaySky", Resources.Load<Texture2D>("Exterior/DaySky"));
+                motelSky.SetTexture("_EveningSky", Resources.Load<Texture2D>("Exterior/EveningSky"));
                 materials.Add(motelSky);
             }
         }

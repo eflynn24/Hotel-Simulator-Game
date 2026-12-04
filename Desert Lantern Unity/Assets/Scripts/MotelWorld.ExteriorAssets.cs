@@ -124,6 +124,7 @@ namespace DesertLantern
 
         private void UpdateExteriorLights(float daylight)
         {
+            Shader.SetGlobalFloat("_DesertGlassDaylight", daylight);
             foreach (Material pavement in exteriorGroundFinishes)
                 pavement.SetFloat("_Night", 1f - daylight);
             foreach (var fixture in exteriorEmitters)

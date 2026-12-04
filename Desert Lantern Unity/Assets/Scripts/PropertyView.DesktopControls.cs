@@ -30,11 +30,9 @@ namespace DesertLantern
         {
             full = bounds;
             full.position += desktopScrollOffset;
-            clip = full;
-            if (desktopScrollViewport.width > 0)
-                clip = Rect.MinMaxRect(Mathf.Max(full.xMin, desktopScrollViewport.xMin),
-                    Mathf.Max(full.yMin, desktopScrollViewport.yMin), Mathf.Min(full.xMax, desktopScrollViewport.xMax),
-                    Mathf.Min(full.yMax, desktopScrollViewport.yMax));
+            Rect viewport = desktopScrollViewport.width > 0 ? desktopScrollViewport : desktopClip;
+            clip = Rect.MinMaxRect(Mathf.Max(full.xMin, viewport.xMin), Mathf.Max(full.yMin, viewport.yMin),
+                Mathf.Min(full.xMax, viewport.xMax), Mathf.Min(full.yMax, viewport.yMax));
             return clip.width > 0 && clip.height > 0;
         }
 
@@ -140,7 +138,8 @@ namespace DesertLantern
         {
             Vector2 pointer = Event.current.mousePosition;
             bounds.position += desktopScrollOffset;
-            return bounds.Contains(pointer) && (desktopScrollViewport.width <= 0 || desktopScrollViewport.Contains(pointer));
+            Rect viewport = desktopScrollViewport.width > 0 ? desktopScrollViewport : desktopClip;
+            return bounds.Contains(pointer) && viewport.Contains(pointer);
         }
 
         private bool DesktopHit(Rect bounds)
@@ -165,19 +164,22 @@ namespace DesertLantern
             return false;
         }
 
+        private const float DesktopScrollbarWidth = 16;
+
         private Vector2 BeginDesktopScroll(Rect viewport, Vector2 position, Rect content)
         {
             Event input = Event.current;
             float limit = Mathf.Max(0, content.height - viewport.height);
-            position.y = Mathf.Clamp(position.y, 0, limit);
-            if (limit > 0)
+            position = new Vector2(0, Mathf.Clamp(position.y, 0, limit));
+            if (limit > 0 && viewport.height > 33)
             {
-                const float barWidth = 16;
+                const float barWidth = DesktopScrollbarWidth;
                 var bar = new Rect(viewport.xMax - barWidth, viewport.y, barWidth, viewport.height);
                 var up = new Rect(bar.x, bar.y, barWidth, barWidth);
                 var down = new Rect(bar.x, bar.yMax - barWidth, barWidth, barWidth);
                 var track = new Rect(bar.x, up.yMax, barWidth, down.y - up.yMax);
-                float thumbHeight = Mathf.Max(18, track.height * viewport.height / content.height);
+                float thumbHeight = Mathf.Clamp(track.height * viewport.height / content.height,
+                    Mathf.Min(18, track.height - 1), track.height - 1);
                 float range = track.height - thumbHeight;
                 if (DesktopButton(up, "▲", DeskSurface))
                     position.y = Mathf.Max(0, position.y - 27);

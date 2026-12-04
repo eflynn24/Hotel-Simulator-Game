@@ -1,0 +1,46 @@
+{
+  "surfaces": [
+    {
+      "name": "wooden_broom_bristles",
+      "albedo": "Albedo0",
+      "normal": "",
+      "surface": "",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "wooden_broom",
+      "albedo": "Albedo1",
+      "normal": "Normal2",
+      "surface": "Surface3",
+      "emissionMap": "",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "emission": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "metal": 1,
+      "roughness": 1
+    }
+  ]
+}

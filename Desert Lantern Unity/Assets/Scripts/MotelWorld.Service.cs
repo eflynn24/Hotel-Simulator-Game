@@ -14,6 +14,7 @@ namespace DesertLantern
         private readonly bool[] bagDropped = new bool[MotelService.RoomCount];
         private readonly BoxCollider[] carColliders = new BoxCollider[MotelService.RoomCount];
         private readonly Transform[] trunks = new Transform[MotelService.RoomCount];
+        private readonly float[] doorHingeSpeed = new float[MotelService.RoomCount];
         public static readonly Vector3 DeliveryBay = new Vector3(-13.80f, 0, 1.20f);
         public static readonly Vector3 SupplyStorage = new Vector3(-14.32f, 0, 7.22f);
         private static readonly Vector3 CrateAtBay = new Vector3(-13.80f, .55f, 2.03f);
@@ -207,7 +208,7 @@ namespace DesertLantern
             Box("Roadside planter curb", new Vector3(-13.35f, .11f, -9.9f),
                 new Vector3(3.71f, .22f, 2.65f), stone, SolidLayer);
             Box("Planter topsoil", new Vector3(-13.35f, .205f, -9.9f),
-                new Vector3(3.52f, .10f, 2.47f), sand);
+                new Vector3(3.52f, .10f, 2.47f), gravel != null ? gravel : sand);
             Box("Driveway shoulder", new Vector3(9.28f, -.05f, -12.91f), new Vector3(7.78f, .12f, 4.05f), asphalt);
             for (int i = 0; i < 4; i++)
             {
@@ -388,19 +389,13 @@ namespace DesertLantern
             if (overview)
                 return;
 
-            Material leather = Surface(new Color32(114, 76, 51, 255), .33f, 22);
-            Material piping = Surface(new Color32(63, 48, 40, 255), .30f, 18);
             for (int room = 0; room < bags.Length; room++)
             {
-                Transform shell = Node("Room " + (room + 1) + " suitcase", TrunkBagPosition(room));
-                Piece(shell, "Canvas luggage body", Vector3.zero, new Vector3(.30f, .47f, .60f), leather);
-                for (int side = -1; side <= 1; side += 2)
-                    Piece(shell, "Case binding", new Vector3(0, 0, side * .228f),
-                        new Vector3(.313f, .485f, .054f), piping);
-                Piece(shell, "Luggage handle", new Vector3(0, .29f, 0), new Vector3(.072f, .044f, .26f), piping);
-                for (int side = -1; side <= 1; side += 2)
-                    Piece(shell, "Handle post", new Vector3(0, .248f, side * .107f),
-                        new Vector3(.040f, .067f, .050f), piping);
+                Vector3 luggage = TrunkBagPosition(room);
+                Transform shell = Node("Room " + (room + 1) + " suitcase", luggage);
+                Transform visual = ScannedProp("Suitcase", luggage + Vector3.down * .237f,
+                    new Vector3(.87f, .83f, 1.20f), 90, .017f);
+                visual.SetParent(shell, true);
                 BoxCollider collision = shell.gameObject.AddComponent<BoxCollider>();
                 collision.size = new Vector3(.31f, .48f, .61f);
                 Rigidbody body = shell.gameObject.AddComponent<Rigidbody>();
@@ -499,8 +494,9 @@ namespace DesertLantern
             {
                 float degrees = (service.OpenDoors & (1 << index)) != 0 ? -99 : 0;
                 Transform hinge = roomDoors[index];
-                hinge.localRotation = Quaternion.RotateTowards(hinge.localRotation,
-                    Quaternion.Euler(0, degrees, 0), 154f * delta);
+                float angle = Mathf.SmoothDampAngle(hinge.localEulerAngles.y, degrees, ref doorHingeSpeed[index],
+                    .145f, 228f, delta);
+                hinge.localRotation = Quaternion.Euler(0, angle, 0);
             }
             for (int room = 0; room < trunks.Length; room++)
             {
