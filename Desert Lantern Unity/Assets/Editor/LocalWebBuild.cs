@@ -25,10 +25,15 @@ namespace DesertLantern.Editor
             };
 
             var compression = PlayerSettings.WebGL.compressionFormat;
+            bool decompressionFallback = PlayerSettings.WebGL.decompressionFallback;
             bool threads = PlayerSettings.WebGL.threadsSupport;
             try
             {
-                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+                // Keep the GitHub Pages payload below its 100 MB per-file limit.
+                // Decompression fallback lets static hosts serve the compressed files
+                // without requiring Brotli response headers.
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+                PlayerSettings.WebGL.decompressionFallback = true;
                 PlayerSettings.WebGL.threadsSupport = false;
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded ||
@@ -42,6 +47,7 @@ namespace DesertLantern.Editor
             finally
             {
                 PlayerSettings.WebGL.compressionFormat = compression;
+                PlayerSettings.WebGL.decompressionFallback = decompressionFallback;
                 PlayerSettings.WebGL.threadsSupport = threads;
             }
         }
@@ -51,7 +57,11 @@ namespace DesertLantern.Editor
             // GitHub Pages may serve index.html and the player files from independent caches.
             string revision = Guid.NewGuid().ToString("N");
             string html = File.ReadAllText(path);
-            foreach (string name in new[] { "Web.loader.js", "Web.data", "Web.framework.js", "Web.wasm" })
+            foreach (string name in new[]
+            {
+                "Web.loader.js", "Web.loader.js.br", "Web.data", "Web.data.br",
+                "Web.framework.js", "Web.framework.js.br", "Web.wasm", "Web.wasm.br"
+            })
                 html = html.Replace($"/{name}\"", $"/{name}?v={revision}\"");
 
             const string showLaunchFailure = @"function showLaunchFailure(error) {
