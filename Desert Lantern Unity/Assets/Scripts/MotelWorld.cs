@@ -63,8 +63,6 @@ namespace DesertLantern
                 Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
             else
                 BuildSurveyTerrain();
-            if (!overview)
-                BuildForestCounty();
             Box("Parking lot", new Vector3(0, -.14f, -2.4f), new Vector3(34, .28f, 25), asphalt, GroundLayer);
             Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f),
                 ExteriorFinish("Cracked", new Color(.77f, .75f, .71f), new Vector2(.19f, .29f), .72f));
@@ -208,14 +206,14 @@ namespace DesertLantern
             daylightSun.transform.rotation = Quaternion.Euler(Mathf.Max(2f, elevation * 48f), hour * 10f - 71f, 0);
             daylightSun.intensity = 1.38f * sunlight;
             daylightSun.color = Color.Lerp(new Color(1f, .96f, .89f), new Color(1f, .65f, .38f), warm);
-            Color skyFill = Color.Lerp(new Color(.09f, .14f, .19f), new Color(.40f, .52f, .58f), daylight);
-            RenderSettings.ambientSkyColor = Color.Lerp(skyFill, new Color(.20f, .29f, .34f), twilight * .38f);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.075f, .12f, .14f),
-                new Color(.30f, .40f, .38f), daylight);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.045f, .065f, .06f),
-                new Color(.20f, .25f, .19f), daylight);
-            Color sky = Color.Lerp(new Color(.025f, .055f, .08f), new Color(.56f, .68f, .72f), daylight);
-            camera.backgroundColor = Color.Lerp(sky, new Color(.56f, .43f, .38f), warm * .42f);
+            Color skyFill = Color.Lerp(new Color(.175f, .218f, .32f), new Color(.47f, .54f, .65f), daylight);
+            RenderSettings.ambientSkyColor = Color.Lerp(skyFill, new Color(.36f, .37f, .54f), twilight * .38f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.115f, .143f, .194f),
+                new Color(.36f, .37f, .38f), daylight);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.085f, .076f, .09f),
+                new Color(.34f, .285f, .22f), daylight);
+            Color sky = Color.Lerp(new Color(.058f, .082f, .15f), new Color(.68f, .75f, .83f), daylight);
+            camera.backgroundColor = Color.Lerp(sky, new Color(.73f, .52f, .47f), warm * .51f);
             RenderSettings.fogColor = camera.backgroundColor;
             RenderSettings.fogStartDistance = Mathf.Lerp(29f, 47f, daylight);
             RenderSettings.fogEndDistance = Mathf.Lerp(245f, 294f, daylight);
@@ -244,15 +242,15 @@ namespace DesertLantern
         private void Lighting(bool overview)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.34f, .46f, .51f);
-            RenderSettings.ambientEquatorColor = new Color(.28f, .37f, .34f);
-            RenderSettings.ambientGroundColor = new Color(.17f, .22f, .17f);
+            RenderSettings.ambientSkyColor = new Color(.57f, .63f, .69f);
+            RenderSettings.ambientEquatorColor = new Color(.47f, .49f, .49f);
+            RenderSettings.ambientGroundColor = new Color(.42f, .37f, .30f);
             RenderSettings.fog = !overview;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(.34f, .45f, .45f);
-            RenderSettings.fogStartDistance = 35;
-            RenderSettings.fogEndDistance = 285;
-            var sun = new GameObject("Forest county sun").AddComponent<Light>();
+            RenderSettings.fogColor = new Color(.63f, .70f, .71f);
+            RenderSettings.fogStartDistance = 44;
+            RenderSettings.fogEndDistance = 335;
+            var sun = new GameObject("Desert sun").AddComponent<Light>();
             sun.transform.SetParent(root, false);
             sun.transform.rotation = Quaternion.Euler(45, -31, 0);
             sun.type = LightType.Directional;
