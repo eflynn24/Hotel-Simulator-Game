@@ -14,7 +14,7 @@ namespace DesertLantern
             if (slot < 0 || CountyPortfolio.Offers[slot].Layout == PropertyLayout.Dashboard)
                 return false;
             pendingProperty = property;
-            SceneManager.LoadScene("MotelExterior");
+            SceneManager.LoadScene("ForestMotel");
             return true;
         }
 

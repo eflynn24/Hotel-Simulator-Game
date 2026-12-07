@@ -1,0 +1,1363 @@
+{
+  "schema_version": "2.5",
+  "kind": "kit",
+  "asset_id": "nature-boulder-rounded-kit",
+  "version": "v001",
+  "units": "meters",
+  "axis_forward": "-Z",
+  "axis_up": "Y",
+  "axis_conversion": "baked",
+  "coordinates": "blender_world_z_up",
+  "normal_map": "OpenGL (+Y)",
+  "orm_layout": "R=AO, G=Roughness, B=Metallic",
+  "texture_naming": "Textures/T_<model | library material>[-<set>]_<type>; <type> is the last _ token",
+  "textures": [
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-egg_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-egg_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-egg_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-flat_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-flat_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-flat_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-oval_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-oval_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_river-oval_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    }
+  ],
+  "preview": "Previews/nature-boulder-rounded-kit.png",
+  "pieces": [
+    {
+      "id": "river-egg",
+      "file": "nature-boulder-rounded-kit_river-egg.fbx",
+      "triangles": 250,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_river-egg",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-egg_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-egg_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-egg_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_river-egg.png"
+    },
+    {
+      "id": "river-flat",
+      "file": "nature-boulder-rounded-kit_river-flat.fbx",
+      "triangles": 250,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_river-flat",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-flat_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-flat_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-flat_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_river-flat.png"
+    },
+    {
+      "id": "river-oval",
+      "file": "nature-boulder-rounded-kit_river-oval.fbx",
+      "triangles": 250,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_river-oval",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-oval_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-oval_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-oval_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_river-oval.png"
+    },
+    {
+      "id": "river-cobbles",
+      "file": "nature-boulder-rounded-kit_river-cobbles.fbx",
+      "triangles": 450,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_river-cobbles",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_river-cobbles_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_river-cobbles.png"
+    },
+    {
+      "id": "mountain-block",
+      "file": "nature-boulder-rounded-kit_mountain-block.fbx",
+      "triangles": 550,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_mountain-block",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-block_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_mountain-block.png"
+    },
+    {
+      "id": "mountain-split",
+      "file": "nature-boulder-rounded-kit_mountain-split.fbx",
+      "triangles": 550,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_mountain-split",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-split_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_mountain-split.png"
+    },
+    {
+      "id": "mountain-leaning",
+      "file": "nature-boulder-rounded-kit_mountain-leaning.fbx",
+      "triangles": 600,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_mountain-leaning",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-leaning_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_mountain-leaning.png"
+    },
+    {
+      "id": "mountain-talus",
+      "file": "nature-boulder-rounded-kit_mountain-talus.fbx",
+      "triangles": 700,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_mountain-talus",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_mountain-talus_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_mountain-talus.png"
+    },
+    {
+      "id": "layered-ledge",
+      "file": "nature-boulder-rounded-kit_layered-ledge.fbx",
+      "triangles": 900,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_layered-ledge",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-ledge_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_layered-ledge.png"
+    },
+    {
+      "id": "layered-cliff",
+      "file": "nature-boulder-rounded-kit_layered-cliff.fbx",
+      "triangles": 1200,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_layered-cliff",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-cliff_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_layered-cliff.png"
+    },
+    {
+      "id": "layered-slab",
+      "file": "nature-boulder-rounded-kit_layered-slab.fbx",
+      "triangles": 600,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_layered-slab",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_layered-slab_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_layered-slab.png"
+    },
+    {
+      "id": "volcanic-scoria",
+      "file": "nature-boulder-rounded-kit_volcanic-scoria.fbx",
+      "triangles": 442,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_volcanic-scoria",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-scoria_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_volcanic-scoria.png"
+    },
+    {
+      "id": "volcanic-clinker",
+      "file": "nature-boulder-rounded-kit_volcanic-clinker.fbx",
+      "triangles": 800,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_volcanic-clinker",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-clinker_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_volcanic-clinker.png"
+    },
+    {
+      "id": "volcanic-flow",
+      "file": "nature-boulder-rounded-kit_volcanic-flow.fbx",
+      "triangles": 700,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_volcanic-flow",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_volcanic-flow_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_volcanic-flow.png"
+    },
+    {
+      "id": "coastal-stack",
+      "file": "nature-boulder-rounded-kit_coastal-stack.fbx",
+      "triangles": 1000,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_coastal-stack",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-stack_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_coastal-stack.png"
+    },
+    {
+      "id": "coastal-reef",
+      "file": "nature-boulder-rounded-kit_coastal-reef.fbx",
+      "triangles": 700,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_coastal-reef",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-reef_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_coastal-reef.png"
+    },
+    {
+      "id": "coastal-wave-cut",
+      "file": "nature-boulder-rounded-kit_coastal-wave-cut.fbx",
+      "triangles": 700,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_coastal-wave-cut",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_coastal-wave-cut_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_coastal-wave-cut.png"
+    },
+    {
+      "id": "desert-mushroom",
+      "file": "nature-boulder-rounded-kit_desert-mushroom.fbx",
+      "triangles": 900,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_desert-mushroom",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-mushroom_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_desert-mushroom.png"
+    },
+    {
+      "id": "desert-hoodoo",
+      "file": "nature-boulder-rounded-kit_desert-hoodoo.fbx",
+      "triangles": 800,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_desert-hoodoo",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-hoodoo_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_desert-hoodoo.png"
+    },
+    {
+      "id": "desert-butte",
+      "file": "nature-boulder-rounded-kit_desert-butte.fbx",
+      "triangles": 1100,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_desert-butte",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-butte_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_desert-butte.png"
+    },
+    {
+      "id": "desert-yardang",
+      "file": "nature-boulder-rounded-kit_desert-yardang.fbx",
+      "triangles": 700,
+      "children": [],
+      "materials": [
+        {
+          "name": "M_nature-boulder-rounded-kit_desert-yardang",
+          "route": "prop",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-boulder-rounded-kit_desert-yardang_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        }
+      ],
+      "preview": "Previews/nature-boulder-rounded-kit_desert-yardang.png"
+    }
+  ]
+}

@@ -31,10 +31,12 @@ namespace DesertLantern
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly Material sand, asphalt, plaster, wood, teal, roof, window, cream, iron;
         private readonly bool pineHavenWorld;
+        private readonly bool nativeForestWorld;
 
         public MotelWorld(Transform parent, bool overview)
         {
             pineHavenWorld = !overview;
+            nativeForestWorld = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "ForestMotel";
             root = new GameObject("Desert Lantern Property").transform;
             root.SetParent(parent, false);
             shader = Resources.Load<Shader>("MotelModel");
@@ -43,7 +45,8 @@ namespace DesertLantern
             materials.Add(signMaterial);
             RefreshSignAtlas(signFont);
             Font.textureRebuilt += RefreshSignAtlas;
-            sand = ExteriorFinish("Ground", new Color(1f, .88f, .70f), Vector2.one * .39f, .60f);
+            sand = nativeForestWorld ? Surface(new Color32(62, 69, 49, 255), .8f, 32f) :
+                ExteriorFinish("Ground", new Color(1f, .88f, .70f), Vector2.one * .39f, .60f);
             asphalt = ExteriorFinish("Asphalt", new Color(.94f, .91f, .88f), Vector2.one * .33f, .68f);
             plaster = Surface(new Color32(178, 164, 141, 255), .36f, 22, .16f);
             wood = Surface(new Color32(97, 74, 55, 255), .43f, 15, .24f, grainStretch: .18f);
@@ -63,7 +66,7 @@ namespace DesertLantern
             Lighting(overview);
             if (overview)
                 Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
-            else
+            else if (!nativeForestWorld)
                 BuildPineHavenEnvironment();
             Box("Parking lot", new Vector3(0, -.14f, -2.4f), new Vector3(34, .28f, 25), asphalt, GroundLayer);
             if (overview)

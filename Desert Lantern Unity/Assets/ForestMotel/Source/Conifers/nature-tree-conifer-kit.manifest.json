@@ -1,0 +1,374 @@
+{
+  "schema_version": "2.5",
+  "kind": "kit",
+  "asset_id": "nature-tree-conifer-kit",
+  "version": "v001",
+  "units": "meters",
+  "axis_forward": "-Z",
+  "axis_up": "Y",
+  "axis_conversion": "baked",
+  "coordinates": "blender_world_z_up",
+  "normal_map": "OpenGL (+Y)",
+  "orm_layout": "R=AO, G=Roughness, B=Metallic",
+  "texture_naming": "Textures/T_<model | library material>[-<set>]_<type>; <type> is the last _ token",
+  "textures": [
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-fir-LeafAtlas_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-LeafAtlas_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_BaseColor.png",
+      "type": "BaseColor",
+      "colorspace": "sRGB"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_Normal.png",
+      "type": "Normal",
+      "colorspace": "Non-Color"
+    },
+    {
+      "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_ORM.png",
+      "type": "ORM",
+      "colorspace": "Non-Color"
+    }
+  ],
+  "preview": "Previews/nature-tree-conifer-kit.png",
+  "pieces": [
+    {
+      "id": "tree-spruce",
+      "file": "nature-tree-conifer-kit_tree-spruce.fbx",
+      "triangles": 2381,
+      "children": [
+        {
+          "name": "CSP_Foliage",
+          "render_class": "separate"
+        }
+      ],
+      "materials": [
+        {
+          "name": "M_nature-tree-conifer-kit_tree-spruce-Bark-CSP",
+          "route": "custom",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-Bark-CSP_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        },
+        {
+          "name": "M_nature-tree-conifer-kit_tree-spruce-LeafAtlas",
+          "route": "custom",
+          "render_class": "cutout",
+          "alpha_mode": "MASK",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "uses_alpha": true,
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_ORM.png"
+            }
+          ],
+          "factors": {
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          },
+          "alpha_cutoff": 0.5
+        }
+      ],
+      "preview": "Previews/nature-tree-conifer-kit_tree-spruce.png"
+    },
+    {
+      "id": "tree-scots-pine",
+      "file": "nature-tree-conifer-kit_tree-scots-pine.fbx",
+      "triangles": 2271,
+      "children": [
+        {
+          "name": "CPS_Foliage",
+          "render_class": "separate"
+        }
+      ],
+      "materials": [
+        {
+          "name": "M_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS",
+          "route": "custom",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-Bark-CPS_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        },
+        {
+          "name": "M_nature-tree-conifer-kit_tree-scots-pine-LeafAtlas",
+          "route": "custom",
+          "render_class": "cutout",
+          "alpha_mode": "MASK",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "uses_alpha": true,
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-scots-pine-LeafAtlas_ORM.png"
+            }
+          ],
+          "factors": {
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          },
+          "alpha_cutoff": 0.5
+        }
+      ],
+      "preview": "Previews/nature-tree-conifer-kit_tree-scots-pine.png"
+    },
+    {
+      "id": "tree-fir",
+      "file": "nature-tree-conifer-kit_tree-fir.fbx",
+      "triangles": 2366,
+      "children": [
+        {
+          "name": "CFI_Foliage",
+          "render_class": "separate"
+        }
+      ],
+      "materials": [
+        {
+          "name": "M_nature-tree-conifer-kit_tree-fir-Bark-CFI",
+          "route": "custom",
+          "render_class": "opaque",
+          "alpha_mode": "OPAQUE",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "repeat",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-fir-Bark-CFI_ORM.png"
+            }
+          ],
+          "factors": {
+            "alpha": 1.0,
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          }
+        },
+        {
+          "name": "M_nature-tree-conifer-kit_tree-fir-LeafAtlas",
+          "route": "custom",
+          "render_class": "cutout",
+          "alpha_mode": "MASK",
+          "double_sided": true,
+          "textures": [
+            {
+              "type": "BaseColor",
+              "uv": 0,
+              "colorspace": "sRGB",
+              "wrap": "clamp",
+              "uses_alpha": true,
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_BaseColor.png"
+            },
+            {
+              "type": "Normal",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-spruce-LeafAtlas_Normal.png"
+            },
+            {
+              "type": "ORM",
+              "uv": 0,
+              "colorspace": "Non-Color",
+              "wrap": "clamp",
+              "file": "Textures/T_nature-tree-conifer-kit_tree-fir-LeafAtlas_ORM.png"
+            }
+          ],
+          "factors": {
+            "emission_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "emission_strength": 0.0
+          },
+          "alpha_cutoff": 0.5
+        }
+      ],
+      "preview": "Previews/nature-tree-conifer-kit_tree-fir.png"
+    }
+  ]
+}

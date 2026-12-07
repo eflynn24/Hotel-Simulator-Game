@@ -78,7 +78,7 @@ namespace DesertLantern
                 if (lan == null && !Campaign.Started)
                     Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             }
-            if (!isMap || countyBackdrop == null)
+            if (!isMap)
                 world = new MotelWorld(transform, isMap);
             view = new GameObject(isMap ? "County Camera" : "Follow Camera").AddComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor;
@@ -88,7 +88,7 @@ namespace DesertLantern
             view.fieldOfView = 62;
             ApplyGraphicsQuality();
             view.nearClipPlane = .09f;
-            view.farClipPlane = 360;
+            view.farClipPlane = isMap ? 360 : 225;
             if (isMap)
             {
                 var viewpoint = new Vector3(38, 82, -105);

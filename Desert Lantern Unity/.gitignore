@@ -4,5 +4,13 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /[Bb]uilds/
+/ArtSource/NativeForestAssets/Downloads/
+/ArtSource/NativeForestAssets/Textures/
+/ArtSource/NativeForestAssets/LegacyRuntimeBackup/
+/ArtSource/NativeForestAssets/*.log
+/ArtSource/PineForestSource/
+/ArtSource/PineForestPipeline/source_models/
+/ArtSource/PineForestPipeline/reports/*.log
+*.zip
 *.csproj
 *.sln

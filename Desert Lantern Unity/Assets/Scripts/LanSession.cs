@@ -181,7 +181,7 @@ namespace DesertLantern
                 return;
             entered = true;
             Notice = null;
-            SceneManager.LoadScene("MotelExterior");
+            SceneManager.LoadScene("ForestMotel");
         }
 
         internal void Attach(LanWorldState state) => State = state;
