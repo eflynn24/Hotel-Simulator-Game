@@ -1,0 +1,54 @@
+{
+  "url": "http://127.0.0.1:8769/?build=20261207-031712",
+  "build_id": "20261207-031712",
+  "display": "Chromium WebGL, SwiftShader software rendering",
+  "viewport": [
+    1280,
+    720
+  ],
+  "canvas": [
+    960,
+    600
+  ],
+  "sampling_seconds": 10,
+  "frame_count": 13,
+  "median_frame_ms": 783.3,
+  "median_fps": 1.28,
+  "wasm_heap_bytes": 300154880,
+  "canvas_msaa": false,
+  "view_frame_ms": {
+    "01-parking-motel": 683.3,
+    "02-parking-forest": 533.4,
+    "03-road-approach": 291.6,
+    "04-woodland": 316.8,
+    "05-imported-tree": 383.4,
+    "06-forest-floor": 425.0
+  },
+  "audit": [
+    "FOREST_AUDIT scene=Assets/Scenes/ForestMotel.unity legacy=0 pavement=47/47 aa=2\n",
+    "FOREST_AUDIT scene=Assets/Scenes/ForestMotel.unity legacy=0 pavement=47/47 aa=2\n"
+  ],
+  "browser_errors": [],
+  "build_requests": [
+    {
+      "url": "http://127.0.0.1:8769/Build/WebGL-Dev-Final.loader.js",
+      "cache": false,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8769/Build/WebGL-Dev-Final.data",
+      "cache": false,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8769/Build/WebGL-Dev-Final.framework.js",
+      "cache": false,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8769/Build/WebGL-Dev-Final.wasm",
+      "cache": false,
+      "status": 200
+    }
+  ]
+}

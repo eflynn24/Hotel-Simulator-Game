@@ -408,6 +408,21 @@ namespace DesertLantern
             }
         }
 
+        public PlayerCar CreatePlayerCar()
+        {
+            Vector3 position = new Vector3(1.1f, 0f, -9.4f);
+            Transform car = Node("Caretaker's sedan", position);
+            car.rotation = Quaternion.Euler(0f, 126f, 0f);
+            Transform visual = ExteriorModel("Sedan", Vector3.zero, Vector3.one * .94f, 0f,
+                new Color32(73, 112, 119, 255));
+            visual.SetParent(car, false);
+            visual.localPosition = Vector3.zero;
+            visual.localRotation = Quaternion.identity;
+            var vehicle = car.gameObject.AddComponent<PlayerCar>();
+            vehicle.Initialize(visual);
+            return vehicle;
+        }
+
         public static void RouteAcrossParking(Queue<Vector3> route, Vector3 from, Vector3 to)
         {
             int fromZone = ParkingZone(from.z);

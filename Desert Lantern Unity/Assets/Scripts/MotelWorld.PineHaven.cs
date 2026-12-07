@@ -26,8 +26,8 @@ namespace DesertLantern
 
         private void BuildForestRoadNetwork()
         {
-            Material shoulders = Surface(new Color32(91, 82, 64, 255), .76f, 30f, .12f);
-            Material roadSurface = Surface(new Color32(53, 57, 54, 255), .48f, 24f, .14f);
+            Material shoulders = nativeEnvironment != null ? nativeEnvironment.gravel : Surface(new Color32(91, 82, 64, 255), .76f, 30f, .12f);
+            Material roadSurface = nativeEnvironment != null ? nativeEnvironment.asphalt : Surface(new Color32(53, 57, 54, 255), .48f, 24f, .14f);
             Material centerline = Surface(new Color32(213, 188, 112, 255), .54f, 16f, .21f);
 
             Vector3[] mainRoute =
@@ -45,130 +45,114 @@ namespace DesertLantern
                 new(8.2f, 0f, -36.0f)
             };
 
+            if (nativeForestWorld) { mainRoute = ForestLayout.Road; driveway = ForestLayout.Driveway; }
+
             BuildTiledRoad("Forest road · through route", mainRoute, 10.2f, shoulders, false);
             BuildTiledRoad("Forest road · two lane pavement", mainRoute, 7.2f, roadSurface, true);
             BuildTiledRoad("Motel driveway · shoulder", driveway, 9.2f, shoulders, false);
             BuildTiledRoad("Motel driveway · pavement", driveway, 6.2f, roadSurface, true);
             BuildTiledCenterline("Forest road · dashed centerline", mainRoute, centerline);
-            BuildTiledCenterline("Motel driveway · centerline", driveway, centerline);
+            Material edgePaint = Surface(new Color32(214, 217, 205, 255), .35f, 20f, .08f);
+            BuildTiledCenterline("Forest road · left edge", mainRoute, edgePaint, -3.25f, true);
+            BuildTiledCenterline("Forest road · right edge", mainRoute, edgePaint, 3.25f, true);
         }
 
         private void BuildTiledRoad(string name, IReadOnlyList<Vector3> controls, float width,
             Material material, bool addCollider)
         {
-            List<Vector3> samples = SampleForestSpline(controls, 2.25f);
+            List<Vector3> samples = ForestLayout.Sample(controls);
             var tiles = new Dictionary<Vector2Int, RoadTileMesh>();
-            for (int index = 0; index < samples.Count - 1; index++)
+            float distance = 0;
+            float lift = addCollider ? .035f : 0;
+            // Put the driveway just below the through pavement where the strips meet.
+            if (ReferenceEquals(controls, ForestLayout.Driveway)) lift -= .009f;
+            for (int i = 0; i < samples.Count - 1; i++)
             {
-                Vector3 start = samples[index];
-                Vector3 end = samples[index + 1];
-                Vector3 tangent = end - start;
-                tangent.y = 0f;
-                if (tangent.sqrMagnitude < .001f)
-                    continue;
-                tangent.Normalize();
-                Vector3 side = new(-tangent.z, 0f, tangent.x);
-                Vector3 aLeft = start + side * width * .5f;
-                Vector3 aRight = start - side * width * .5f;
-                Vector3 bLeft = end + side * width * .5f;
-                Vector3 bRight = end - side * width * .5f;
-                aLeft.y = RoadSurfaceHeight(aLeft);
-                aRight.y = RoadSurfaceHeight(aRight);
-                bLeft.y = RoadSurfaceHeight(bLeft);
-                bRight.y = RoadSurfaceHeight(bRight);
-                Vector3 midpoint = (start + end) * .5f;
-                Vector2Int tile = RoadTileAt(midpoint);
-                if (!tiles.TryGetValue(tile, out RoadTileMesh chunk))
-                    tiles.Add(tile, chunk = new RoadTileMesh());
-                AddRoadQuad(chunk, aLeft, aRight, bLeft, bRight, index * 2.25f);
+                Vector3 start = samples[i], end = samples[i+1];
+                Vector3 a = RoadSide(samples, i) * (width * .5f);
+                Vector3 b = RoadSide(samples, i+1) * (width * .5f);
+                AddRoadQuad(Tile(tiles, (start + end) * .5f), RoadPoint(start+a,lift),
+                    RoadPoint(start-a,lift), RoadPoint(end+b,lift), RoadPoint(end-b,lift), distance);
+                distance += Vector3.Distance(start,end);
             }
             CreateRoadTiles(name, tiles, material, addCollider);
         }
 
-        private void BuildTiledCenterline(string name, IReadOnlyList<Vector3> controls, Material material)
+        private void BuildTiledCenterline(string name, IReadOnlyList<Vector3> controls, Material material,
+            float offset = 0, bool continuous = false)
         {
-            List<Vector3> samples = SampleForestSpline(controls, 1.1f);
+            List<Vector3> samples = ForestLayout.Sample(controls, 1);
             var tiles = new Dictionary<Vector2Int, RoadTileMesh>();
-            float distance = 0f;
-            float nextDash = 0f;
-            for (int index = 0; index < samples.Count - 1; index++)
+            float distance = 0;
+            for (int i = 0; i < samples.Count - 1; i++)
             {
-                Vector3 start = samples[index];
-                Vector3 end = samples[index + 1];
-                Vector3 delta = end - start;
-                delta.y = 0f;
-                float length = delta.magnitude;
-                if (length < .001f)
-                    continue;
-                Vector3 direction = delta / length;
-                while (nextDash < distance + length)
+                Vector3 a = samples[i], b = samples[i+1];
+                float length = Vector3.Distance(a,b);
+                Vector3 left = RoadSide(samples,i), right = RoadSide(samples,i+1);
+                bool junction = nativeForestWorld && ForestLayout.DriveDistance(
+                    (a.x+b.x)*.5f, (a.z+b.z)*.5f) < 6f;
+                if (!junction || offset < 0)
                 {
-                    float localStart = Mathf.Max(0f, nextDash - distance);
-                    float localEnd = Mathf.Min(length, localStart + 3.1f);
-                    if (localEnd - localStart > .15f)
+                    if (continuous)
+                        AddLine(a,b,left,right,offset,distance);
+                    else
                     {
-                        Vector3 centerA = start + direction * localStart;
-                        Vector3 centerB = start + direction * localEnd;
-                        Vector3 side = new Vector3(-direction.z, 0f, direction.x) * .075f;
-                        Vector3 aLeft = centerA + side;
-                        Vector3 aRight = centerA - side;
-                        Vector3 bLeft = centerB + side;
-                        Vector3 bRight = centerB - side;
-                        aLeft.y = RoadSurfaceHeight(aLeft) + .035f;
-                        aRight.y = RoadSurfaceHeight(aRight) + .035f;
-                        bLeft.y = RoadSurfaceHeight(bLeft) + .035f;
-                        bRight.y = RoadSurfaceHeight(bRight) + .035f;
-                        Vector2Int tile = RoadTileAt((centerA + centerB) * .5f);
-                        if (!tiles.TryGetValue(tile, out RoadTileMesh chunk))
-                            tiles.Add(tile, chunk = new RoadTileMesh());
-                        AddRoadQuad(chunk, aLeft, aRight, bLeft, bRight, nextDash);
+                        const float interval = 9, dashLength = 3.4f;
+                        float dash = Mathf.Floor(distance/interval)*interval;
+                        for (; dash < distance+length; dash+=interval)
+                        {
+                            float from = Mathf.Clamp01((dash-distance)/length);
+                            float to = Mathf.Clamp01((dash+dashLength-distance)/length);
+                            if (to <= from) continue;
+                            AddLine(Vector3.Lerp(a,b,from), Vector3.Lerp(a,b,to),
+                                Vector3.Lerp(left,right,from), Vector3.Lerp(left,right,to), 0, distance);
+                        }
                     }
-                    nextDash += 8.4f;
                 }
                 distance += length;
             }
             CreateRoadTiles(name, tiles, material, false);
+
+            void AddLine(Vector3 a, Vector3 b, Vector3 left, Vector3 right, float lateral, float travelled)
+            {
+                const float halfWidth = .065f, lift = .052f;
+                AddRoadQuad(Tile(tiles,(a+b)*.5f), RoadPoint(a+left*(lateral+halfWidth),lift),
+                    RoadPoint(a+left*(lateral-halfWidth),lift), RoadPoint(b+right*(lateral+halfWidth),lift),
+                    RoadPoint(b+right*(lateral-halfWidth),lift), travelled);
+            }
         }
 
-        private List<Vector3> SampleForestSpline(IReadOnlyList<Vector3> controls, float spacing)
+        private Vector3 RoadPoint(Vector3 point, float lift)
         {
-            var samples = new List<Vector3>();
-            for (int segment = 0; segment < controls.Count - 1; segment++)
-            {
-                Vector3 p0 = controls[Mathf.Max(0, segment - 1)];
-                Vector3 p1 = controls[segment];
-                Vector3 p2 = controls[segment + 1];
-                Vector3 p3 = controls[Mathf.Min(controls.Count - 1, segment + 2)];
-                float estimateLength = Vector3.Distance(p1, p2);
-                int steps = Mathf.Max(2, Mathf.CeilToInt(estimateLength / spacing));
-                for (int step = 0; step < steps; step++)
-                {
-                    float t = step / (float)steps;
-                    float t2 = t * t;
-                    float t3 = t2 * t;
-                    Vector3 point = .5f * ((2f * p1) + (-p0 + p2) * t +
-                        (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
-                        (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
-                    point.y = RoadSurfaceHeight(point);
-                    samples.Add(point);
-                }
-            }
-            Vector3 last = controls[controls.Count - 1];
-            last.y = RoadSurfaceHeight(last);
-            samples.Add(last);
-            return samples;
+            point.y = RoadSurfaceHeight(point) + lift;
+            return point;
+        }
+
+        private static Vector3 RoadSide(List<Vector3> points, int index)
+        {
+            Vector3 direction = points[Mathf.Min(index + 1, points.Count-1)] - points[Mathf.Max(0,index-1)];
+            return new Vector3(-direction.z,0,direction.x).normalized;
+        }
+
+        private static RoadTileMesh Tile(Dictionary<Vector2Int, RoadTileMesh> tiles, Vector3 point)
+        {
+            Vector2Int key = RoadTileAt(point);
+            if (!tiles.TryGetValue(key, out RoadTileMesh tile))
+                tiles.Add(key, tile = new RoadTileMesh());
+            return tile;
         }
 
         private float RoadSurfaceHeight(Vector3 point)
         {
+            if (nativeEnvironment != null) return nativeEnvironment.Ground(point.x, point.z) + .015f;
             if (pineForestRenderer != null && pineForestRenderer.TryGetGroundHeight(point.x, point.z, out float height))
                 return height + .045f;
             return -.02f;
         }
 
         private static Vector2Int RoadTileAt(Vector3 point) => new(
-            Mathf.FloorToInt((point.x + 110f) / 50f),
-            Mathf.FloorToInt((point.z + 110f) / 50f));
+            Mathf.FloorToInt((point.x + 160f) / 80f),
+            Mathf.FloorToInt((point.z + 160f) / 80f));
 
         private void CreateRoadTiles(string name, Dictionary<Vector2Int, RoadTileMesh> tiles,
             Material material, bool addCollider)
@@ -185,6 +169,7 @@ namespace DesertLantern
                 mesh.SetUVs(0, data.uvs);
                 mesh.SetTriangles(data.triangles, 0, true);
                 mesh.RecalculateNormals();
+                mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
                 meshes.Add(mesh);
                 var tile = new GameObject($"{name} · region [{entry.Key.x},{entry.Key.y}]");

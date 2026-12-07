@@ -228,8 +228,9 @@ namespace DesertLantern
 
             Vector3 motion = velocity * delta;
             Vector3 goal = start + motion;
-            goal.x = Mathf.Clamp(goal.x, -16.5f, MotelWorld.EastBoundary);
-            goal.z = Mathf.Clamp(goal.z, -13.5f, 13.35f);
+            bool forest = root.gameObject.scene.name == "ForestMotel";
+            goal.x = Mathf.Clamp(goal.x, forest ? -150 : -16.5f, forest ? 150 : MotelWorld.EastBoundary);
+            goal.z = Mathf.Clamp(goal.z, forest ? -150 : -13.5f, forest ? 150 : 13.35f);
             motion = goal - start;
             motion.y = fallSpeed * delta;
             Capsule.Move(motion);
@@ -254,6 +255,33 @@ namespace DesertLantern
                 return;
             seatPoint = seat;
             Sitting = true;
+        }
+
+        public void SetVehiclePose(Vector3 position, Quaternion heading, Vector3 seatPosition, float delta)
+        {
+            if (Capsule.enabled)
+                Capsule.enabled = false;
+            root.SetPositionAndRotation(position, heading);
+            velocity = Vector3.zero;
+            fallSpeed = 0;
+            seatPoint = seatPosition;
+            Sitting = true;
+            seatBlend = 1f;
+            bodyModel.SetPositionAndRotation(seatPosition, heading);
+            Animate(0, delta);
+        }
+
+        public void LeaveVehicle(Vector3 position, Quaternion heading)
+        {
+            Capsule.enabled = false;
+            root.SetPositionAndRotation(position, heading);
+            velocity = Vector3.zero;
+            fallSpeed = 0;
+            Sitting = false;
+            seatBlend = 0;
+            bodyModel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            Capsule.enabled = true;
+            Animate(0);
         }
 
         public void Stand() => Sitting = false;

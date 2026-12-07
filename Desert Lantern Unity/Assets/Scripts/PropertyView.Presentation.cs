@@ -42,7 +42,9 @@ namespace DesertLantern
                 if (!isMap && !AtBudgetHotel && (lan == null || !lan.Dedicated))
                 {
                     colorGrade ??= view.gameObject.AddComponent<RoadsideColorGrade>();
-                    colorGrade.enabled = graphicsQuality > 0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null;
+                    colorGrade.enabled = graphicsQuality > 0 &&
+                        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "ForestMotel" &&
+                        UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null;
                 }
                 QualitySettings.antiAliasing = graphicsQuality == 2 ? 4 : graphicsQuality == 1 ? 2 : 0;
             }

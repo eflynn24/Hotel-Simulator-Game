@@ -18,8 +18,11 @@ namespace DesertLantern
         private void PrepareExteriorFinishes()
         {
             exteriorConcrete = ExteriorFinish("Concrete", new Color(.90f, .87f, .81f), Vector2.one * .66f, .53f);
-            asphalt.SetFloat("_Asphalt", 1);
-            asphalt.SetTexture("_DamageTex", Resources.Load<Texture2D>("Exterior/Finishes/Cracked/Albedo"));
+            if (nativeEnvironment == null)
+            {
+                asphalt.SetFloat("_Asphalt", 1);
+                asphalt.SetTexture("_DamageTex", Resources.Load<Texture2D>("Exterior/Finishes/Cracked/Albedo"));
+            }
             chippedPaint = new Material(Resources.Load<Shader>("Exterior/ForecourtMark"));
             chippedPaint.SetColor("_Tint", new Color32(211, 189, 136, 205));
             chippedPaint.SetTexture("_WearTex", Resources.Load<Texture2D>("Exterior/Finishes/Asphalt/Albedo"));

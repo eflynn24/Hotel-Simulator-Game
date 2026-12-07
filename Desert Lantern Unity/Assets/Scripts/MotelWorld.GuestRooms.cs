@@ -78,8 +78,8 @@ namespace DesertLantern
             guestCarpet = GuestFinish("Carpet", new Color32(172, 98, 86, 255), .86f, .34f);
             guestTile = GuestFinish("WallTile", new Color32(222, 230, 205, 255), .84f, .51f);
             guestBathFloor = GuestFinish("BathTile", new Color32(218, 200, 171, 255), 1.22f, .63f);
-            guestArtwork = new Material(Resources.Load<Shader>("Lobby/PhotographedProp")) { name = "Desert print" };
-            guestArtwork.SetTexture("_MainTex", Resources.Load<Texture2D>("Lobby/SaguaroSunset"));
+            guestArtwork = new Material(Resources.Load<Shader>("Lobby/PhotographedProp")) { name = "Nature print" };
+            guestArtwork.SetTexture("_MainTex", PropertyArtwork());
             guestArtwork.SetFloat("_NormalStrength", 0f);
             guestArtwork.SetFloat("_Metalness", 0f);
             guestArtwork.SetFloat("_Roughness", .8f);
@@ -201,8 +201,8 @@ namespace DesertLantern
                     new Vector3(.063f, .105f, 4.64f), oak);
             }
             Box("Walnut desert print frame", new Vector3(x - 2.337f, 1.59f, 8.10f), new Vector3(.05f, .53f, .68f), guestWood);
-            Box("Desert print mat", new Vector3(x - 2.307f, 1.59f, 8.10f), new Vector3(.017f, .47f, .62f), trim);
-            Box("Desert print", new Vector3(x - 2.294f, 1.59f, 8.10f), new Vector3(.010f, .39f, .54f), guestArtwork);
+            Box("Nature print mat", new Vector3(x - 2.307f, 1.59f, 8.10f), new Vector3(.017f, .47f, .62f), trim);
+            Box("Nature print", new Vector3(x - 2.294f, 1.59f, 8.10f), new Vector3(.010f, .39f, .54f), guestArtwork);
 
             GuestModel("Table", new Vector3(x + 1.94f, .007f, 7.65f), new Vector3(.70f, 1.015f, .66f), -90);
             GuestCollision("Writing desk footprint", new Vector3(x + 1.94f, .34f, 7.65f), new Vector3(.40f, .68f, .97f));

@@ -80,17 +80,17 @@ namespace DesertLantern
             var wall = new Vector3(-7.44f, 1.81f, 4.94f);
             var photograph = new Material(Shader.Find("Standard"))
             {
-                mainTexture = Resources.Load<Texture2D>("Lobby/SaguaroSunset")
+                mainTexture = PropertyArtwork()
             };
             photograph.SetFloat("_Glossiness", .18f);
             materials.Add(photograph);
             Box("Walnut gallery frame", wall, new Vector3(.058f, .59f, .71f), oak);
             Box("Archival photo mat", wall + Vector3.left * .031f, new Vector3(.013f, .52f, .64f), linen);
-            Transform print = Node("Framed Saguaro National Park photograph", wall + Vector3.left * .039f);
+            Transform print = Node("Framed nature photograph", wall + Vector3.left * .039f);
             print.localRotation = Quaternion.Euler(0f, 90f, 0f);
             var printMesh = new Mesh
             {
-                name = "Saguaro print",
+                name = "Nature print",
                 vertices = new[]
                 {
                     new Vector3(-.27f, -.215f, 0f), new Vector3(-.27f, .215f, 0f),

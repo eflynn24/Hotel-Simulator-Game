@@ -106,6 +106,7 @@ namespace DesertLantern
                 {
                     caretaker = new MotelWalker(transform, "Caretaker", MotelWorld.Spawn);
                     PlaceCamera(1);
+                    InitializeForestTravel();
                 }
                 SpawnGuest();
             }
@@ -138,7 +139,8 @@ namespace DesertLantern
             Vector3 mouse = Input.mousePosition;
             if (!Modal && caretaker != null)
             {
-                if (Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
+                bool vehicleAction = UpdateDrivingInput(delta);
+                if (!Driving && Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
                 {
                     Vector3 offset = mouse - previousMouse;
                     yaw += offset.x * .23f;
@@ -147,22 +149,22 @@ namespace DesertLantern
                     else
                         pitch = Mathf.Clamp(pitch - offset.y * .18f, 6, 61);
                 }
-                if (lan == null || lan.IsHost)
+                if (!Driving && (lan == null || lan.IsHost))
                     UpdateWalk(delta);
                 if (lan == null)
                     UpdateGuest(delta);
-                if (Input.GetKeyDown(KeyCode.V))
+                if (!Driving && Input.GetKeyDown(KeyCode.V))
                     TogglePerspective();
-                if (Input.GetKeyDown(KeyCode.E))
+                if (!vehicleAction && Input.GetKeyDown(KeyCode.E))
                 {
                     caretaker.Stand();
                     Interact();
                 }
-                if (Input.GetKeyDown(KeyCode.F))
+                if (!Driving && Input.GetKeyDown(KeyCode.F))
                     ToggleReceptionSeat();
-                if (Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
+                if (!Driving && Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
                     RequestPropertyCare(10);
-                if (Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
+                if (!Driving && Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
                 {
                     walkRoute.Clear();
                     inspectedRoom = room;
@@ -191,7 +193,10 @@ namespace DesertLantern
             world.ShowClock(Service.ClockMinute, view, graphicsQuality);
             if (caretaker != null)
             {
-                PlaceCamera(1 - Mathf.Exp(-11f * Time.unscaledDeltaTime));
+                if (Driving)
+                    PlaceDrivingCamera(1 - Mathf.Exp(-7.5f * Time.unscaledDeltaTime));
+                else
+                    PlaceCamera(1 - Mathf.Exp(-11f * Time.unscaledDeltaTime));
                 world.PresentRoomInteriors(view.transform.position, caretaker.Position);
             }
             UpdateReceptionDesktop();
@@ -849,6 +854,8 @@ namespace DesertLantern
             if (caretaker == null)
                 return;
 
+            DrawForestMinimap(margin, scale);
+
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
             DrawCartControls(screen, scale);
@@ -877,7 +884,8 @@ namespace DesertLantern
                 CycleClockSpeed();
             DrawServiceAction(screen, scale);
             DrawContextPrompt(screen, scale);
-            float noticeBase = margin + 91 * scale;
+            DrawVehiclePrompt(scale);
+            float noticeBase = margin + 230 * scale;
             int confirmedOnline = reservations.ConfirmedOnlineBookings;
             if (seenOnlineBookings >= 0 && confirmedOnline > seenOnlineBookings)
             {
@@ -980,6 +988,7 @@ namespace DesertLantern
             foreach (MotelWalker visitor in roomVisitors)
                 visitor?.Dispose();
             DisposeReceptionDesktop();
+            DisposeForestTravel();
             world?.Dispose();
             if (view != null)
                 Destroy(view.gameObject);

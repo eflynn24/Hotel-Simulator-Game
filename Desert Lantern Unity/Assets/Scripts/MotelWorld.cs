@@ -32,11 +32,14 @@ namespace DesertLantern
         private readonly Material sand, asphalt, plaster, wood, teal, roof, window, cream, iron;
         private readonly bool pineHavenWorld;
         private readonly bool nativeForestWorld;
+        private NativeForestEnvironment nativeEnvironment;
 
         public MotelWorld(Transform parent, bool overview)
         {
             pineHavenWorld = !overview;
             nativeForestWorld = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "ForestMotel";
+            if (nativeForestWorld)
+                nativeEnvironment = Object.FindFirstObjectByType<NativeForestEnvironment>();
             root = new GameObject("Desert Lantern Property").transform;
             root.SetParent(parent, false);
             shader = Resources.Load<Shader>("MotelModel");
@@ -47,7 +50,9 @@ namespace DesertLantern
             Font.textureRebuilt += RefreshSignAtlas;
             sand = nativeForestWorld ? Surface(new Color32(62, 69, 49, 255), .8f, 32f) :
                 ExteriorFinish("Ground", new Color(1f, .88f, .70f), Vector2.one * .39f, .60f);
-            asphalt = ExteriorFinish("Asphalt", new Color(.94f, .91f, .88f), Vector2.one * .33f, .68f);
+            asphalt = nativeEnvironment != null ? Object.Instantiate(nativeEnvironment.asphalt) :
+                ExteriorFinish("Asphalt", new Color(.94f, .91f, .88f), Vector2.one * .33f, .68f);
+            if (nativeEnvironment != null) materials.Add(asphalt);
             plaster = Surface(new Color32(178, 164, 141, 255), .36f, 22, .16f);
             wood = Surface(new Color32(97, 74, 55, 255), .43f, 15, .24f, grainStretch: .18f);
             teal = Surface(new Color32(49, 91, 85, 255), .49f, 20, .21f);
@@ -190,6 +195,10 @@ namespace DesertLantern
                 signMaterial.mainTexture = rebuilt.material.mainTexture;
         }
 
+        private Texture2D PropertyArtwork() => nativeEnvironment != null
+            ? nativeEnvironment.terrain.terrainData.terrainLayers[2].diffuseTexture
+            : Resources.Load<Texture2D>("Lobby/SaguaroSunset");
+
         private Light daylightSun;
         private Material motelSky;
         private Light receptionWindowFill;
@@ -232,6 +241,19 @@ namespace DesertLantern
                 pineHavenWorld ? 41f : 47f, daylight);
             RenderSettings.fogEndDistance = Mathf.Lerp(pineHavenWorld ? 170f : 245f,
                 pineHavenWorld ? 255f : 294f, daylight);
+            if (nativeForestWorld)
+            {
+                daylightSun.intensity = .72f * sunlight;
+                daylightSun.color = new Color(.96f, .98f, 1f);
+                daylightSun.shadowStrength = .62f;
+                RenderSettings.ambientSkyColor = Color.Lerp(new Color(.10f,.13f,.18f), new Color(.68f,.73f,.75f), daylight);
+                RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.06f,.08f,.10f), new Color(.48f,.54f,.51f), daylight);
+                RenderSettings.ambientGroundColor = Color.Lerp(new Color(.03f,.04f,.04f), new Color(.29f,.32f,.27f), daylight);
+                RenderSettings.fogColor = Color.Lerp(new Color(.10f,.13f,.18f), new Color(.66f,.71f,.71f), daylight);
+                RenderSettings.fogStartDistance = 100;
+                RenderSettings.fogEndDistance = 300;
+                camera.backgroundColor = RenderSettings.fogColor;
+            }
             if (motelSky != null)
             {
                 if (camera.clearFlags != CameraClearFlags.Skybox)
@@ -243,6 +265,7 @@ namespace DesertLantern
                 motelSky.SetColor("_Horizon", camera.backgroundColor);
                 motelSky.SetVector("_SunDirection", -daylightSun.transform.forward);
                 motelSky.SetFloat("_GoldenHour", warm);
+                if (nativeForestWorld) motelSky.SetFloat("_Overcast", .88f);
             }
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);

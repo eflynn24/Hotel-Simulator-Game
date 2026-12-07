@@ -1,5 +1,7 @@
 # Native forest asset verification
 
+The current road, lighting, and browser validation are documented in the [WebGL development review](Verification/WEBGL_REVIEW.md). The build described below is the initial native forest baseline.
+
 Source downloads are under `Downloads/`; the complete 2.75 GB Poly Haven scene is not used by this rebuild.
 
 ## Direct model packages

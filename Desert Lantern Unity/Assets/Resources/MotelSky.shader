@@ -7,6 +7,7 @@ Shader "Desert Lantern/Motel Sky"
         _Daylight ("Daylight", Range(0,1)) = 1
         _Horizon ("Horizon", Color) = (.66,.75,.82,1)
         _GoldenHour ("Golden hour", Range(0,1)) = 0
+        _Overcast ("Overcast", Range(0,1)) = 0
         _SunDirection ("Sun direction", Vector) = (0,1,0,0)
     }
     SubShader
@@ -21,7 +22,7 @@ Shader "Desert Lantern/Motel Sky"
             #pragma target 3.0
             #include "UnityCG.cginc"
             sampler2D _DaySky, _EveningSky;
-            half _Daylight, _GoldenHour;
+            half _Daylight, _GoldenHour, _Overcast;
             half4 _Horizon;
             float4 _SunDirection;
             struct Interpolator { float4 position : SV_POSITION; float3 ray : TEXCOORD0; };
@@ -46,6 +47,9 @@ Shader "Desert Lantern/Motel Sky"
                 half3 evening = tex2D(_EveningSky, uv + float2(.29,0)).rgb;
                 half3 clouds = lerp(photograph, evening * half3(1.04,.95,1.06), _GoldenHour * .89);
                 half3 day = lerp(clouds, _Horizon.rgb, horizonGlow * .77);
+                half cloudLuma = dot(clouds, half3(.2126,.7152,.0722));
+                half3 overcast = lerp(_Horizon.rgb, half3(.53,.59,.63), height) * (.88 + .22 * cloudLuma);
+                day = lerp(day, overcast, _Overcast);
                 half3 deepBlue = lerp(_Horizon.rgb, half3(.014,.026,.069), saturate(sqrt(height) * 1.65));
                 float2 grid = uv * float2(770,386);
                 float2 cell = floor(grid);
