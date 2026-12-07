@@ -107,6 +107,8 @@ namespace DesertLantern
                 if (lan == null || !lan.Dedicated)
                 {
                     caretaker = new MotelWalker(transform, "Caretaker", MotelWorld.Spawn);
+                    caretaker.SetHeading(Quaternion.Euler(0, 180, 0));
+                    yaw = 180;
                     PlaceCamera(1);
                     InitializeForestTravel();
                 }

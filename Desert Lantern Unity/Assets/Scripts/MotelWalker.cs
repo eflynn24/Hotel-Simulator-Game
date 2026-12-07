@@ -54,6 +54,8 @@ namespace DesertLantern
         };
         public CharacterController Capsule { get; }
 
+        public void SetHeading(Quaternion heading) => root.rotation = heading;
+
         public MotelWalker(Transform parent, string asset, Vector3 position)
         {
             root = new GameObject(asset).transform;

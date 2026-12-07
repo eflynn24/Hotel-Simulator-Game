@@ -8,7 +8,8 @@ namespace DesertLantern
     {
         public const int SolidLayer = 8;
         public const int GroundLayer = 9;
-        public static readonly Vector3 Spawn = new Vector3(0, 0, -8);
+        // Start the player on the staff side of the reception counter.
+        public static readonly Vector3 Spawn = new Vector3(-9.43f, 0, 8.18f);
         public static readonly Vector3 OfficeApproach = new Vector3(-9.75f, 0, 3.4f);
         public static readonly Vector3 GuestSpawn = new Vector3(-8.87f, 0, 6.42f);
         public static readonly Vector3 OfficeSign = new Vector3(-9.55f, 4.1f, 3.60f);

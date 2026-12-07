@@ -181,7 +181,8 @@ namespace DesertLantern
                 var card = new Rect(x + 24 * scale, y + 17 * scale, width, 47 * scale);
                 Fill(new Rect(card.x + 2 * scale, card.y + 3 * scale, card.width, card.height), CountyInk);
                 Fill(card, CountyPaper);
-                string name = future ? "Lakeside Resort" : CountyPortfolio.Offers[property].Name;
+                string name = future ? "Lakeside Resort" : property == CountyPortfolio.MapSlot(PropertyId.BudgetHotel)
+                    ? "Budget Hotel · No. 2" : CountyPortfolio.Offers[property].Name;
                 string state = future ? "Future opportunity" : active ? "Active property"
                     : automated ? "Owned · Automated" : owned ? "Owned · Staffing needed"
                     : available ? $"Available · ${CountyPortfolio.Offers[property].Price:N0}" : "Locked";
@@ -238,7 +239,9 @@ namespace DesertLantern
                 var offer = CountyPortfolio.Offers[property];
                 bool owned = Campaign.Owned(property);
                 int rooms = offer.Id == PropertyId.RoadsideMotel && owned ? Campaign.Motel.RoomCapacity : offer.Rooms;
-                GUI.Label(new Rect(x, y + 53 * scale, width, 47 * scale), $"{rooms} rooms  ·  {offer.Focus}", countyBodyStyle);
+                string series = offer.Id == PropertyId.BudgetHotel ? "Hotel No. 2 · " : "";
+                GUI.Label(new Rect(x, y + 53 * scale, width, 47 * scale),
+                    $"{series}{rooms} rooms  ·  {offer.Focus}", countyBodyStyle);
                 if (owned)
                 {
                     GUI.Label(new Rect(x, y + 105 * scale, width, 27 * scale),

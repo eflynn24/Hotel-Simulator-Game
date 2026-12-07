@@ -46,13 +46,16 @@ namespace DesertLantern
             if (CanHostLan || !System.Uri.TryCreate(Application.absoluteURL, System.UriKind.Absolute, out var url))
                 return;
 
-            quickJoinLan = url.Host == PublishedLanAddress ||
-                (url.Host == "eflynn24.github.io" &&
-                    url.AbsolutePath.StartsWith("/Hotel-Simulator-Game/", System.StringComparison.Ordinal));
+            // A browser build on GitHub Pages cannot assume the desktop host is
+            // running at the developer's private address. Leave the address
+            // editable there; retain one-click join for the LAN-served copy.
+            quickJoinLan = string.Equals(url.Host, PublishedLanAddress, System.StringComparison.OrdinalIgnoreCase);
             if (quickJoinLan)
                 joinAddress = PublishedLanAddress;
-            else if (IPAddress.TryParse(url.Host, out var address) && address.AddressFamily == AddressFamily.InterNetwork)
+            else if (IPAddress.TryParse(url.Host, out IPAddress address) && address.AddressFamily == AddressFamily.InterNetwork)
                 joinAddress = url.Host;
+            else if (!quickJoinLan)
+                joinAddress = "";
         }
 
         private void JoinConfiguredLan()
@@ -129,11 +132,24 @@ namespace DesertLantern
             lastLanSave = lanService;
         }
 
-        private static Vector3 SlotSpawn(byte slot) =>
-            MotelWorld.Spawn + new Vector3(slot * 1.45f, 0, -.35f * slot);
+        private static Vector3 SlotSpawn(byte slot)
+        {
+            Vector3 offset = slot switch
+            {
+                1 => new Vector3(-.87f, 0, 0),
+                2 => new Vector3(-.29f, 0, 0),
+                3 => new Vector3(.29f, 0, 0),
+                _ => Vector3.zero
+            };
+            return MotelWorld.Spawn + offset;
+        }
 
-        private MotelWalker SpawnPeer(byte slot, Vector3 position) =>
-            new MotelWalker(transform, slot == 0 ? "Caretaker" : Guests[slot], position);
+        private MotelWalker SpawnPeer(byte slot, Vector3 position)
+        {
+            var walker = new MotelWalker(transform, slot == 0 ? "Caretaker" : Guests[slot], position);
+            walker.SetHeading(Quaternion.Euler(0, 180, 0));
+            return walker;
+        }
 
         private void UpdateLan(float delta)
         {
@@ -265,6 +281,7 @@ namespace DesertLantern
                     if (state.Id == lan.LocalId)
                     {
                         caretaker = existing.Walker;
+                        yaw = state.Pose.Rotation.eulerAngles.y;
                         PlaceCamera(1);
                     }
                 }
@@ -435,7 +452,7 @@ namespace DesertLantern
             }
             GUI.Label(new Rect(left, panel.y + 359 * scale, width, 42 * scale),
                 LanSession.Notice ?? (CanHostLan ? "Up to four players on one local network."
-                    : "Allow local network access if your browser asks."), detail);
+                    : "Enter the desktop host's private IPv4 address · TCP 7778."), detail);
         }
     }
 }

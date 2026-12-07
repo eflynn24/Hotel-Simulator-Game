@@ -28,17 +28,18 @@ NAT mode.
 
 On the motel's Wi-Fi network, open the
 [GitHub Pages game](https://eflynn24.github.io/Hotel-Simulator-Game/) in current
-Chrome and click **Join LAN**. The published build uses the configured
-Windows Wi-Fi address and TCP port `7778`. The headless host starts when
-its Windows user signs in and leaves all four slots available to players. Allow local
-network access if Chrome asks. If you previously denied it, change the
-site's permission in your browser settings and try again.
+Chrome and select **LAN co-op** on the County Map. Enter the desktop host's
+current private IPv4 address and TCP port `7778`, then choose **Join motel**.
+The host must be running with **Allow browser players (WebSocket)** enabled;
+GitHub Pages does not run the host process. Allow local network access if
+Chrome asks. If you previously denied it, change the site's permission in
+your browser settings and try again.
 
-The published address is `PublishedLanAddress` in
-`Assets/Scripts/PropertyView.Lan.cs`. If Windows gets a different Wi-Fi
-address, update that setting and republish the Web build, or use
-**LAN settings** to enter the current address. A router DHCP reservation
-can keep the address stable.
+The LAN-served local copy can still one-click join the configured
+`PublishedLanAddress` in `Assets/Scripts/PropertyView.Lan.cs`. For GitHub Pages,
+the host address is entered at runtime so a stale private address is not baked
+into the browser build. A router DHCP reservation can keep the host address
+stable.
 
 For a different host, use **LAN settings** and enter its private IPv4
 address and TCP port. For browsers that require an encrypted connection
