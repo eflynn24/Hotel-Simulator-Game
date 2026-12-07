@@ -1,0 +1,42 @@
+[
+  {
+    "source": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestPipeline/source_models/fir_trees_large.glb",
+    "runtime": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/fir_trees_near.glb",
+    "ratio": 0.16,
+    "verticesBefore": 8852777,
+    "verticesAfter": 2845146,
+    "runtimeBytes": 21156420
+  },
+  {
+    "source": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestPipeline/source_models/fir_saplings.glb",
+    "runtime": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/fir_saplings_near.glb",
+    "ratio": 0.35,
+    "verticesBefore": 515299,
+    "verticesAfter": 249529,
+    "runtimeBytes": 3990092
+  },
+  {
+    "source": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestPipeline/source_models/pine_saplings.glb",
+    "runtime": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/pine_saplings_near.glb",
+    "ratio": 0.35,
+    "verticesBefore": 406356,
+    "verticesAfter": 186845,
+    "runtimeBytes": 3404480
+  },
+  {
+    "source": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestPipeline/source_models/Pines/pine_02.glb",
+    "runtime": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/Pines/pine_02_near.glb",
+    "ratio": 0.18,
+    "verticesBefore": 3986681,
+    "verticesAfter": 1294809,
+    "runtimeBytes": 10411904
+  },
+  {
+    "source": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestPipeline/source_models/Pines/pine_03.glb",
+    "runtime": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/Pines/pine_03_near.glb",
+    "ratio": 0.14,
+    "verticesBefore": 5651087,
+    "verticesAfter": 1645157,
+    "runtimeBytes": 11934348
+  }
+]

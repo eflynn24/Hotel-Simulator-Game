@@ -1,0 +1,2713 @@
+{
+  "sourceProject": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/polyhaven_pine_fir_forest.blend",
+  "blenderVersion": [
+    4,
+    5,
+    17
+  ],
+  "scene": "main_scene",
+  "sourceSceneObjects": 147,
+  "evaluatedInstanceCount": 34540,
+  "evaluatedMeshInstanceCount": 34539,
+  "instancesByPrototype": {
+    "rock_proxy": 159,
+    "rock_proxy_lod1": 2156,
+    "moss_proxy": 50,
+    "moss_proxy_lod1": 7075,
+    "pine_cover_01": 3900,
+    "pine_cover_02": 3893,
+    "fir_proxy_large": 319,
+    "fern_proxy_lod1": 6666,
+    "fern_proxy": 39,
+    "grass_proxy_lod1": 388,
+    "grass_proxy": 12,
+    "pine_proxy_large": 266,
+    "tree_roots_proxy_lod0": 12,
+    "tree_roots_proxy_lod1": 215,
+    "fir_proxy_small": 856,
+    "branch_proxy": 46,
+    "branch_proxy_lod1": 6377,
+    "dead_tree_lod1": 286,
+    "dead_tree_lod0": 4,
+    "pine_proxy_small": 243,
+    "tree_trunk_proxy_lod1": 329,
+    "tree_trunk_proxy": 9,
+    "pine_proxy_medium": 491,
+    "fir_proxy_medium": 748
+  },
+  "prototypeObjectsExported": 24,
+  "prototypeSizesBlender": {
+    "rock_proxy": [
+      0.3141,
+      0.3403,
+      0.1866
+    ],
+    "rock_proxy_lod1": [
+      0.3141,
+      0.3403,
+      0.1866
+    ],
+    "moss_proxy": [
+      0.3408,
+      0.3408,
+      0.0603
+    ],
+    "moss_proxy_lod1": [
+      0.3408,
+      0.3408,
+      0.0603
+    ],
+    "pine_cover_01": [
+      0.258,
+      0.2371,
+      0.0366
+    ],
+    "pine_cover_02": [
+      0.2712,
+      0.2422,
+      0.0338
+    ],
+    "fir_proxy_large": [
+      7.2259,
+      8.3438,
+      19.5904
+    ],
+    "fern_proxy_lod1": [
+      0.3667,
+      0.3667,
+      0.1282
+    ],
+    "fern_proxy": [
+      0.3667,
+      0.3667,
+      0.1282
+    ],
+    "grass_proxy_lod1": [
+      0.3575,
+      0.3575,
+      0.1393
+    ],
+    "grass_proxy": [
+      0.3575,
+      0.3575,
+      0.1393
+    ],
+    "pine_proxy_large": [
+      7.7012,
+      8.8926,
+      19.8856
+    ],
+    "tree_roots_proxy_lod0": [
+      1.0653,
+      0.4747,
+      0.0719
+    ],
+    "tree_roots_proxy_lod1": [
+      1.0653,
+      0.4747,
+      0.0719
+    ],
+    "fir_proxy_small": [
+      0.5568,
+      0.6429,
+      1.3028
+    ],
+    "branch_proxy": [
+      0.1272,
+      0.9004,
+      0.0776
+    ],
+    "branch_proxy_lod1": [
+      0.1272,
+      0.9004,
+      0.0776
+    ],
+    "dead_tree_lod1": [
+      3.2095,
+      0.3168,
+      0.3045
+    ],
+    "dead_tree_lod0": [
+      3.2104,
+      0.3174,
+      0.3056
+    ],
+    "pine_proxy_small": [
+      0.5568,
+      0.6429,
+      1.3028
+    ],
+    "tree_trunk_proxy_lod1": [
+      0.5404,
+      0.5404,
+      0.2014
+    ],
+    "tree_trunk_proxy": [
+      0.5404,
+      0.5404,
+      0.2014
+    ],
+    "pine_proxy_medium": [
+      4.2788,
+      4.9407,
+      10.0115
+    ],
+    "fir_proxy_medium": [
+      3.7674,
+      4.3503,
+      8.8151
+    ]
+  },
+  "placementFile": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/forest_placements.json",
+  "prototypeLibrary": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/PineForestPrototypes.glb",
+  "terrainAsset": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/forest_terrain.glb",
+  "handPlacedAsset": "/home/elaina/Code/Game Project/Desert Lantern Unity/Assets/Resources/Forest/PineHaven/forest_hand_placed_assets.glb",
+  "handPlacedObjectCount": 10,
+  "sceneBoundsBlender": {
+    "min": [
+      -104.4081,
+      -105.6234,
+      -14.5762
+    ],
+    "max": [
+      121.4678,
+      104.4081,
+      19.4858
+    ]
+  },
+  "sceneBoundsUnity": {
+    "min": [
+      -104.4081,
+      -14.5762,
+      -104.4081
+    ],
+    "max": [
+      121.4678,
+      19.4858,
+      104.4081
+    ]
+  },
+  "terrain": {
+    "verticesBeforeModifiers": 16641,
+    "polygonsBeforeModifiers": 16384,
+    "dimensionsBlender": [
+      202.9409637451172,
+      200.0,
+      17.78318214416504
+    ],
+    "geometryNodes": [
+      {
+        "object": "terrain_main",
+        "modifier": "path",
+        "nodeGroup": "path",
+        "nodes": 20,
+        "links": 24
+      },
+      {
+        "object": "terrain_main",
+        "modifier": "river",
+        "nodeGroup": "river",
+        "nodes": 17,
+        "links": 20
+      },
+      {
+        "object": "terrain_main",
+        "modifier": "terrain",
+        "nodeGroup": "terrain",
+        "nodes": 25,
+        "links": 96
+      }
+    ]
+  },
+  "camera": {
+    "positionBlender": [
+      23.155473709106445,
+      -47.55979919433594,
+      0.9223032593727112
+    ],
+    "rotationBlender": [
+      1.697181224822998,
+      -6.19108823229908e-06,
+      1.429543137550354
+    ],
+    "positionUnity": [
+      23.155473709106445,
+      0.9223032593727112,
+      47.55979919433594
+    ],
+    "focalLengthMm": 25.0
+  },
+  "lights": [
+    {
+      "name": "sun_main",
+      "type": "SUN",
+      "energyWatts": 5.0,
+      "color": [
+        1.0,
+        0.8431811928749084,
+        0.4834447503089905
+      ],
+      "rotationBlender": [
+        -0.9269382357597351,
+        0.5467159152030945,
+        0.6953816413879395
+      ],
+      "angleRadians": 0.009180432185530663
+    },
+    {
+      "name": "sun_secondary",
+      "type": "SUN",
+      "energyWatts": 1.0,
+      "color": [
+        1.0,
+        0.7200487852096558,
+        0.32433021068573
+      ],
+      "rotationBlender": [
+        -0.9269382357597351,
+        0.5467157959938049,
+        0.19863379001617432
+      ],
+      "angleRadians": 0.02617993950843811
+    }
+  ],
+  "world": {
+    "nodes": [
+      {
+        "name": "World Output",
+        "type": "OUTPUT_WORLD"
+      },
+      {
+        "name": "Sky Texture",
+        "type": "TEX_SKY",
+        "skyType": "NISHITA"
+      },
+      {
+        "name": "Background",
+        "type": "BACKGROUND"
+      },
+      {
+        "name": "Mapping",
+        "type": "MAPPING"
+      },
+      {
+        "name": "Mix Shader",
+        "type": "MIX_SHADER"
+      },
+      {
+        "name": "Background.001",
+        "type": "BACKGROUND"
+      },
+      {
+        "name": "Light Path",
+        "type": "LIGHT_PATH"
+      },
+      {
+        "name": "Environment Texture",
+        "type": "TEX_ENVIRONMENT",
+        "image": "evening_road_01_puresky_8k.exr",
+        "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/evening_road_01_puresky_8k.exr"
+      },
+      {
+        "name": "Texture Coordinate",
+        "type": "TEX_COORD"
+      }
+    ],
+    "fogObject": "fog"
+  },
+  "render": {
+    "engine": "CYCLES",
+    "resolution": [
+      3840,
+      2160
+    ],
+    "fps": 24,
+    "samples": 300
+  },
+  "materials": {
+    "branch_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "branch_proxy.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "branch_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "branch_proxy_lod1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dead_tree": {
+      "textures": [
+        {
+          "image": "dead_tree_tiled_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_disp.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "dead_tree_disp.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dead_tree.001": {
+      "textures": [
+        {
+          "image": "dead_tree_tiled_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_disp.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "dead_tree_disp.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dead_tree_tiled_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dead_tree_tiled_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dead_tree_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dead_tree_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dry_branches_medium_01": {
+      "textures": [
+        {
+          "image": "dry_branches_medium_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "dry_branches_medium_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dry_branches_medium_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "dry_branches_medium_01.001": {
+      "textures": [
+        {
+          "image": "dry_branches_medium_01_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "dry_branches_medium_01_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "dry_branches_medium_01_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/dry_branches_medium_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fern_02": {
+      "textures": [
+        {
+          "image": "fern_02_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fern_02_alpha.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_alpha.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fern_02_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fern_02_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_rough.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fern_02.001": {
+      "textures": [
+        {
+          "image": "fern_02_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fern_02_alpha.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_alpha.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fern_02_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fern_02_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fern_02_rough.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fern_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fern_proxy.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_bark": {
+      "textures": [
+        {
+          "image": "fir_bark_disp.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_rough.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.10874480754137039,
+            0.07536032795906067,
+            0.04797831550240517,
+            1.0
+          ],
+          "roughness": 0.7686567306518555,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_dead_branches": {
+      "textures": [
+        {
+          "image": "fir_bark_disp.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_sapling_branches": {
+      "textures": [
+        {
+          "image": "fir_bark_disp.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_trunk_01": {
+      "textures": [
+        {
+          "image": "fir_trunk_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_trunk_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_trunk_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_disp.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_bark_rough.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_trunk_03": {
+      "textures": [
+        {
+          "image": "fir_trunk_03_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_03_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_trunk_03_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_03_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_trunk_03_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_trunk_03_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_disp.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_bark_rough.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "fir_twig": {
+      "textures": [
+        {
+          "image": "fir_twig_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_twig_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_twig_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_twig_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_twig_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_twig_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_twig_mask01.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_twig_mask01.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_twig_alpha.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_twig_alpha.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.10559049248695374,
+            0.07075172662734985,
+            0.0425400473177433,
+            1.0
+          ],
+          "roughness": 0.922885537147522,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "grass_medium_01": {
+      "textures": [
+        {
+          "image": "grass_medium_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/grass_medium_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "grass_medium_01_alpha.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/grass_medium_01_alpha.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "grass_medium_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/grass_medium_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "grass_medium_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/grass_medium_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "grass_medium_01_dry_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/grass_medium_01_dry_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": []
+    },
+    "grass_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "grass_proxy.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "grass_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "grass_proxy_lod1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "leaves": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.053956203162670135,
+            0.1837659329175949,
+            0.05107952281832695,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "leaves.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.053956203162670135,
+            0.1837659329175949,
+            0.05107952281832695,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "Material.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "Material.002": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_01": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_01_diff.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_diff.jpg",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "montaigle_ruins_01_rough.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_01_nor_gl.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 0.48828595876693726,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_01.001": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_01_diff.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_diff.jpg",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "montaigle_ruins_01_rough.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_01_nor_gl.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_01_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 0.48828595876693726,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_02": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_02_diff.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_diff.jpg",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "montaigle_ruins_02_rough.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_02_nor_gl.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_02.001": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_02_diff.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_diff.jpg",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "montaigle_ruins_02_rough.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_02_nor_gl.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_02_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_03": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_03_nor_gl.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_03_rough.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_03_diff.jpg",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_diff.jpg",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "montaigle_ruins_03.001": {
+      "textures": [
+        {
+          "image": "montaigle_ruins_03_nor_gl.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_nor_gl.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_03_rough.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_rough.jpg",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "montaigle_ruins_03_diff.jpg_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/montaigle_ruins_03_diff.jpg",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_01": {
+      "textures": [
+        {
+          "image": "moss_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "moss_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "moss_mask.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_mask.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_01.001": {
+      "textures": [
+        {
+          "image": "moss_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "moss_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "moss_mask.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/moss_mask.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_proxy.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "moss_proxy_lod1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_bark": {
+      "textures": [
+        {
+          "image": "pine_bark_disp.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_rough.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_nor_gl.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.10874480754137039,
+            0.07536032795906067,
+            0.04797831550240517,
+            1.0
+          ],
+          "roughness": 0.7686567306518555,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_cover": {
+      "textures": [
+        {
+          "image": "pine_cover_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_diffuse_normal.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_diffuse_normal.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_mask.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_mask.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_diffuse.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_diffuse.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_cover.001": {
+      "textures": [
+        {
+          "image": "pine_cover_01_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_diffuse_normal.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_diffuse_normal.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_mask.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_mask.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_cover_01_diffuse.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_cover_01_diffuse.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_dead_branches": {
+      "textures": [
+        {
+          "image": "pine_bark_disp.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_01": {
+      "textures": [
+        {
+          "image": "pine_bark_nor_gl.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_01_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_rough.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_disp.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_01.001": {
+      "textures": [
+        {
+          "image": "pine_trunk_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_bark_rough.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_disp.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_02": {
+      "textures": [
+        {
+          "image": "pine_bark_disp.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_rough.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_nor_gl.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_02_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_02_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_02_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_02_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_02.001": {
+      "textures": [
+        {
+          "image": "pine_trunk_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_diff.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "fir_bark_rough.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_nor_gl.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "fir_bark_disp.png.002",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/fir_bark_disp.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_03": {
+      "textures": [
+        {
+          "image": "pine_bark_disp.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_bark_rough.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_nor_gl.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_03_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_03_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_03_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_03_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_03_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_03_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_trunk_04": {
+      "textures": [
+        {
+          "image": "pine_bark_rough.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_nor_gl.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_disp.png.003",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_disp.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_trunk_01_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_trunk_01_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_trunk_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_bark_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_bark_diff.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_twig": {
+      "textures": [
+        {
+          "image": "pine_twig_diff.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_twig_rough.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_nor_gl.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_alpha.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_alpha.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_mask.png.001",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_mask.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.8142857551574707,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "pine_twig.001": {
+      "textures": [
+        {
+          "image": "pine_twig_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "pine_twig_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_alpha.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_alpha.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "pine_twig_mask.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/pine_twig_mask.png",
+          "colorspace": "sRGB"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.8142857551574707,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_bark": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.12477174401283264,
+            0.09305888414382935,
+            0.04518624022603035,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_bark.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.12477174401283264,
+            0.09305888414382935,
+            0.04518624022603035,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_leaves_fir": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.027320804074406624,
+            0.08650041371583939,
+            0.0262412391602993,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_leaves_fir.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.027320804074406624,
+            0.08650041371583939,
+            0.0262412391602993,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_leaves_pine": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.02112809754908085,
+            0.0649169310927391,
+            0.020315367728471756,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "proxy_leaves_pine.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.02112809754908085,
+            0.0649169310927391,
+            0.020315367728471756,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "river_flow": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "river_flow.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_moss_set_01": {
+      "textures": [
+        {
+          "image": "rock_moss_set_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "rock_moss_set_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "rock_moss_set_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_moss_set_01.001": {
+      "textures": [
+        {
+          "image": "rock_moss_set_01_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "rock_moss_set_01_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "rock_moss_set_01_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_moss_set_02": {
+      "textures": [
+        {
+          "image": "rock_moss_set_02_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "rock_moss_set_02_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "rock_moss_set_02_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_moss_set_02.001": {
+      "textures": [
+        {
+          "image": "rock_moss_set_02_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "rock_moss_set_02_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "rock_moss_set_02_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/rock_moss_set_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_proxy": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_proxy.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "rock_proxy_lod1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_roots_01": {
+      "textures": [
+        {
+          "image": "tree_roots_01_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "tree_roots_01_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_roots_01_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_roots_01.001": {
+      "textures": [
+        {
+          "image": "tree_roots_01_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "tree_roots_01_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_roots_01_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_01_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_roots_02": {
+      "textures": [
+        {
+          "image": "tree_roots_02_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "tree_roots_02_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_roots_02_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_roots_02.001": {
+      "textures": [
+        {
+          "image": "tree_roots_02_diff.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "tree_roots_02_rough.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_roots_02_nor_gl.png_runtime_1k",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_roots_02_nor_gl.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk.002": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_lod_0": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_lod_0.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_lod_1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_lod_1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_proxy_lod1": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk": {
+      "textures": [
+        {
+          "image": "tree_trunk_diff.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_trunk_diff.png",
+          "colorspace": "sRGB"
+        },
+        {
+          "image": "tree_trunk_rough.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_trunk_rough.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_trunk_nor_gl.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_trunk_nor_gl.png",
+          "colorspace": "Non-Color"
+        },
+        {
+          "image": "tree_trunk_disp.png",
+          "path": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/textures/tree_trunk_disp.png",
+          "colorspace": "Non-Color"
+        }
+      ],
+      "principled": [
+        {
+          "baseColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    },
+    "tree_trunk_proxy_lod1.001": {
+      "textures": [],
+      "principled": [
+        {
+          "baseColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "alpha": 1.0
+        }
+      ]
+    }
+  },
+  "regionTileSizeMetres": 50,
+  "transform": "Unity uses C * evaluated Blender matrix * inverse(C); C is X rotation -90 degrees"
+}

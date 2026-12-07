@@ -30,9 +30,11 @@ namespace DesertLantern
         private readonly List<Material> materials = new List<Material>();
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly Material sand, asphalt, plaster, wood, teal, roof, window, cream, iron;
+        private readonly bool pineHavenWorld;
 
         public MotelWorld(Transform parent, bool overview)
         {
+            pineHavenWorld = !overview;
             root = new GameObject("Desert Lantern Property").transform;
             root.SetParent(parent, false);
             shader = Resources.Load<Shader>("MotelModel");
@@ -62,12 +64,15 @@ namespace DesertLantern
             if (overview)
                 Box("Desert floor", new Vector3(0, -.32f, 0), new Vector3(760, .6f, 760), sand);
             else
-                BuildSurveyTerrain();
+                BuildPineHavenEnvironment();
             Box("Parking lot", new Vector3(0, -.14f, -2.4f), new Vector3(34, .28f, 25), asphalt, GroundLayer);
-            Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f),
-                ExteriorFinish("Cracked", new Color(.77f, .75f, .71f), new Vector2(.19f, .29f), .72f));
-            for (int i = -20; i <= 20; i++)
-                ForecourtMark(new Vector3(i * 7, .009f, -17), new Vector2(2.8f, .09f), 0, chippedPaint);
+            if (overview)
+            {
+                Box("Highway", new Vector3(0, -.075f, -17), new Vector3(330, .16f, 5.3f),
+                    ExteriorFinish("Cracked", new Color(.77f, .75f, .71f), new Vector2(.19f, .29f), .72f));
+                for (int i = -20; i <= 20; i++)
+                    ForecourtMark(new Vector3(i * 7, .009f, -17), new Vector2(2.8f, .09f), 0, chippedPaint);
+            }
 
             BuildRoomWing(overview);
             BuildExpansionGrounds();
@@ -81,14 +86,16 @@ namespace DesertLantern
                 BuildDesert();
                 BuildPlanting();
             }
-            BuildDesertProps(overview);
+            if (overview)
+                BuildDesertProps(true);
             if (!overview)
             {
                 BuildForecourtDetails();
-                BuildDesertVerge();
                 BuildExteriorForecourt();
             }
             BuildParking(overview);
+            if (!overview)
+                BuildForestRoadNetwork();
             FlushForecourtMarkings();
             if (!overview)
             {
@@ -207,16 +214,21 @@ namespace DesertLantern
             daylightSun.intensity = 1.38f * sunlight;
             daylightSun.color = Color.Lerp(new Color(1f, .96f, .89f), new Color(1f, .65f, .38f), warm);
             Color skyFill = Color.Lerp(new Color(.175f, .218f, .32f), new Color(.47f, .54f, .65f), daylight);
-            RenderSettings.ambientSkyColor = Color.Lerp(skyFill, new Color(.36f, .37f, .54f), twilight * .38f);
+            RenderSettings.ambientSkyColor = Color.Lerp(skyFill,
+                pineHavenWorld ? new Color(.34f, .39f, .38f) : new Color(.36f, .37f, .54f), twilight * .38f);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.115f, .143f, .194f),
-                new Color(.36f, .37f, .38f), daylight);
+                pineHavenWorld ? new Color(.31f, .37f, .33f) : new Color(.36f, .37f, .38f), daylight);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(.085f, .076f, .09f),
-                new Color(.34f, .285f, .22f), daylight);
+                pineHavenWorld ? new Color(.23f, .27f, .20f) : new Color(.34f, .285f, .22f), daylight);
             Color sky = Color.Lerp(new Color(.058f, .082f, .15f), new Color(.68f, .75f, .83f), daylight);
             camera.backgroundColor = Color.Lerp(sky, new Color(.73f, .52f, .47f), warm * .51f);
-            RenderSettings.fogColor = camera.backgroundColor;
-            RenderSettings.fogStartDistance = Mathf.Lerp(29f, 47f, daylight);
-            RenderSettings.fogEndDistance = Mathf.Lerp(245f, 294f, daylight);
+            RenderSettings.fogColor = pineHavenWorld
+                ? Color.Lerp(camera.backgroundColor, new Color(.41f, .51f, .43f), .30f)
+                : camera.backgroundColor;
+            RenderSettings.fogStartDistance = Mathf.Lerp(pineHavenWorld ? 24f : 29f,
+                pineHavenWorld ? 41f : 47f, daylight);
+            RenderSettings.fogEndDistance = Mathf.Lerp(pineHavenWorld ? 170f : 245f,
+                pineHavenWorld ? 255f : 294f, daylight);
             if (motelSky != null)
             {
                 if (camera.clearFlags != CameraClearFlags.Skybox)
@@ -242,15 +254,15 @@ namespace DesertLantern
         private void Lighting(bool overview)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.57f, .63f, .69f);
-            RenderSettings.ambientEquatorColor = new Color(.47f, .49f, .49f);
-            RenderSettings.ambientGroundColor = new Color(.42f, .37f, .30f);
+            RenderSettings.ambientSkyColor = overview ? new Color(.57f, .63f, .69f) : new Color(.49f, .56f, .58f);
+            RenderSettings.ambientEquatorColor = overview ? new Color(.47f, .49f, .49f) : new Color(.37f, .43f, .40f);
+            RenderSettings.ambientGroundColor = overview ? new Color(.42f, .37f, .30f) : new Color(.20f, .21f, .16f);
             RenderSettings.fog = !overview;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(.63f, .70f, .71f);
-            RenderSettings.fogStartDistance = 44;
-            RenderSettings.fogEndDistance = 335;
-            var sun = new GameObject("Desert sun").AddComponent<Light>();
+            RenderSettings.fogColor = overview ? new Color(.63f, .70f, .71f) : new Color(.43f, .54f, .49f);
+            RenderSettings.fogStartDistance = overview ? 44 : 35;
+            RenderSettings.fogEndDistance = overview ? 335 : 245;
+            var sun = new GameObject(overview ? "Desert sun" : "Forest motel sun").AddComponent<Light>();
             sun.transform.SetParent(root, false);
             sun.transform.rotation = Quaternion.Euler(45, -31, 0);
             sun.type = LightType.Directional;

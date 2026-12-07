@@ -1,0 +1,918 @@
+{
+  "source_file": "/home/elaina/Code/Game Project/Desert Lantern Unity/ArtSource/PineForestSource/polyhaven_pine_fir_forest.blend",
+  "blender_version": [
+    4,
+    5,
+    17
+  ],
+  "scene": "main_scene",
+  "scene_bounds": {
+    "min": [
+      -104.4081,
+      -105.6234,
+      -14.5762
+    ],
+    "max": [
+      121.4678,
+      104.4081,
+      19.4858
+    ]
+  },
+  "collections": [
+    {
+      "name": "camera_light",
+      "objects": 3,
+      "object_types": {
+        "CAMERA": 1,
+        "LIGHT": 2
+      },
+      "children": []
+    },
+    {
+      "name": "dead_tree",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": [
+        "dead_tree_lod0",
+        "dead_tree_lod1"
+      ]
+    },
+    {
+      "name": "dead_tree_lod0",
+      "objects": 1,
+      "object_types": {
+        "MESH": 1
+      },
+      "children": []
+    },
+    {
+      "name": "dead_tree_lod1",
+      "objects": 1,
+      "object_types": {
+        "MESH": 1
+      },
+      "children": []
+    },
+    {
+      "name": "dry_branches_medium",
+      "objects": 6,
+      "object_types": {
+        "MESH": 6
+      },
+      "children": [
+        "dry_branches_medium_lod0",
+        "dry_branches_medium_lod1"
+      ]
+    },
+    {
+      "name": "dry_branches_medium_lod0",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "dry_branches_medium_lod1",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "fern",
+      "objects": 8,
+      "object_types": {
+        "MESH": 8
+      },
+      "children": [
+        "fern_lod0",
+        "fern_lod1"
+      ]
+    },
+    {
+      "name": "fern_lod0",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fern_lod1",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fir_dead_branches",
+      "objects": 10,
+      "object_types": {
+        "MESH": 10
+      },
+      "children": []
+    },
+    {
+      "name": "fir_dead_branches.001",
+      "objects": 10,
+      "object_types": {
+        "MESH": 10
+      },
+      "children": []
+    },
+    {
+      "name": "fir_needles",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fir_needles.001",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fir_sapling_small",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "fir_trees_l",
+      "objects": 6,
+      "object_types": {
+        "CURVE": 6
+      },
+      "children": []
+    },
+    {
+      "name": "fir_trees_large",
+      "objects": 27,
+      "object_types": {
+        "CURVE": 6,
+        "MESH": 21
+      },
+      "children": [
+        "fir_trees_l",
+        "fir_dead_branches",
+        "fir_twigs_main",
+        "fir_twigs_tip",
+        "fir_needles"
+      ]
+    },
+    {
+      "name": "fir_trees_m",
+      "objects": 3,
+      "object_types": {
+        "CURVE": 3
+      },
+      "children": []
+    },
+    {
+      "name": "fir_trees_medium",
+      "objects": 24,
+      "object_types": {
+        "CURVE": 3,
+        "MESH": 21
+      },
+      "children": [
+        "fir_trees_m",
+        "fir_twigs_main.001",
+        "fir_dead_branches.001",
+        "fir_twigs_tip.001",
+        "fir_needles.001"
+      ]
+    },
+    {
+      "name": "fir_trees_small",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": [
+        "fir_sapling_small"
+      ]
+    },
+    {
+      "name": "fir_twigs_main",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "fir_twigs_main.001",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "fir_twigs_tip",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fir_twigs_tip.001",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": []
+    },
+    {
+      "name": "fog",
+      "objects": 1,
+      "object_types": {
+        "MESH": 1
+      },
+      "children": []
+    },
+    {
+      "name": "hand_placed_assets",
+      "objects": 10,
+      "object_types": {
+        "MESH": 10
+      },
+      "children": []
+    },
+    {
+      "name": "mix_nature",
+      "objects": 52,
+      "object_types": {
+        "MESH": 52
+      },
+      "children": [
+        "mix_nature_lod_0",
+        "mix_nature_lod_1"
+      ]
+    },
+    {
+      "name": "mix_nature_lod_0",
+      "objects": 26,
+      "object_types": {
+        "MESH": 26
+      },
+      "children": []
+    },
+    {
+      "name": "mix_nature_lod_1",
+      "objects": 26,
+      "object_types": {
+        "MESH": 26
+      },
+      "children": []
+    },
+    {
+      "name": "moss",
+      "objects": 11,
+      "object_types": {
+        "MESH": 11
+      },
+      "children": [
+        "moss_strands",
+        "moss_patches"
+      ]
+    },
+    {
+      "name": "moss_patches",
+      "objects": 6,
+      "object_types": {
+        "MESH": 6
+      },
+      "children": [
+        "moss_patches_lod0",
+        "moss_patches_lod1"
+      ]
+    },
+    {
+      "name": "moss_patches_lod0",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "moss_patches_lod1",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "moss_strands",
+      "objects": 5,
+      "object_types": {
+        "MESH": 5
+      },
+      "children": []
+    },
+    {
+      "name": "nature",
+      "objects": 113,
+      "object_types": {
+        "MESH": 113
+      },
+      "children": [
+        "pine_cover",
+        "rock_moss_set",
+        "dry_branches_medium",
+        "moss",
+        "fern",
+        "tree_trunk",
+        "dead_tree",
+        "river_rocks",
+        "tree_roots",
+        "mix_nature"
+      ]
+    },
+    {
+      "name": "pine",
+      "objects": 3,
+      "object_types": {
+        "CURVE": 3
+      },
+      "children": []
+    },
+    {
+      "name": "pine_cover",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": []
+    },
+    {
+      "name": "pine_dead_branches",
+      "objects": 10,
+      "object_types": {
+        "MESH": 10
+      },
+      "children": []
+    },
+    {
+      "name": "pine_dead_branches.001",
+      "objects": 10,
+      "object_types": {
+        "MESH": 10
+      },
+      "children": []
+    },
+    {
+      "name": "pine_needles",
+      "objects": 9,
+      "object_types": {
+        "MESH": 9
+      },
+      "children": []
+    },
+    {
+      "name": "pine_needles.001",
+      "objects": 9,
+      "object_types": {
+        "MESH": 9
+      },
+      "children": []
+    },
+    {
+      "name": "pine_needles_dry",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": []
+    },
+    {
+      "name": "pine_needles_dry.001",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": []
+    },
+    {
+      "name": "pine_sapling_small",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": []
+    },
+    {
+      "name": "pine_tree_medium",
+      "objects": 38,
+      "object_types": {
+        "CURVE": 10,
+        "MESH": 28
+      },
+      "children": [
+        "pine",
+        "pine_dead_branches.001",
+        "pine_twigs.001",
+        "pine_needles.001",
+        "pine_needles_dry.001"
+      ]
+    },
+    {
+      "name": "pine_trees",
+      "objects": 5,
+      "object_types": {
+        "CURVE": 5
+      },
+      "children": []
+    },
+    {
+      "name": "pine_trees_large",
+      "objects": 33,
+      "object_types": {
+        "CURVE": 6,
+        "MESH": 27
+      },
+      "children": [
+        "pine_trees",
+        "pine_dead_branches",
+        "pine_twigs",
+        "pine_needles",
+        "pine_needles_dry"
+      ]
+    },
+    {
+      "name": "pine_trees_small",
+      "objects": 3,
+      "object_types": {
+        "MESH": 3
+      },
+      "children": [
+        "pine_sapling_small"
+      ]
+    },
+    {
+      "name": "pine_twigs",
+      "objects": 7,
+      "object_types": {
+        "CURVE": 1,
+        "MESH": 6
+      },
+      "children": []
+    },
+    {
+      "name": "pine_twigs.001",
+      "objects": 7,
+      "object_types": {
+        "CURVE": 7
+      },
+      "children": []
+    },
+    {
+      "name": "proxy",
+      "objects": 6,
+      "object_types": {
+        "MESH": 6
+      },
+      "children": []
+    },
+    {
+      "name": "proxy_models",
+      "objects": 16,
+      "object_types": {
+        "MESH": 16
+      },
+      "children": []
+    },
+    {
+      "name": "river_rocks",
+      "objects": 14,
+      "object_types": {
+        "MESH": 14
+      },
+      "children": [
+        "rock_moss_set_02_lod0",
+        "river_rocks_set_02_lod1"
+      ]
+    },
+    {
+      "name": "river_rocks_set_02_lod1",
+      "objects": 7,
+      "object_types": {
+        "MESH": 7
+      },
+      "children": []
+    },
+    {
+      "name": "rock_moss_set",
+      "objects": 12,
+      "object_types": {
+        "MESH": 12
+      },
+      "children": [
+        "rock_moss_set_lod0",
+        "rock_moss_set_lod1"
+      ]
+    },
+    {
+      "name": "rock_moss_set_02_lod0",
+      "objects": 7,
+      "object_types": {
+        "MESH": 7
+      },
+      "children": []
+    },
+    {
+      "name": "rock_moss_set_lod0",
+      "objects": 6,
+      "object_types": {
+        "MESH": 6
+      },
+      "children": []
+    },
+    {
+      "name": "rock_moss_set_lod1",
+      "objects": 6,
+      "object_types": {
+        "MESH": 6
+      },
+      "children": []
+    },
+    {
+      "name": "terrain",
+      "objects": 4,
+      "object_types": {
+        "CURVE": 3,
+        "MESH": 1
+      },
+      "children": []
+    },
+    {
+      "name": "tree_roots",
+      "objects": 4,
+      "object_types": {
+        "MESH": 4
+      },
+      "children": [
+        "tree_roots_lod_0",
+        "tree_roots_lod_1"
+      ]
+    },
+    {
+      "name": "tree_roots_lod_0",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": []
+    },
+    {
+      "name": "tree_roots_lod_1",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": []
+    },
+    {
+      "name": "tree_trunk",
+      "objects": 2,
+      "object_types": {
+        "MESH": 2
+      },
+      "children": [
+        "tree_trunk_lod0",
+        "tree_trunk_lod1"
+      ]
+    },
+    {
+      "name": "tree_trunk_lod0",
+      "objects": 1,
+      "object_types": {
+        "MESH": 1
+      },
+      "children": []
+    },
+    {
+      "name": "tree_trunk_lod1",
+      "objects": 1,
+      "object_types": {
+        "MESH": 1
+      },
+      "children": []
+    }
+  ],
+  "objects": 147,
+  "meshes": 267,
+  "materials": 53,
+  "images": 128,
+  "lights": [
+    "sun_main",
+    "sun_secondary"
+  ],
+  "cameras": [
+    "Camera1"
+  ],
+  "geometry_nodes": [
+    {
+      "object": "terrain_main",
+      "modifier": "path",
+      "node_group": "path",
+      "nodes": 20,
+      "links": 24
+    },
+    {
+      "object": "terrain_main",
+      "modifier": "river",
+      "node_group": "river",
+      "nodes": 17,
+      "links": 20
+    },
+    {
+      "object": "terrain_main",
+      "modifier": "terrain",
+      "node_group": "terrain",
+      "nodes": 25,
+      "links": 96
+    },
+    {
+      "object": "river_water",
+      "modifier": "GeometryNodes",
+      "node_group": "river_flow",
+      "nodes": 64,
+      "links": 73
+    },
+    {
+      "object": "dry_branches_medium_01_a_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    },
+    {
+      "object": "dry_branches_medium_01_b_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    },
+    {
+      "object": "dry_branches_medium_01_c_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    },
+    {
+      "object": "dry_branches_medium_02_a_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    },
+    {
+      "object": "dry_branches_medium_02_b_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    },
+    {
+      "object": "dry_branches_medium_02_c_lod1",
+      "modifier": "Auto Smooth",
+      "node_group": "Auto Smooth",
+      "nodes": 10,
+      "links": 9
+    }
+  ],
+  "evaluated_instances": {
+    "total": 34540,
+    "by_source": {
+      "moss_proxy_lod1": 7075,
+      "fern_proxy_lod1": 6666,
+      "branch_proxy_lod1": 6377,
+      "pine_cover_01": 3900,
+      "pine_cover_02": 3893,
+      "rock_proxy_lod1": 2156,
+      "fir_proxy_small": 856,
+      "fir_proxy_medium": 748,
+      "pine_proxy_medium": 491,
+      "grass_proxy_lod1": 388,
+      "tree_trunk_proxy_lod1": 329,
+      "fir_proxy_large": 319,
+      "dead_tree_lod1": 286,
+      "pine_proxy_large": 266,
+      "pine_proxy_small": 243,
+      "tree_roots_proxy_lod1": 215,
+      "rock_proxy": 159,
+      "moss_proxy": 50,
+      "branch_proxy": 46,
+      "fern_proxy": 39,
+      "grass_proxy": 12,
+      "tree_roots_proxy_lod0": 12,
+      "tree_trunk_proxy": 9,
+      "dead_tree_lod0": 4,
+      "river_water": 1
+    }
+  },
+  "material_names": [
+    "Material",
+    "Material.001",
+    "branch_proxy",
+    "branch_proxy_lod1",
+    "dead_tree",
+    "dead_tree_proxy",
+    "dead_tree_proxy_lod1",
+    "dry_branches_medium_01",
+    "fern_02",
+    "fern_proxy",
+    "fir_bark",
+    "fir_dead_branches",
+    "fir_sapling_branches",
+    "fir_trunk_01",
+    "fir_trunk_03",
+    "fir_twig",
+    "grass_medium_01",
+    "grass_proxy",
+    "grass_proxy_lod1",
+    "leaves",
+    "main_terrain",
+    "montaigle_ruins_01",
+    "montaigle_ruins_02",
+    "montaigle_ruins_03",
+    "moss_01",
+    "moss_proxy",
+    "moss_proxy_lod1",
+    "pine_bark",
+    "pine_cover",
+    "pine_dead_branches",
+    "pine_trunk_01",
+    "pine_trunk_01.001",
+    "pine_trunk_02",
+    "pine_trunk_02.001",
+    "pine_trunk_03",
+    "pine_trunk_04",
+    "pine_twig",
+    "pine_twig.001",
+    "proxy_bark",
+    "proxy_leaves_fir",
+    "proxy_leaves_pine",
+    "river_flow",
+    "rock_moss_set_01",
+    "rock_moss_set_02",
+    "rock_proxy",
+    "rock_proxy_lod1",
+    "tree_roots_01",
+    "tree_roots_02",
+    "tree_trunk",
+    "tree_trunk.001",
+    "tree_trunk_lod_0",
+    "tree_trunk_lod_1",
+    "tree_trunk_proxy_lod1"
+  ],
+  "image_names": [
+    "Render Result",
+    "Viewer Node",
+    "dead_tree_diff.png",
+    "dead_tree_disp.png",
+    "dead_tree_nor_gl.png",
+    "dead_tree_rough.png",
+    "dead_tree_tiled_diff.png",
+    "dead_tree_tiled_disp.png",
+    "dead_tree_tiled_nor_gl.png",
+    "dead_tree_tiled_rough.png",
+    "dry_branches_medium_01_diff.png",
+    "dry_branches_medium_01_nor_gl.png",
+    "dry_branches_medium_01_rough.png",
+    "evening_road_01_puresky_8k.exr",
+    "fern_02_alpha.png",
+    "fern_02_diff.png",
+    "fern_02_nor_gl.png",
+    "fern_02_rough.png",
+    "fir_bark_diff.png",
+    "fir_bark_diff.png.001",
+    "fir_bark_diff.png.002",
+    "fir_bark_diff.png.003",
+    "fir_bark_disp.png",
+    "fir_bark_disp.png.001",
+    "fir_bark_disp.png.002",
+    "fir_bark_disp.png.003",
+    "fir_bark_nor_gl.png",
+    "fir_bark_nor_gl.png.001",
+    "fir_bark_nor_gl.png.002",
+    "fir_bark_nor_gl.png.003",
+    "fir_bark_rough.png",
+    "fir_bark_rough.png.001",
+    "fir_bark_rough.png.002",
+    "fir_bark_rough.png.003",
+    "fir_trunk_01_diff.png",
+    "fir_trunk_01_nor_gl.png",
+    "fir_trunk_01_rough.png",
+    "fir_trunk_03_diff.png",
+    "fir_trunk_03_nor_gl.png",
+    "fir_trunk_03_rough.png",
+    "fir_twig_alpha.png.001",
+    "fir_twig_diff.png.001",
+    "fir_twig_mask01.png.001",
+    "fir_twig_nor_gl.png.001",
+    "fir_twig_rough.png.001",
+    "forest_ground_04_diff.png",
+    "forest_ground_04_disp.png",
+    "forest_ground_04_nor_gl.png",
+    "forest_ground_04_rough.png",
+    "forest_leaves_04_diff.png",
+    "forest_leaves_04_disp.png",
+    "forest_leaves_04_nor_gl.png",
+    "forest_leaves_04_rough.png",
+    "grass_medium_01_alpha.png",
+    "grass_medium_01_diff.png",
+    "grass_medium_01_dry_diff.png",
+    "grass_medium_01_nor_gl.png",
+    "grass_medium_01_rough.png",
+    "montaigle_ruins_01_diff.jpg",
+    "montaigle_ruins_01_nor_gl.jpg",
+    "montaigle_ruins_01_rough.jpg",
+    "montaigle_ruins_02_diff.jpg",
+    "montaigle_ruins_02_nor_gl.jpg",
+    "montaigle_ruins_02_rough.jpg",
+    "montaigle_ruins_03_diff.jpg",
+    "montaigle_ruins_03_nor_gl.jpg",
+    "montaigle_ruins_03_rough.jpg",
+    "moss_diff.png",
+    "moss_mask.png",
+    "moss_rough.png",
+    "pine_bark_diff.png",
+    "pine_bark_diff.png.001",
+    "pine_bark_diff.png.002",
+    "pine_bark_disp.png.001",
+    "pine_bark_disp.png.002",
+    "pine_bark_disp.png.003",
+    "pine_bark_nor_gl.png.001",
+    "pine_bark_nor_gl.png.002",
+    "pine_bark_nor_gl.png.003",
+    "pine_bark_rough.png.001",
+    "pine_bark_rough.png.002",
+    "pine_bark_rough.png.003",
+    "pine_cover_01_diffuse.png",
+    "pine_cover_01_diffuse_normal.png",
+    "pine_cover_01_mask.png",
+    "pine_cover_01_rough.png",
+    "pine_trunk_01_diff.png",
+    "pine_trunk_01_diff.png.001",
+    "pine_trunk_01_nor_gl.png",
+    "pine_trunk_01_nor_gl.png.001",
+    "pine_trunk_01_rough.png",
+    "pine_trunk_01_rough.png.001",
+    "pine_trunk_02_diff.png",
+    "pine_trunk_02_nor_gl.png",
+    "pine_trunk_02_rough.png",
+    "pine_trunk_03_diff.png",
+    "pine_trunk_03_nor_gl.png",
+    "pine_trunk_03_rough.png",
+    "pine_twig_alpha.png",
+    "pine_twig_alpha.png.001",
+    "pine_twig_diff.png",
+    "pine_twig_diff.png.001",
+    "pine_twig_mask.png",
+    "pine_twig_mask.png.001",
+    "pine_twig_nor_gl.png",
+    "pine_twig_nor_gl.png.001",
+    "pine_twig_rough.png",
+    "pine_twig_rough.png.001",
+    "rock_moss_set_01_diff.png",
+    "rock_moss_set_01_nor_gl.png",
+    "rock_moss_set_01_rough.png",
+    "rock_moss_set_02_diff.png",
+    "rock_moss_set_02_nor_gl.png",
+    "rock_moss_set_02_rough.png",
+    "rocky_trail_diff.png",
+    "rocky_trail_disp.png",
+    "rocky_trail_nor_gl.png",
+    "rocky_trail_rough.png",
+    "tree_roots_01_diff.png",
+    "tree_roots_01_nor_gl.png",
+    "tree_roots_01_rough.png",
+    "tree_roots_02_diff.png",
+    "tree_roots_02_nor_gl.png",
+    "tree_roots_02_rough.png",
+    "tree_trunk_diff.png",
+    "tree_trunk_disp.png",
+    "tree_trunk_nor_gl.png",
+    "tree_trunk_rough.png"
+  ],
+  "benchmark_renders": []
+}
