@@ -13,15 +13,19 @@ namespace DesertLantern
         private float nextMapPaint;
         private string vehicleHint;
         private float vehicleHintUntil;
-        private GUIStyle minimapLabel;
+        private GUIStyle vehicleHudCaptionStyle;
+        private GUIStyle navigationTitleStyle, navigationCompassStyle, navigationSectionStyle;
+        private GUIStyle navigationObjectiveStyle, navigationInstructionStyle;
         private Rect navigationPanel;
+        private bool navigationCollapsed;
 
         private void InitializeForestTravel()
         {
-            if (isMap || lan != null || world == null ||
+            if (isMap || world == null || minimap != null ||
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "ForestMotel") return;
             forestGround = Object.FindFirstObjectByType<NativeForestEnvironment>();
-            playerCar = world.CreatePlayerCar();
+            if (lan == null)
+                playerCar = world.CreatePlayerCar();
             minimap = new Texture2D(192, 144, TextureFormat.RGBA32, false, true)
             {
                 name = "Forest motel minimap", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
@@ -127,33 +131,119 @@ namespace DesertLantern
             vehicleHintUntil = Time.unscaledTime + 2.5f;
         }
 
-        private void DrawForestMinimap(float margin, float scale)
+        private void DrawForestMinimap(Rect screen, float margin, float scale)
         {
+            navigationPanel = default;
             if (minimap == null || caretaker == null) return;
             if (Time.unscaledTime >= nextMapPaint)
             {
                 RepaintMinimap();
                 nextMapPaint = Time.unscaledTime + .22f;
             }
-            const float width = 258, height = 236;
-            Rect panel = new Rect(margin, margin, width * scale, height * scale);
+
+            float uiScale = Mathf.Clamp(scale * .70f, .62f, 1.10f);
+            float padding = 8 * uiScale;
+            float panelWidth = Mathf.Min(224 * uiScale, screen.width - 2 * margin);
+            float headerHeight = 23 * uiScale;
+            float mapWidth = panelWidth - padding * 2;
+            float mapHeight = mapWidth * (144f / 192f);
+            float buttonHeight = Mathf.Max(20, 22 * uiScale);
+            float gap = 5 * uiScale;
+
+            PrepareNavigationStyles(uiScale);
+            MotelService service = Service;
+            bool hasObjective = service.GuidedFirstDay;
+            string objective = hasObjective ? FirstDayObjective(service.FirstDayStep) : "No active objective";
+            string instruction = hasObjective ? FirstDayInstruction(service) : "";
+            float sectionHeight = navigationSectionStyle.CalcHeight(new GUIContent("CURRENT OBJECTIVE"), mapWidth);
+            float objectiveHeight = navigationObjectiveStyle.CalcHeight(new GUIContent(objective), mapWidth);
+            float instructionHeight = instruction.Length == 0 ? 0 : navigationInstructionStyle.CalcHeight(
+                new GUIContent(instruction), mapWidth);
+            float bodyHeight = padding + mapHeight + gap + buttonHeight + gap + 1 + gap +
+                sectionHeight + 2 * uiScale + objectiveHeight +
+                (instructionHeight > 0 ? gap * .55f + instructionHeight : 0) + padding;
+            float panelHeight = headerHeight + (navigationCollapsed ? padding * .5f : bodyHeight);
+            Rect panel = new Rect(screen.xMax - margin - panelWidth, margin, panelWidth, panelHeight);
             navigationPanel = panel;
-            DrawPanelFill(panel, new Color32(32, 43, 35, 248));
-            DrawMapCaption(new Rect(panel.x + 14 * scale, panel.y + 5 * scale,
-                panel.width - 28 * scale, 28 * scale), "◉  FOREST COUNTY                         N", scale * 1.06f);
-            Rect mapRect = new Rect(panel.x + 10 * scale, panel.y + 34 * scale,
-                panel.width - 20 * scale, 146 * scale);
-            GUI.DrawTexture(mapRect, minimap, ScaleMode.StretchToFill, false);
-            DrawPanelFill(new Rect(mapRect.x + 5 * scale, mapRect.y + 4 * scale, 44 * scale, 22 * scale), new Color(0.10f, .16f, .12f, .86f));
-            DrawMapCaption(new Rect(mapRect.x + 8 * scale, mapRect.y + 4 * scale, 40 * scale, 22 * scale), "N ↑", scale * .86f);
-            DrawPlayerArrow(mapRect, scale);
-            DrawCarMarker(mapRect, scale);
-            float buttonY = panel.yMax - 41 * scale;
-            float buttonWidth = (panel.width - 30 * scale) * .5f;
-            if (MotelHudButton(new Rect(panel.x + 10 * scale, buttonY, buttonWidth, 32 * scale),
-                "World Map", scale, HudIcon.Map)) LeaveProperty();
-            if (MotelHudButton(new Rect(panel.x + 20 * scale + buttonWidth, buttonY, buttonWidth, 32 * scale),
-                "Menu", scale, HudIcon.Menu)) SetSettingsVisible(true);
+            DrawPanelFill(panel, new Color(0.62f, .53f, .35f, .66f));
+            Rect inner = new Rect(panel.x + 1, panel.y + 1, panel.width - 2, panel.height - 2);
+            DrawPanelFill(inner, new Color32(30, 42, 34, 242));
+
+            Rect header = new Rect(inner.x + padding, inner.y + 1, inner.width - padding * 2, headerHeight - 2);
+            float collapseWidth = 14 * uiScale;
+            float compassWidth = 34 * uiScale;
+            GUI.Label(new Rect(header.x, header.y, header.width - compassWidth - collapseWidth,
+                header.height), "FOREST COUNTY", navigationTitleStyle);
+            GUI.Label(new Rect(header.xMax - compassWidth - collapseWidth, header.y, compassWidth,
+                header.height), "N ↑", navigationCompassStyle);
+            GUI.Label(new Rect(header.xMax - collapseWidth, header.y, collapseWidth, header.height),
+                navigationCollapsed ? "▾" : "▴", navigationCompassStyle);
+            if (GUI.Button(header, GUIContent.none, GUIStyle.none))
+                navigationCollapsed = !navigationCollapsed;
+
+            if (navigationCollapsed)
+                return;
+
+            float y = header.yMax + padding * .5f;
+            Rect mapRect = new Rect(inner.x + padding, y, mapWidth, mapHeight);
+            DrawPanelFill(mapRect, new Color32(39, 56, 42, 255));
+            GUI.DrawTexture(mapRect, minimap, ScaleMode.ScaleToFit, false);
+            DrawPlayerArrow(mapRect, uiScale);
+            DrawCarMarker(mapRect, uiScale);
+            y = mapRect.yMax + gap;
+            float buttonGap = 5 * uiScale;
+            float buttonWidth = (inner.width - padding * 2 - buttonGap) * .5f;
+            if (MotelHudButton(new Rect(inner.x + padding, y, buttonWidth, buttonHeight),
+                "World Map", uiScale, HudIcon.Map)) LeaveProperty();
+            if (MotelHudButton(new Rect(inner.x + padding + buttonWidth + buttonGap, y,
+                buttonWidth, buttonHeight), "Menu", uiScale, HudIcon.Menu)) SetSettingsVisible(true);
+
+            y += buttonHeight + gap;
+            DrawPanelFill(new Rect(inner.x + padding, y, mapWidth, 1), new Color(.70f, .61f, .43f, .55f));
+            y += gap;
+            GUI.Label(new Rect(inner.x + padding, y, mapWidth, sectionHeight),
+                "CURRENT OBJECTIVE", navigationSectionStyle);
+            y += sectionHeight + 2 * uiScale;
+            GUI.Label(new Rect(inner.x + padding, y, mapWidth, objectiveHeight), objective, navigationObjectiveStyle);
+            y += objectiveHeight;
+            if (instructionHeight > 0)
+            {
+                y += gap * .55f;
+                Rect instructionRect = new Rect(inner.x + padding, y, mapWidth, instructionHeight);
+                if (instructionRect.Contains(Event.current.mousePosition))
+                    DrawPanelFill(instructionRect, new Color(.70f, .61f, .43f, .10f));
+                GUI.Label(instructionRect, instruction, navigationInstructionStyle);
+                if (GUI.Button(instructionRect, GUIContent.none, GUIStyle.none))
+                    FollowFirstDay(service.FirstDayStep, service);
+            }
+        }
+
+        private void PrepareNavigationStyles(float scale)
+        {
+            navigationTitleStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            navigationCompassStyle ??= new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleRight,
+                fontStyle = FontStyle.Bold
+            };
+            navigationSectionStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            navigationObjectiveStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, fontStyle = FontStyle.Bold };
+            navigationInstructionStyle ??= new GUIStyle(GUI.skin.label)
+            {
+                wordWrap = true,
+                alignment = TextAnchor.UpperLeft
+            };
+            navigationTitleStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(12 * scale));
+            navigationCompassStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(10 * scale));
+            navigationSectionStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
+            navigationObjectiveStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(11 * scale));
+            navigationInstructionStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(10 * scale));
+            navigationTitleStyle.normal.textColor = new Color32(239, 219, 177, 255);
+            navigationCompassStyle.normal.textColor = new Color32(206, 187, 143, 255);
+            navigationSectionStyle.normal.textColor = new Color32(190, 168, 117, 255);
+            navigationObjectiveStyle.normal.textColor = new Color32(246, 239, 217, 255);
+            navigationInstructionStyle.normal.textColor = new Color32(209, 216, 201, 255);
+            navigationInstructionStyle.hover.textColor = Color.white;
         }
 
         private void RepaintMinimap()
@@ -237,10 +327,23 @@ namespace DesertLantern
                 width, height);
             DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
             string gear = playerCar.Speed > .18f ? "D" : playerCar.Speed < -.18f ? "R" : "P";
-            DrawMapCaption(new Rect(prompt.x + 10 * scale, prompt.y + 4 * scale, prompt.width - 20 * scale, 26 * scale),
+            DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y + 4 * scale, prompt.width - 20 * scale, 26 * scale),
                 $"{Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h   ·   {gear}   ·   E exit", scale * 1.02f);
-            DrawMapCaption(new Rect(prompt.x + 10 * scale, prompt.y + 33 * scale, prompt.width - 20 * scale, 32 * scale),
+            DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y + 33 * scale, prompt.width - 20 * scale, 32 * scale),
                 "W accelerate · S brake/reverse\nA/D steer · Space handbrake", scale * .78f);
+        }
+
+        private void DrawVehicleCaption(Rect rect, string text, float scale)
+        {
+            vehicleHudCaptionStyle ??= new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                clipping = TextClipping.Clip
+            };
+            vehicleHudCaptionStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt((largeText ? 16 : 13) * scale));
+            vehicleHudCaptionStyle.normal.textColor = new Color32(253, 233, 195, 255);
+            GUI.Label(rect, text, vehicleHudCaptionStyle);
         }
 
         private void LeaveProperty()
@@ -260,19 +363,6 @@ namespace DesertLantern
                 SaveLanMotel();
                 lan.Stop("Left the LAN motel.");
             }
-        }
-
-        private void DrawMapCaption(Rect rect, string text, float scale)
-        {
-            minimapLabel ??= new GUIStyle(GUI.skin.label)
-            {
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleLeft,
-                clipping = TextClipping.Clip
-            };
-            minimapLabel.fontSize = Mathf.Max(9, Mathf.RoundToInt((largeText ? 16 : 13) * scale));
-            minimapLabel.normal.textColor = new Color32(253, 233, 195, 255);
-            GUI.Label(rect, text, minimapLabel);
         }
 
         private static void DrawPanelFill(Rect rect, Color color)

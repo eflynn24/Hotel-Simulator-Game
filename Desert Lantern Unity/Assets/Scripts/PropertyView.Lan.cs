@@ -282,6 +282,7 @@ namespace DesertLantern
                     {
                         caretaker = existing.Walker;
                         yaw = state.Pose.Rotation.eulerAngles.y;
+                        InitializeForestTravel();
                         PlaceCamera(1);
                     }
                 }

@@ -5,7 +5,6 @@ namespace DesertLantern
     public sealed partial class PropertyView
     {
         private const byte OpeningDayAction = 36;
-        private Rect guidePanel;
 
         private static string FirstDayObjective(FirstDay step) => step switch
         {
@@ -78,15 +77,9 @@ namespace DesertLantern
                 DrawFittedText(area, service.OpenForBusiness ? "Open for Business" : "Closed · Complete room preparation", label);
         }
 
-        private void DrawFirstDayGuide(Rect screen, float scale, float margin)
+        private string FirstDayInstruction(MotelService service)
         {
-            guidePanel = default;
-            MotelService service = Service;
-            if (Modal || !service.GuidedFirstDay)
-                return;
-
-            FirstDay step = service.FirstDayStep;
-            string hint = step switch
+            return service.FirstDayStep switch
             {
                 FirstDay.FindReception => "WASD or click to move. Head to reception.",
                 FirstDay.OpenComputer => "Go behind the counter and press E to view your funds.",
@@ -105,14 +98,6 @@ namespace DesertLantern
                 FirstDay.Upgrade => "Buy premium bedding from the reception computer.",
                 _ => ""
             };
-            float width = Mathf.Min(390 * scale, screen.width - 2 * margin);
-            guidePanel = new Rect(screen.xMax - margin - width, margin + 52 * scale, width, 62 * scale);
-            DeskFrame(guidePanel, DeskShell, DeskTrim, 6 * scale, 1);
-            DrawFittedText(new Rect(guidePanel.x + 10 * scale, guidePanel.y, width - 20 * scale, 26 * scale),
-                FirstDayObjective(step), detail);
-            if (BookingButton(new Rect(guidePanel.x + 6 * scale, guidePanel.y + 28 * scale,
-                width - 12 * scale, 27 * scale), hint, DeskSurface))
-                FollowFirstDay(step, service);
         }
 
         private void FollowFirstDay(FirstDay step, MotelService service)

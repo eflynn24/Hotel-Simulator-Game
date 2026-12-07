@@ -797,11 +797,11 @@ namespace DesertLantern
                 return;
 
             PrepareStyles(scale);
-            if (!isMap && (forestGround == null || AtBudgetHotel))
+            if (!isMap && minimap == null)
                 Fill(screen, new Color(0, 0, 0, 1 - brightness));
             float margin = 24 * scale;
             GUI.enabled = !Modal;
-            if (!isMap)
+            if (!isMap && minimap == null)
             {
                 bool settings = AtBudgetHotel
                     ? DrawButton(new Rect(width - margin - 96 * scale, margin, 96 * scale, 44 * scale), "Menu")
@@ -859,7 +859,7 @@ namespace DesertLantern
             if (caretaker == null)
                 return;
 
-            DrawForestMinimap(margin, scale);
+            DrawForestMinimap(screen, margin, scale);
 
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
@@ -922,14 +922,12 @@ namespace DesertLantern
             bool shortage = !reservations.GuidedFirstDay && reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
             if (shortage && MotelHudButton(lowStock, $"Low stock · {reservations.Towels} clean towels remaining · Order supplies", scale, HudIcon.Warning))
                 GoToComputer(SuppliesTab);
-            if (!Driving) DrawFirstDayGuide(screen, scale, margin);
             if ((!shortage || !lowStock.Contains(Event.current.mousePosition)) &&
                 (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) &&
                 !speed.Contains(Event.current.mousePosition) && !hudActionPrompt.Contains(Event.current.mousePosition) &&
                 !contextPrompt.Contains(Event.current.mousePosition) &&
                 !navigationPanel.Contains(Event.current.mousePosition) &&
-                !housekeepingPanel.Contains(Event.current.mousePosition) &&
-                !guidePanel.Contains(Event.current.mousePosition))
+                !housekeepingPanel.Contains(Event.current.mousePosition))
                 HandleWorldClick();
         }
 
