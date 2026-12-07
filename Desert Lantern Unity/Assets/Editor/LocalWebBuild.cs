@@ -59,7 +59,7 @@ namespace DesertLantern.Editor
             string html = File.ReadAllText(path);
             foreach (string name in new[]
             {
-                "Web.data.unityweb", "Web.framework.js.unityweb", "Web.wasm.unityweb"
+                "Web.loader.js", "Web.data.unityweb", "Web.framework.js.unityweb", "Web.wasm.unityweb"
             })
                 html = html.Replace($"/{name}\"", $"/{name}?v={revision}\"");
 

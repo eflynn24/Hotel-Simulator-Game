@@ -10,18 +10,27 @@ namespace DesertLantern
         private Quaternion[] wheelRest;
         private float wheelSpin;
         private BoxCollider body;
+        private Rigidbody physicsBody;
+        private NativeForestEnvironment terrain;
+        private float throttleInput, steeringInput, steering;
+        private bool handbrake;
 
         public float Speed { get; private set; }
         public bool Occupied { get; set; }
         public Vector3 Position => transform.position;
         public Quaternion Heading => transform.rotation;
 
-        public void Initialize(Transform visual)
+        public void Initialize(Transform visual, NativeForestEnvironment ground)
         {
+            terrain = ground;
             body = gameObject.AddComponent<BoxCollider>();
             body.center = new Vector3(0, .66f, 0);
             body.size = new Vector3(1.88f, 1.32f, 4.32f);
             gameObject.layer = MotelWorld.SolidLayer;
+            physicsBody = gameObject.AddComponent<Rigidbody>();
+            physicsBody.isKinematic = true;
+            physicsBody.interpolation = RigidbodyInterpolation.Interpolate;
+            physicsBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             wheels = new Transform[4];
             int index = 0;
             foreach (Transform part in visual.GetComponentsInChildren<Transform>(true))
@@ -32,46 +41,54 @@ namespace DesertLantern
                 if (wheels[i] != null) wheelRest[i] = wheels[i].localRotation;
         }
 
-        public void Drive(float acceleration, float steering, bool brake, float delta, NativeForestEnvironment terrain)
+        public void SetControls(float throttle, float steer, bool brake)
+        {
+            throttleInput = Mathf.Clamp(throttle, -1, 1);
+            steeringInput = Mathf.Clamp(steer, -1, 1);
+            handbrake = brake;
+        }
+
+        private void FixedUpdate() => DriveStep(Time.fixedDeltaTime);
+
+        private void DriveStep(float delta)
         {
             if (delta <= 0) return;
-            float target = brake ? 0 : acceleration > .05f ? 15.5f : acceleration < -.05f ? -4.3f : 0;
-            float response = brake ? 22f : Mathf.Abs(acceleration) > .05f ? 5.1f : 2.4f;
+            float target = handbrake ? 0 : throttleInput > .05f ? 15.5f :
+                throttleInput < -.05f ? Speed > .12f ? 0 : -4.3f : 0;
+            float response = handbrake ? 25f : Mathf.Abs(throttleInput) > .05f ? 4.8f : 2.0f;
             Speed = Mathf.MoveTowards(Speed, target, response * delta);
             if (Mathf.Abs(Speed) < .025f) Speed = 0;
 
-            float steeringAuthority = Mathf.Clamp01(Mathf.Abs(Speed) / 2.0f);
-            int steps = Mathf.Max(1, Mathf.CeilToInt(delta / .08f));
-            float subDelta = delta / steps;
-            for (int step = 0; step < steps; step++)
+            steering = Mathf.MoveTowards(steering, steeringInput, 5.5f * delta);
+            float steeringAuthority = Mathf.Lerp(.36f, 1f, Mathf.Clamp01(Mathf.Abs(Speed) / 4f));
+            float steerAngle = steering * 29f * steeringAuthority;
+            float yawDelta = Speed / 2.72f * Mathf.Tan(steerAngle * Mathf.Deg2Rad) * Mathf.Rad2Deg * delta;
+            Quaternion nextRotation = physicsBody.rotation * Quaternion.Euler(0, yawDelta, 0);
+            Vector3 candidate = physicsBody.position + nextRotation * Vector3.forward * (Speed * delta);
+            candidate.y = GroundHeight(candidate) + .035f;
+            int count = Physics.OverlapBoxNonAlloc(candidate + Vector3.up * .68f,
+                new Vector3(.92f, .63f, 2.12f), overlaps, nextRotation, 1 << MotelWorld.SolidLayer,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
-                float yawDelta = steering * 37f * steeringAuthority * Mathf.Sign(Mathf.Abs(Speed) < .15f ? 1 : Speed) * subDelta;
-                Quaternion nextRotation = transform.rotation * Quaternion.Euler(0, yawDelta, 0);
-                Vector3 candidate = transform.position + nextRotation * Vector3.forward * (Speed * subDelta);
-                int count = Physics.OverlapBoxNonAlloc(candidate + Vector3.up * .68f,
-                    new Vector3(.92f, .63f, 2.12f), overlaps, nextRotation, 1 << MotelWorld.SolidLayer,
-                    QueryTriggerInteraction.Ignore);
-                bool blocked = false;
-                for (int i = 0; i < count; i++)
+                Collider hit = overlaps[i];
+                overlaps[i] = null;
+                if (hit != null && hit != body && !hit.transform.IsChildOf(transform))
                 {
-                    Collider hit = overlaps[i];
-                    overlaps[i] = null;
-                    if (hit != null && hit != body && !hit.transform.IsChildOf(transform)) blocked = true;
+                    Speed = 0;
+                    return;
                 }
-                if (blocked) { Speed = 0; return; }
-                transform.SetPositionAndRotation(candidate, nextRotation);
             }
-            Vector3 grounded = transform.position;
-            grounded.y = GroundHeight(grounded, terrain) + .035f;
-            transform.position = grounded;
+
+            physicsBody.MovePosition(candidate);
+            physicsBody.MoveRotation(nextRotation);
             wheelSpin += Speed * delta / .32f * Mathf.Rad2Deg;
             for (int i = 0; i < wheels.Length; i++)
             {
                 Transform wheel = wheels[i];
                 if (wheel == null) continue;
                 bool front = wheel.name.StartsWith("Wheel_F");
-                wheel.localRotation = wheelRest[i] * Quaternion.Euler(wheelSpin,
-                    front ? steering * 22f * steeringAuthority : 0, 0);
+                wheel.localRotation = wheelRest[i] * Quaternion.Euler(wheelSpin, front ? steerAngle : 0, 0);
             }
         }
 
@@ -91,7 +108,7 @@ namespace DesertLantern
             return clear;
         }
 
-        private static float GroundHeight(Vector3 point, NativeForestEnvironment terrain)
+        private float GroundHeight(Vector3 point)
         {
             float sum = 0;
             int hits = 0;

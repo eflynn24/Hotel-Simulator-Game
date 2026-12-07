@@ -24,6 +24,8 @@ namespace DesertLantern
         private readonly Queue<Vector3> walkRoute = new Queue<Vector3>();
         private readonly Queue<Vector3> guestRoute = new Queue<Vector3>();
         private Vector3 previousMouse;
+        private Vector2 pointerDownPosition;
+        private bool orbitDragging, suppressWorldClick;
         private float yaw;
         private float pitch = 9;
         private float nextGuestDelay;
@@ -137,21 +139,36 @@ namespace DesertLantern
             UpdateFirstDay();
             CheckComputerDestination();
             Vector3 mouse = Input.mousePosition;
-            if (!Modal && caretaker != null)
+            if ((!Modal || Driving) && caretaker != null)
             {
                 bool vehicleAction = UpdateDrivingInput(delta);
-                if (!Driving && Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
+                if (Input.GetMouseButtonDown(0))
+                {
+                    pointerDownPosition = Input.mousePosition;
+                    orbitDragging = false;
+                    suppressWorldClick = false;
+                }
+                if (Input.GetMouseButton(0) && (orbitDragging ||
+                    ((Vector2)mouse - pointerDownPosition).sqrMagnitude > 25f))
+                {
+                    orbitDragging = true;
+                    suppressWorldClick = true;
+                    Vector3 offset = mouse - previousMouse;
+                    yaw += offset.x * .20f;
+                    if (firstPerson)
+                        firstPersonPitch = Mathf.Clamp(firstPersonPitch - offset.y * .16f, -65f, 65f);
+                    else
+                        pitch = Mathf.Clamp(pitch - offset.y * .16f, 6, 61);
+                }
+                if (Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
                 {
                     Vector3 offset = mouse - previousMouse;
-                    yaw += offset.x * .23f;
-                    if (firstPerson)
-                        firstPersonPitch = Mathf.Clamp(firstPersonPitch - offset.y * .18f, -65f, 65f);
-                    else
-                        pitch = Mathf.Clamp(pitch - offset.y * .18f, 6, 61);
+                    yaw += offset.x * .20f;
+                    pitch = Mathf.Clamp(pitch - offset.y * .16f, 6, 61);
                 }
                 if (!Driving && (lan == null || lan.IsHost))
                     UpdateWalk(delta);
-                if (lan == null)
+                if (lan == null && !Modal)
                     UpdateGuest(delta);
                 if (!Driving && Input.GetKeyDown(KeyCode.V))
                     TogglePerspective();
@@ -255,12 +272,14 @@ namespace DesertLantern
                 view.fieldOfView = 62;
             Vector3 direction = orbit * Vector3.back;
             float distance = indoors ? 2.95f : 5.55f;
-            if (Physics.SphereCast(focus, .17f, direction, out RaycastHit hit, distance, 1 << MotelWorld.SolidLayer))
+            if (Physics.SphereCast(focus, .17f, direction, out RaycastHit hit, distance,
+                (1 << MotelWorld.SolidLayer) | (1 << MotelWorld.GroundLayer)))
                 distance = Mathf.Max(.32f, hit.distance - .10f);
             Vector3 desired = focus + direction * distance;
             Vector3 next = Vector3.Lerp(cameraTransform.position, desired, blend);
             Vector3 offset = next - focus;
-            if (Physics.SphereCast(focus, .14f, offset.normalized, out RaycastHit corner, offset.magnitude, 1 << MotelWorld.SolidLayer))
+            if (Physics.SphereCast(focus, .14f, offset.normalized, out RaycastHit corner, offset.magnitude,
+                (1 << MotelWorld.SolidLayer) | (1 << MotelWorld.GroundLayer)))
                 next = focus + offset.normalized * Mathf.Max(.29f, corner.distance - .07f);
             cameraTransform.SetPositionAndRotation(next, leavingComputer > 0 ? cameraTransform.rotation : orbit);
             caretaker.HideForCloseCamera((next - focus).sqrMagnitude < 1.13f * 1.13f);
@@ -689,7 +708,7 @@ namespace DesertLantern
         private void HandleWorldClick()
         {
             Event current = Event.current;
-            if (!GUI.enabled || current.type != EventType.MouseDown || current.button != 0)
+            if (!GUI.enabled || current.type != EventType.MouseUp || current.button != 0 || suppressWorldClick)
                 return;
             Vector2 p = current.mousePosition;
             var ray = view.ScreenPointToRay(new Vector3(p.x, Screen.height - p.y, 0));
@@ -776,7 +795,7 @@ namespace DesertLantern
                 return;
 
             PrepareStyles(scale);
-            if (!isMap)
+            if (!isMap && (forestGround == null || AtBudgetHotel))
                 Fill(screen, new Color(0, 0, 0, 1 - brightness));
             float margin = 24 * scale;
             GUI.enabled = !Modal;
@@ -817,25 +836,9 @@ namespace DesertLantern
 
         private void DrawExterior(Rect screen, float margin, float scale)
         {
-            if (MotelHudButton(new Rect(margin, margin, 137 * scale, 34 * scale),
+            if (minimap == null && MotelHudButton(new Rect(margin, margin, 137 * scale, 34 * scale),
                 lan == null ? "Back to map" : "Leave LAN", scale, HudIcon.Map))
-            {
-                if (lan == null)
-                {
-                    Campaign.Motel.RecoverHousekeepingCart(LocalWorker);
-                    Campaign.Motel.ReleaseGuestTasks(LocalWorker);
-                    Campaign.Motel.ReleaseOperations(LocalWorker);
-                    Campaign.Motel.RecoverBag(LocalWorker);
-                    Campaign.Motel.RecoverSupply(LocalWorker);
-                    Campaign.Save();
-                    PropertyTravelManager.ReturnToCounty();
-                }
-                else
-                {
-                    SaveLanMotel();
-                    lan.Stop("Left the LAN motel.");
-                }
-            }
+                LeaveProperty();
             if (lan != null)
             {
                 string status = lan.IsHost
@@ -884,8 +887,9 @@ namespace DesertLantern
                 CycleClockSpeed();
             DrawServiceAction(screen, scale);
             DrawContextPrompt(screen, scale);
-            DrawVehiclePrompt(scale);
-            float noticeBase = margin + 230 * scale;
+            if (Driving)
+                DrawVehiclePrompt(screen, margin, scale);
+            float noticeBase = margin + 288 * scale;
             int confirmedOnline = reservations.ConfirmedOnlineBookings;
             if (seenOnlineBookings >= 0 && confirmedOnline > seenOnlineBookings)
             {
@@ -916,11 +920,12 @@ namespace DesertLantern
             bool shortage = !reservations.GuidedFirstDay && reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
             if (shortage && MotelHudButton(lowStock, $"Low stock · {reservations.Towels} clean towels remaining · Order supplies", scale, HudIcon.Warning))
                 GoToComputer(SuppliesTab);
-            DrawFirstDayGuide(screen, scale, margin);
+            if (!Driving) DrawFirstDayGuide(screen, scale, margin);
             if ((!shortage || !lowStock.Contains(Event.current.mousePosition)) &&
                 (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) &&
                 !speed.Contains(Event.current.mousePosition) && !hudActionPrompt.Contains(Event.current.mousePosition) &&
                 !contextPrompt.Contains(Event.current.mousePosition) &&
+                !navigationPanel.Contains(Event.current.mousePosition) &&
                 !housekeepingPanel.Contains(Event.current.mousePosition) &&
                 !guidePanel.Contains(Event.current.mousePosition))
                 HandleWorldClick();

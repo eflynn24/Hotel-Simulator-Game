@@ -210,12 +210,6 @@ namespace DesertLantern
             Box("Planter topsoil", new Vector3(-13.35f, .205f, -9.9f),
                 new Vector3(3.52f, .10f, 2.47f), gravel != null ? gravel : sand);
             Box("Driveway shoulder", new Vector3(9.28f, -.05f, -12.91f), new Vector3(7.78f, .12f, 4.05f), asphalt);
-            for (int i = 0; i < 4; i++)
-            {
-                var bollard = Cylinder("Yellow driveway bollard", new Vector3(5.0f + 2.9f * (i % 2), .42f, -11.9f - (i / 2) * 1.3f),
-                    new Vector3(.057f, .42f, .057f), cream, SolidLayer);
-                bollard.transform.rotation = Quaternion.Euler(0, 0, (i - 1) * 2f);
-            }
         }
 
         private void BuildPlanting()
@@ -419,7 +413,7 @@ namespace DesertLantern
             visual.localPosition = Vector3.zero;
             visual.localRotation = Quaternion.identity;
             var vehicle = car.gameObject.AddComponent<PlayerCar>();
-            vehicle.Initialize(visual);
+            vehicle.Initialize(visual, nativeEnvironment);
             return vehicle;
         }
 

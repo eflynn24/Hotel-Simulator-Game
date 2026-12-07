@@ -14,6 +14,7 @@ namespace DesertLantern
         private string vehicleHint;
         private float vehicleHintUntil;
         private GUIStyle minimapLabel;
+        private Rect navigationPanel;
 
         private void InitializeForestTravel()
         {
@@ -59,7 +60,7 @@ namespace DesertLantern
             {
                 float acceleration = Modal ? 0 : Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
                 float steering = Modal ? 0 : Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
-                playerCar.Drive(acceleration, steering, Input.GetKey(KeyCode.Space), delta, forestGround);
+                playerCar.SetControls(acceleration, steering, Input.GetKey(KeyCode.Space));
                 Vector3 seat = playerCar.Position + playerCar.Heading * new Vector3(-.34f, .91f, .22f);
                 caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, seat, delta);
             }
@@ -106,16 +107,17 @@ namespace DesertLantern
         private void PlaceDrivingCamera(float blend)
         {
             if (playerCar == null || view == null) return;
-            Vector3 focus = playerCar.Position + Vector3.up * 2.0f + playerCar.Heading * Vector3.forward * 2.4f;
-            Vector3 desired = playerCar.Position - playerCar.Heading * Vector3.forward * 6.4f + Vector3.up * 3.45f;
-            Vector3 offset = desired - focus;
+            Vector3 focus = playerCar.Position + Vector3.up * 1.45f;
+            Quaternion orbit = Quaternion.Euler(Mathf.Clamp(pitch, 8f, 48f), yaw, 0f);
+            Vector3 offset = orbit * Vector3.back * 6.4f;
+            Vector3 desired = focus + offset;
             if (Physics.SphereCast(focus, .22f, offset.normalized, out RaycastHit hit,
-                offset.magnitude, 1 << MotelWorld.SolidLayer))
+                offset.magnitude, (1 << MotelWorld.SolidLayer) | (1 << MotelWorld.GroundLayer)))
                 desired = focus + offset.normalized * Mathf.Max(1.1f, hit.distance - .25f);
             view.transform.position = Vector3.Lerp(view.transform.position, desired, blend);
             view.transform.rotation = Quaternion.Slerp(view.transform.rotation,
                 Quaternion.LookRotation(focus - view.transform.position), blend);
-            view.fieldOfView = Mathf.Lerp(view.fieldOfView, 64f, blend);
+            view.fieldOfView = Mathf.Lerp(view.fieldOfView, 62f, blend);
             caretaker.HideForCloseCamera(true);
         }
 
@@ -133,21 +135,25 @@ namespace DesertLantern
                 RepaintMinimap();
                 nextMapPaint = Time.unscaledTime + .22f;
             }
-            const float width = 176, height = 132;
-            Rect panel = new Rect(margin, margin + 42 * scale, width * scale, height * scale);
-            DrawPanelFill(panel, new Color32(29, 38, 31, 242));
-            Rect mapRect = new Rect(panel.x + 3 * scale, panel.y + 3 * scale,
-                panel.width - 6 * scale, panel.height - 22 * scale);
+            const float width = 258, height = 236;
+            Rect panel = new Rect(margin, margin, width * scale, height * scale);
+            navigationPanel = panel;
+            DrawPanelFill(panel, new Color32(32, 43, 35, 248));
+            DrawMapCaption(new Rect(panel.x + 14 * scale, panel.y + 5 * scale,
+                panel.width - 28 * scale, 28 * scale), "◉  FOREST COUNTY                         N", scale * 1.06f);
+            Rect mapRect = new Rect(panel.x + 10 * scale, panel.y + 34 * scale,
+                panel.width - 20 * scale, 146 * scale);
             GUI.DrawTexture(mapRect, minimap, ScaleMode.StretchToFill, false);
-            DrawPanelFill(new Rect(mapRect.x, mapRect.y, mapRect.width, 16 * scale), new Color(0.10f, .16f, .12f, .88f));
-            DrawMapCaption(new Rect(mapRect.x + 6 * scale, mapRect.y, 120 * scale, 16 * scale), "FOREST  ·  N", scale);
+            DrawPanelFill(new Rect(mapRect.x + 5 * scale, mapRect.y + 4 * scale, 44 * scale, 22 * scale), new Color(0.10f, .16f, .12f, .86f));
+            DrawMapCaption(new Rect(mapRect.x + 8 * scale, mapRect.y + 4 * scale, 40 * scale, 22 * scale), "N ↑", scale * .86f);
             DrawPlayerArrow(mapRect, scale);
             DrawCarMarker(mapRect, scale);
-            DrawPanelFill(new Rect(panel.x + 3 * scale, panel.yMax - 17 * scale,
-                panel.width - 6 * scale, 14 * scale), new Color(0, 0, 0, .72f));
-            DrawMapCaption(new Rect(panel.x + 8 * scale, panel.yMax - 17 * scale,
-                panel.width - 16 * scale, 14 * scale), Driving ? "WASD drive  ·  Space brake  ·  E exit" :
-                MotelWalker.Distance(caretaker.Position, playerCar.Position) < 2.35f ? "E enter  ·  Forest road" : "Motel  ·  Forest road", scale * .75f);
+            float buttonY = panel.yMax - 41 * scale;
+            float buttonWidth = (panel.width - 30 * scale) * .5f;
+            if (MotelHudButton(new Rect(panel.x + 10 * scale, buttonY, buttonWidth, 32 * scale),
+                "World Map", scale, HudIcon.Map)) LeaveProperty();
+            if (MotelHudButton(new Rect(panel.x + 20 * scale + buttonWidth, buttonY, buttonWidth, 32 * scale),
+                "Menu", scale, HudIcon.Menu)) SetSettingsVisible(true);
         }
 
         private void RepaintMinimap()
@@ -223,19 +229,37 @@ namespace DesertLantern
                 DrawPanelFill(new Rect(x - 3.2f * scale, y - 3.2f * scale, 6.4f * scale, 6.4f * scale), new Color32(115, 203, 218, 255));
         }
 
-        private void DrawVehiclePrompt(float scale)
+        private void DrawVehiclePrompt(Rect screen, float margin, float scale)
         {
-            if (caretaker == null || playerCar == null || Modal) return;
-            string text = Time.unscaledTime < vehicleHintUntil ? vehicleHint : null;
-            if (string.IsNullOrEmpty(text) && Driving)
-                text = $"WASD drive  ·  Space brake  ·  E exit  ·  {Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h";
-            else if (string.IsNullOrEmpty(text) && MotelWalker.Distance(caretaker.Position, playerCar.Position) < 2.35f)
-                text = "E  Enter vehicle";
-            if (string.IsNullOrEmpty(text)) return;
-            float width = 270 * scale;
-            Rect prompt = new Rect((Screen.width - width) * .5f, Screen.height - 94 * scale, width, 34 * scale);
-            DrawPanelFill(prompt, new Color(0.10f, .14f, .12f, .91f));
-            DrawMapCaption(prompt, text, scale);
+            if (caretaker == null || playerCar == null || Modal || !Driving) return;
+            float width = 228 * scale, height = 72 * scale;
+            Rect prompt = new Rect(screen.xMax - margin - width, screen.height - margin - 34 * scale - height - 8 * scale,
+                width, height);
+            DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
+            string gear = playerCar.Speed > .18f ? "D" : playerCar.Speed < -.18f ? "R" : "P";
+            DrawMapCaption(new Rect(prompt.x + 10 * scale, prompt.y + 4 * scale, prompt.width - 20 * scale, 26 * scale),
+                $"{Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h   ·   {gear}   ·   E exit", scale * 1.02f);
+            DrawMapCaption(new Rect(prompt.x + 10 * scale, prompt.y + 33 * scale, prompt.width - 20 * scale, 32 * scale),
+                "W accelerate · S brake/reverse\nA/D steer · Space handbrake", scale * .78f);
+        }
+
+        private void LeaveProperty()
+        {
+            if (lan == null)
+            {
+                Campaign.Motel.RecoverHousekeepingCart(LocalWorker);
+                Campaign.Motel.ReleaseGuestTasks(LocalWorker);
+                Campaign.Motel.ReleaseOperations(LocalWorker);
+                Campaign.Motel.RecoverBag(LocalWorker);
+                Campaign.Motel.RecoverSupply(LocalWorker);
+                Campaign.Save();
+                PropertyTravelManager.ReturnToCounty();
+            }
+            else
+            {
+                SaveLanMotel();
+                lan.Stop("Left the LAN motel.");
+            }
         }
 
         private void DrawMapCaption(Rect rect, string text, float scale)
