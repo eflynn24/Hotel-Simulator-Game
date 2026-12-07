@@ -52,10 +52,10 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=7e7e08c8214c4df79e9a55ba8605fd2e";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=pine-forest-20261206";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb",
+        dataUrl: "",
         frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
         codeUrl: buildUrl + "/Web.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
@@ -123,24 +123,38 @@
         banner.appendChild(message);
         banner.style.display = 'block';
       }
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onerror = showLaunchFailure;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
+      async function loadUnityPlayer() {
+        try {
+          const chunkCount = 7;
+          const chunks = [];
+          const progress = document.querySelector("#unity-progress-bar-full");
+          for (let i = 0; i < chunkCount; i++) {
+            const part = String(i).padStart(2, "0");
+            const response = await fetch(`${buildUrl}/Web.data.unityweb.part${part}`);
+            if (!response.ok) throw new Error(`Forest data download failed (${response.status}).`);
+            chunks.push(await response.blob());
+            progress.style.width = `${4 + 18 * (i + 1) / chunkCount}%`;
+          }
+          config.dataUrl = URL.createObjectURL(new Blob(chunks, { type: "application/octet-stream" }));
 
-              }).catch((message) => {
-                showLaunchFailure(message);
-              });
-            };
+          const script = document.createElement("script");
+          script.src = loaderUrl;
+          script.onerror = showLaunchFailure;
+          script.onload = () => {
+            createUnityInstance(canvas, config, (value) => {
+              progress.style.width = `${22 + 78 * value}%`;
+            }).then((unityInstance) => {
+              document.querySelector("#unity-loading-bar").style.display = "none";
+              document.querySelector("#unity-fullscreen-button").onclick = () => unityInstance.SetFullscreen(1);
+            }).catch(showLaunchFailure);
+          };
+          document.body.appendChild(script);
+        } catch (error) {
+          showLaunchFailure(error);
+        }
+      }
 
-      document.body.appendChild(script);
+      loadUnityPlayer();
 
     </script>
   </body>
