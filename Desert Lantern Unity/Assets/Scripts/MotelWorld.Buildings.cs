@@ -196,6 +196,21 @@ namespace DesertLantern
             }
         }
 
+        private const float StairModelOffsetY = -.13f;
+        private const float StairModelScaleY = 1.27f;
+        private const float StairModelLength = 3.98f;
+
+        // The controller walks on a continuous ramp. The feet use the imported oak tread spacing.
+        public static float StairTreadHeight(float worldZ)
+        {
+            float run = StairTop.z - StairFoot.z;
+            float modelZ = (StairFoot.z + run * .43f - worldZ) * StairModelLength / run;
+            if (modelZ > 1.63f)
+                return StairFoot.y;
+            int tread = Mathf.Clamp(Mathf.FloorToInt((1.63f - modelZ) / .25f), 0, 12);
+            return StairModelOffsetY + (.19f + tread * .19f) * StairModelScaleY;
+        }
+
         private void BuildExternalStairs()
         {
             Vector3 span = StairTop - StairFoot;
@@ -203,12 +218,17 @@ namespace DesertLantern
             float rise = span.y;
             float length = span.magnitude;
             float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
-            var collision = Box("Stair walking surface", (StairFoot + StairTop) * .5f - Vector3.up * .10f,
-                new Vector3(1.85f, .18f, length), trim, GroundLayer);
-            collision.transform.rotation = Quaternion.Euler(-angle, 0, 0);
+            // Join the landing at its front edge so the capsule does not hit a step above its step offset.
+            Vector3 walkTop = new Vector3(StairTop.x, UpperFloor, 5.14f);
+            Vector3 walkSpan = walkTop - StairFoot;
+            float walkAngle = Mathf.Atan2(walkSpan.y, walkSpan.z) * Mathf.Rad2Deg;
+            Quaternion rampRotation = Quaternion.Euler(-walkAngle, 0, 0);
+            var collision = Box("Stair walking surface", (StairFoot + walkTop) * .5f - rampRotation * Vector3.up * .09f,
+                new Vector3(1.85f, .18f, walkSpan.magnitude + .14f), trim, GroundLayer);
+            collision.transform.rotation = rampRotation;
             collision.GetComponent<MeshRenderer>().enabled = false;
-            ExteriorModel("StairFlight", new Vector3(StairFoot.x, -.13f, StairFoot.z + run * .43f),
-                new Vector3(1.90f, 1.27f, run / 3.98f), 180f,
+            ExteriorModel("StairFlight", new Vector3(StairFoot.x, StairModelOffsetY, StairFoot.z + run * .43f),
+                new Vector3(1.90f, StairModelScaleY, run / StairModelLength), 180f,
                 new Color32(101, 105, 91, 255), "Painted_White", 0f);
             Box("Upper stair landing", new Vector3(14.13f, UpperFloor - .10f, 5.97f),
                 new Vector3(3.29f, .20f, 1.66f), trim, GroundLayer);

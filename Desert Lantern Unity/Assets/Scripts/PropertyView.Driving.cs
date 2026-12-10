@@ -64,8 +64,8 @@ namespace DesertLantern
             {
                 float acceleration = Modal ? 0 : Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
                 float steering = Modal ? 0 : Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
-                playerCar.SetControls(acceleration, steering, Input.GetKey(KeyCode.Space));
-                Vector3 seat = playerCar.Position + playerCar.Heading * new Vector3(-.34f, .91f, .22f);
+                playerCar.SetControls(caretaker.SeatBlend < .99f ? 0 : acceleration, steering, Input.GetKey(KeyCode.Space));
+                Vector3 seat = PlayerDriverSeat();
                 caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, seat, delta);
             }
             return wasDriving || Driving;
@@ -79,9 +79,13 @@ namespace DesertLantern
             firstPerson = false;
             yaw = playerCar.Heading.eulerAngles.y;
             pitch = 12;
-            Vector3 seat = playerCar.Position + playerCar.Heading * new Vector3(-.34f, .91f, .22f);
-            caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, seat, .25f);
+            playerCar.OpenDoor(true);
+            caretaker.BeginBoarding();
+            caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, PlayerDriverSeat(), 0);
         }
+
+        private Vector3 PlayerDriverSeat() =>
+            playerCar.Position + playerCar.Heading * new Vector3(-.32f, .16f, -.24f);
 
         private void ExitPlayerCar()
         {
@@ -100,7 +104,8 @@ namespace DesertLantern
                 point.y = forestGround != null ? forestGround.Ground(point.x, point.z) : playerCar.Position.y;
                 if (!playerCar.ClearExit(point)) continue;
                 playerCar.Occupied = false;
-                caretaker.LeaveVehicle(point, heading);
+                playerCar.OpenDoor(Vector3.Dot(heading * Vector3.left, point - playerCar.Position) > 0);
+                caretaker.LeaveVehicle(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(point - playerCar.Position, Vector3.up)));
                 yaw = heading.eulerAngles.y;
                 walkRoute.Clear();
                 return;
@@ -122,7 +127,7 @@ namespace DesertLantern
             view.transform.rotation = Quaternion.Slerp(view.transform.rotation,
                 Quaternion.LookRotation(focus - view.transform.position), blend);
             view.fieldOfView = Mathf.Lerp(view.fieldOfView, 62f, blend);
-            caretaker.HideForCloseCamera(true);
+            caretaker.HideForCloseCamera(false);
         }
 
         private void ShowVehicleHint(string hint)
@@ -141,7 +146,7 @@ namespace DesertLantern
                 nextMapPaint = Time.unscaledTime + .22f;
             }
 
-            float uiScale = Mathf.Clamp(scale * .70f, .62f, 1.10f);
+            float uiScale = Mathf.Clamp(scale * .79f, .67f, 1.22f);
             float padding = 8 * uiScale;
             float panelWidth = Mathf.Min(224 * uiScale, screen.width - 2 * margin);
             float headerHeight = 23 * uiScale;
@@ -163,7 +168,7 @@ namespace DesertLantern
                 sectionHeight + 2 * uiScale + objectiveHeight +
                 (instructionHeight > 0 ? gap * .55f + instructionHeight : 0) + padding;
             float panelHeight = headerHeight + (navigationCollapsed ? padding * .5f : bodyHeight);
-            Rect panel = new Rect(screen.xMax - margin - panelWidth, margin, panelWidth, panelHeight);
+            Rect panel = new Rect(screen.xMin + margin, screen.yMin + margin, panelWidth, panelHeight);
             navigationPanel = panel;
             DrawPanelFill(panel, new Color(0.62f, .53f, .35f, .66f));
             Rect inner = new Rect(panel.x + 1, panel.y + 1, panel.width - 2, panel.height - 2);
@@ -220,7 +225,7 @@ namespace DesertLantern
 
         private void PrepareNavigationStyles(float scale)
         {
-            navigationTitleStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            navigationTitleStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             navigationCompassStyle ??= new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleRight,

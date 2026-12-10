@@ -9,11 +9,11 @@ namespace DesertLantern
         private static readonly float[] ParkingLanes = { -11.4f, -6.9f, 0, 7.35f, 12.5f, 17f, 22f, 27f };
         private static float ParkingRow(int room) => FloorHeight(room) > 0 ? -5.60f : 0f;
         public static Vector3 CarApproach(int room) => new Vector3(ParkingX[room], 0, -7.25f + ParkingRow(room));
-        private static Vector3 TrunkBagPosition(int room) => new Vector3(ParkingX[room], .86f, -6.38f + ParkingRow(room));
+        public static Vector3 TrunkBagPosition(int room) => new Vector3(ParkingX[room], .76f, -6.45f + ParkingRow(room));
         private readonly Rigidbody[] bags = new Rigidbody[MotelService.RoomCount];
         private readonly bool[] bagDropped = new bool[MotelService.RoomCount];
         private readonly BoxCollider[] carColliders = new BoxCollider[MotelService.RoomCount];
-        private readonly Transform[] trunks = new Transform[MotelService.RoomCount];
+        private readonly Transform[] guestCars = new Transform[MotelService.RoomCount];
         private readonly float[] doorHingeSpeed = new float[MotelService.RoomCount];
         public static readonly Vector3 DeliveryBay = new Vector3(-13.80f, 0, 1.20f);
         public static readonly Vector3 SupplyStorage = new Vector3(-14.32f, 0, 7.22f);
@@ -359,17 +359,8 @@ namespace DesertLantern
                 Vector3 position = new Vector3(ParkingX[room], 0, -4.63f + ParkingRow(room));
                 Transform car = Node("Guest vehicle for room " + (room + 101), position);
                 const float scale = .886f;
-                Transform visual = ExteriorModel("Sedan", position, Vector3.one * scale, 0, finishes[room % finishes.Length]);
-                visual.SetParent(car, true);
-                Transform trunk = Node("Luggage compartment hinge", position + new Vector3(0, .85f, -1.30f));
-                trunk.SetParent(car, true);
-                foreach (Transform part in visual.GetComponentsInChildren<Transform>())
-                    if (part.name == "Trunk_Deck")
-                    {
-                        part.SetParent(trunk, true);
-                        break;
-                    }
-                trunks[room] = trunk;
+                guestCars[room] = car;
+                guestCarVisuals[room] = new MotelSedanVisual(car, finishes[room % finishes.Length], scale);
                 if (!overview)
                 {
                     Transform collision = Node("Guest vehicle chassis collision", position + Vector3.up * .52f);
@@ -407,11 +398,7 @@ namespace DesertLantern
             Vector3 position = new Vector3(1.1f, 0f, -9.4f);
             Transform car = Node("Caretaker's sedan", position);
             car.rotation = Quaternion.Euler(0f, 126f, 0f);
-            Transform visual = ExteriorModel("Sedan", Vector3.zero, Vector3.one * .94f, 0f,
-                new Color32(73, 112, 119, 255));
-            visual.SetParent(car, false);
-            visual.localPosition = Vector3.zero;
-            visual.localRotation = Quaternion.identity;
+            var visual = new MotelSedanVisual(car, new Color32(89, 142, 151, 255), .91f);
             var vehicle = car.gameObject.AddComponent<PlayerCar>();
             vehicle.Initialize(visual, nativeEnvironment);
             return vehicle;
@@ -478,9 +465,9 @@ namespace DesertLantern
         public void ShowGuestCars(MotelService service, int arrivingRoom, float progress)
         {
             ShowRoadsideVacancy(service);
-            for (int room = 0; room < trunks.Length; room++)
+            for (int room = 0; room < guestCars.Length; room++)
             {
-                Transform sedan = trunks[room].parent;
+                Transform sedan = guestCars[room];
                 bool arriving = room == arrivingRoom;
                 bool visible = arriving || (service.ActiveRooms & (1 << room)) != 0;
                 if (sedan.gameObject.activeSelf != visible)
@@ -490,12 +477,36 @@ namespace DesertLantern
 
                 float carProgress = arriving ? progress : 1;
                 LanPose pose = GuestCarPose(room, carProgress);
+                float distance = Vector3.Distance(sedan.position, pose.Position);
+                if (arriving && carProgress < 1f && distance < 4f)
+                    guestWheelTravel[room] += distance;
+                guestCarVisuals[room].SetWheels(guestWheelTravel[room] / .30f * Mathf.Rad2Deg, 0);
                 sedan.SetPositionAndRotation(pose.Position, pose.Rotation);
                 carColliders[room].enabled = carProgress >= 1;
             }
         }
 
-        public void AnimateService(MotelService service, MotelWalker carrier, float delta)
+        private readonly MotelSedanVisual[] guestCarVisuals = new MotelSedanVisual[MotelService.RoomCount];
+        private readonly float[] guestWheelTravel = new float[MotelService.RoomCount];
+
+        public static Vector3 GuestDriverSeat(int room)
+        {
+            Vector3 parked = GuestCarPose(room, 1f).Position;
+            return parked + new Vector3(-.32f, .16f, -.24f);
+        }
+
+        public static Vector3 GuestDriverExit(int room) =>
+            GuestCarPose(room, 1f).Position + new Vector3(-1.37f, 0, .3f);
+
+        public Vector3 DoorHandle(int room, Vector3 actor)
+        {
+            Transform hinge = roomDoors[room];
+            Vector3 handle = hinge.TransformPoint(new Vector3(.97f, 1.06f, -.06f));
+            return handle + (actor - handle).normalized * .04f;
+        }
+
+        public void AnimateService(MotelService service, MotelWalker carrier, float delta,
+            int arrivalDoorRoom = -1, float arrivalDoorAngle = 0f)
         {
             foreach (Transform fan in fans)
                 fan.Rotate(0, delta * 126, 0, Space.Self);
@@ -507,12 +518,13 @@ namespace DesertLantern
                     .145f, 228f, delta);
                 hinge.localRotation = Quaternion.Euler(0, angle, 0);
             }
-            for (int room = 0; room < trunks.Length; room++)
+            for (int room = 0; room < guestCars.Length; room++)
             {
-                Transform trunk = trunks[room];
+                if (!guestCars[room].gameObject.activeSelf)
+                    continue;
                 bool open = service.Bag == LuggageStatus.InCar && service.BagRoom == room;
-                trunk.localRotation = Quaternion.RotateTowards(trunk.localRotation,
-                    Quaternion.Euler(open ? 64 : 0, 0, 0), 123f * delta);
+                float entry = room == arrivalDoorRoom ? arrivalDoorAngle : 0;
+                guestCarVisuals[room].SetPanels(open, entry, 0, delta);
             }
 
             for (int room = 0; room < bags.Length; room++)

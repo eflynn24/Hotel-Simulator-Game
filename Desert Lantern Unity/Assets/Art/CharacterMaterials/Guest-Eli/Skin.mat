@@ -28,15 +28,15 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 29bde510c4be092f7bbf80a1ce6b9d51, type: 3}
+        m_Texture: {fileID: 2800000, guid: 36ce777c46e17e566ba061e1f450081d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Cull: 2
     - _Cutoff: 0
-    - _Smoothness: 0.27
+    - _Smoothness: 0.28
     m_Colors:
-    - _Color: {r: 1, g: 0.9490196, b: 0.8509804, a: 1}
+    - _Color: {r: 1, g: 0.9490196, b: 0.8509803, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

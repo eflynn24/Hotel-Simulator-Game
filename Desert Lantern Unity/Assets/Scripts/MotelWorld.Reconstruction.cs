@@ -130,11 +130,14 @@ namespace DesertLantern
 
         private void BuildDisplayVehicles()
         {
-            Vector3 pickup = new Vector3(-2.75f, 0f, .52f);
+            Vector3 wagon = new Vector3(-2.75f, 0f, .52f);
             Vector3 covered = new Vector3(8.42f, 0f, .60f);
-            AuthoredModel("TouringPickup", pickup, Vector3.one * .96f, -6);
+            var wagonSource = Resources.Load<GameObject>("Exterior/Vehicles/MotelWagon");
+            Transform wagonVisual = Object.Instantiate(wagonSource, root).transform;
+            wagonVisual.SetLocalPositionAndRotation(wagon + Vector3.up * .646f, Quaternion.Euler(0, -6, 0));
+            wagonVisual.localScale = new Vector3(2.29f, 2.14f, 2.08f);
             ScannedProp("CoveredCar", covered, Vector3.one * .92f, 10, .010f);
-            VehicleFootprint(pickup, new Vector3(1.67f, 1.28f, 3.97f), -6);
+            VehicleFootprint(wagon, new Vector3(1.67f, 1.28f, 3.97f), -6);
             VehicleFootprint(covered, new Vector3(1.68f, 1.34f, 4.02f), 10);
         }
 

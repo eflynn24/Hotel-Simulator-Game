@@ -947,6 +947,12 @@ namespace DesertLantern
                 OpenDoors ^= (ushort)bit;
         }
 
+        public void TogglePlayerDoor(int room)
+        {
+            if (room >= 0 && room < RoomCount)
+                OpenDoors ^= (ushort)(1 << room);
+        }
+
         public void OpenDoorFromInside(int room) => OpenDoors |= (ushort)(1 << room);
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter

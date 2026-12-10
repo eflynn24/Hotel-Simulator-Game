@@ -35,3 +35,24 @@ The [House Flipper 2](https://store.steampowered.com/app/1190970/) reference inf
 The captures in `Builds/Visual Reconstruction` use matching camera positions, a 1.66 m eye height, 67° vertical field of view, the same clock minutes, and the same frame size. Chromium captures show the actual WebGL player. The rendering budget remains bounded by Built-in forward lights, compact texture sets and distance culling. Probes use static textures. The property builds its geometry at runtime, so scene lightmaps would require a different authoring workflow.
 
 The commercial comparisons are a quality target. The annex, remaining room interiors, and active guest-vehicle chassis are outside this art benchmark.
+
+## Forest Motel realism pass
+
+The play scene stays on Unity 6000.0.23f1 and the Built-in Render Pipeline. The existing room layout, forest terrain, service simulation, saves, and LAN message format remain in use.
+
+- The caretaker and four guest models were refreshed with fitted MakeHuman meshes, textured clothing, and individual body and hair profiles. The bellhop and receptionist have their own rigs and outfits. Housekeeping uses a tinted work uniform. June's hooded jacket was downloaded individually from the source archive. [MakeHuman asset license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md), [Elvaerwyn's hooded sweat jacket, CC BY](https://static.makehumancommunity.org/assets/assetpacks/shirts02.html)
+- All seven models use valid Unity Humanoid avatars. `MotelHumanoid.controller` blends the shared Ara 3D Gen idle, walk, run, turns, seated poses, and steering poses. Capsule movement remains authoritative. A humanoid IK pass follows the existing stair treads and adjusts foot, hand, and gaze targets. Guests step out of arriving cars and face the desk or player. Luggage follows the carrier's hand. Reception and housekeeping use the existing assignment and supply rules. [Ara 3D Gen](https://github.com/TuriaArt/3d-gen-TU), [Unity Humanoid retargeting](https://docs.unity3d.com/6000.0/Documentation/Manual/Retargeting.html)
+- The player and guest parking use Tevy's Family Sedan LOD1 and LOD2. The imported doors, steering pivots, wheels, and boot remain articulated. The imports use decoded mesh data and PNG textures for the project's existing glTF importer. A textured 1950s station wagon replaces the forecourt display pickup. The forecourt uses a prefiltered Forest Slope reflection cubemap, revised daylight and shadows, and eight instances of the project's fern prefabs. [Tevy Family Sedan, CC0](https://tevy.dev/models/family-sedan), [Mint 1950s station wagon, CC0](https://mint.gg/free-3d-models/1950s-classic-station-wagon), [Poly Haven Forest Slope, CC0](https://polyhaven.com/a/forest_slope)
+- Forest County's map, objective, and navigation buttons sit in the upper-left corner. Press **F** or select the on-screen door button to open or close any built room when in reach. Guest check-in, locks, and housekeeping still track their own status. **E** continues to handle context actions.
+
+### Verification
+
+The existing core gameplay suite passed 205 assertions. A live Forest Motel session passed 25 checks, including physically walking through an occupied locked room during an escort, colliding with the closed leaf, reaching the upstairs landing, boarding and exiting the sedan, retargeted motion, hand IK, and a renderer material scan. The final Play Mode console had zero errors. Reference captures are in `Builds/Realism Review`.
+
+### GitHub Pages player
+
+The browser build uses the same Forest Motel scene. Character textures have WebGL-specific size and compression settings, duplicate maps are shared, and superseded textures live outside Unity's Resources folder. The display wagon and sedans use smaller embedded texture maps. The Brotli data payload is 94.3 MiB. [Play Desert Lantern Motel](https://eflynn24.github.io/Hotel-Simulator-Game/)
+
+### Remaining issues
+
+Stairs use blended locomotion and tread IK. Cleaning and door actions use target-based reaches. These motions still have visible pose and prop alignment limits in close-ups. Guest attraction trips still use the existing pedestrian departure loop. The arrival cutaway covers guests getting out of the car, and the playable car supports boarding. Live peer-to-peer LAN and browser performance were outside this Play Mode verification. The project still reports the pre-existing unreachable-code compiler warning in `PropertyView.Lan.cs`.

@@ -6,8 +6,8 @@ namespace DesertLantern
     internal sealed class PlayerCar : MonoBehaviour
     {
         private readonly Collider[] overlaps = new Collider[24];
-        private Transform[] wheels;
-        private Quaternion[] wheelRest;
+        private MotelSedanVisual visual;
+        private float leftDoorOpenUntil, rightDoorOpenUntil;
         private float wheelSpin;
         private BoxCollider body;
         private Rigidbody physicsBody;
@@ -20,7 +20,7 @@ namespace DesertLantern
         public Vector3 Position => transform.position;
         public Quaternion Heading => transform.rotation;
 
-        public void Initialize(Transform visual, NativeForestEnvironment ground)
+        public void Initialize(MotelSedanVisual sedan, NativeForestEnvironment ground)
         {
             terrain = ground;
             body = gameObject.AddComponent<BoxCollider>();
@@ -31,15 +31,19 @@ namespace DesertLantern
             physicsBody.isKinematic = true;
             physicsBody.interpolation = RigidbodyInterpolation.Interpolate;
             physicsBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            wheels = new Transform[4];
-            int index = 0;
-            foreach (Transform part in visual.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Wheel_") && index < wheels.Length)
-                    wheels[index++] = part;
-            wheelRest = new Quaternion[wheels.Length];
-            for (int i = 0; i < wheels.Length; i++)
-                if (wheels[i] != null) wheelRest[i] = wheels[i].localRotation;
+            visual = sedan;
         }
+
+        public void OpenDoor(bool driverSide)
+        {
+            if (driverSide)
+                leftDoorOpenUntil = Time.time + .55f;
+            else
+                rightDoorOpenUntil = Time.time + .55f;
+        }
+
+        private void Update() => visual.SetPanels(false, Time.time < leftDoorOpenUntil ? 64f : 0,
+            Time.time < rightDoorOpenUntil ? 64f : 0, Time.deltaTime);
 
         public void SetControls(float throttle, float steer, bool brake)
         {
@@ -65,7 +69,7 @@ namespace DesertLantern
             float yawDelta = Speed / 2.72f * Mathf.Tan(steerAngle * Mathf.Deg2Rad) * Mathf.Rad2Deg * delta;
             Quaternion nextRotation = physicsBody.rotation * Quaternion.Euler(0, yawDelta, 0);
             Vector3 candidate = physicsBody.position + nextRotation * Vector3.forward * (Speed * delta);
-            candidate.y = GroundHeight(candidate) + .035f;
+            candidate.y = GroundHeight(candidate) + .012f;
             int count = Physics.OverlapBoxNonAlloc(candidate + Vector3.up * .68f,
                 new Vector3(.92f, .63f, 2.12f), overlaps, nextRotation, 1 << MotelWorld.SolidLayer,
                 QueryTriggerInteraction.Ignore);
@@ -83,13 +87,7 @@ namespace DesertLantern
             physicsBody.MovePosition(candidate);
             physicsBody.MoveRotation(nextRotation);
             wheelSpin += Speed * delta / .32f * Mathf.Rad2Deg;
-            for (int i = 0; i < wheels.Length; i++)
-            {
-                Transform wheel = wheels[i];
-                if (wheel == null) continue;
-                bool front = wheel.name.StartsWith("Wheel_F");
-                wheel.localRotation = wheelRest[i] * Quaternion.Euler(wheelSpin, front ? steerAngle : 0, 0);
-            }
+            visual.SetWheels(wheelSpin, steerAngle);
         }
 
         public bool ClearExit(Vector3 point)

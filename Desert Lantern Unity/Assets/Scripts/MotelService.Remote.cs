@@ -100,35 +100,38 @@ namespace DesertLantern
             ServeRequest(target);
         }
 
+        internal bool TryStaffCleaning(out int room, out CleaningTask task)
+        {
+            room = -1;
+            task = default;
+            int earliest = int.MaxValue;
+            for (int candidate = 0; candidate < RoomCapacity; candidate++)
+            {
+                if (!RoomDirty(candidate) || !EmployeeEligible(StaffRole.Housekeeper, PriorityCleaning(candidate)) ||
+                    !CanWorkOperation(OperationKind.Cleaning, candidate, GuestId(candidate)))
+                    continue;
+                int due = CleaningDeadline(candidate);
+                int score = due < 0 ? int.MaxValue - 1 : due;
+                if (score >= earliest)
+                    continue;
+                for (int step = 0; step < CleaningTaskCount; step++)
+                {
+                    if (!CanClean(candidate, (CleaningTask)step))
+                        continue;
+                    room = candidate;
+                    task = (CleaningTask)step;
+                    earliest = score;
+                    break;
+                }
+            }
+            return room >= 0;
+        }
+
         private void WorkHousekeeping(int remaining)
         {
-            while (remaining > 0)
+            while (remaining > 0 && TryStaffCleaning(out int room, out CleaningTask task))
             {
-                int room = -1;
-                int earliest = int.MaxValue;
-                CleaningTask next = default;
-                for (int candidate = 0; candidate < RoomCapacity; candidate++)
-                {
-                    if (!RoomDirty(candidate) || !EmployeeEligible(StaffRole.Housekeeper, PriorityCleaning(candidate)) ||
-                        !CanWorkOperation(OperationKind.Cleaning, candidate, GuestId(candidate)))
-                        continue;
-                    int due = CleaningDeadline(candidate);
-                    int score = due < 0 ? int.MaxValue - 1 : due;
-                    if (score >= earliest)
-                        continue;
-                    for (int step = 0; step < CleaningTaskCount; step++)
-                    {
-                        if (!CanClean(candidate, (CleaningTask)step))
-                            continue;
-                        room = candidate;
-                        next = (CleaningTask)step;
-                        earliest = score;
-                        break;
-                    }
-                }
-                if (room < 0)
-                    break;
-                Clean(room, next);
+                Clean(room, task);
                 remaining--;
             }
             if (EmployeeEligible(StaffRole.Housekeeper, false) && CanWorkOperation(OperationKind.Laundry, 0, 0))

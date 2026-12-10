@@ -32,3 +32,20 @@ https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Un
 
 Guest room furniture, fixtures, and finish credits:
 https://github.com/eflynn24/Hotel-Simulator-Game/blob/main/Desert%20Lantern%20Unity/GUEST_ROOM_ASSETS.md
+
+Forest Motel realism pass:
+Character bodies, hair, and fitted outfits use the MakeHuman CC0 asset library.
+https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+The shared animation clips are exported with Ara 3D Gen.
+https://github.com/TuriaArt/3d-gen-TU
+June's hooded sweat jacket is by Elvaerwyn, Creative Commons Attribution (CC BY).
+The motel adaptation fits the jacket to June and exports the skinned version to Unity.
+https://static.makehumancommunity.org/assets/assetpacks/shirts02.html
+
+Family Sedan by Tevy, CC0. The Unity import uses the LOD1 and LOD2 meshes and
+adapted materials and preserves doors, boot, and wheel pivots.
+https://tevy.dev/models/family-sedan
+1950s Classic Station Wagon by Mint, CC0.
+https://mint.gg/free-3d-models/1950s-classic-station-wagon
+Forest Slope reflection environment by Poly Haven, CC0.
+https://polyhaven.com/a/forest_slope

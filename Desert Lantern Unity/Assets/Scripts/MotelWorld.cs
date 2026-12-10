@@ -201,6 +201,7 @@ namespace DesertLantern
             : Resources.Load<Texture2D>("Lobby/SaguaroSunset");
 
         private Light daylightSun;
+        private ReflectionProbe forestReflections;
         private Material motelSky;
         private Light receptionWindowFill;
         private Transform clockHour;
@@ -244,15 +245,16 @@ namespace DesertLantern
                 pineHavenWorld ? 255f : 294f, daylight);
             if (nativeForestWorld)
             {
-                daylightSun.intensity = .72f * sunlight;
-                daylightSun.color = new Color(.96f, .98f, 1f);
-                daylightSun.shadowStrength = .62f;
-                RenderSettings.ambientSkyColor = Color.Lerp(new Color(.10f,.13f,.18f), new Color(.68f,.73f,.75f), daylight);
-                RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.06f,.08f,.10f), new Color(.48f,.54f,.51f), daylight);
-                RenderSettings.ambientGroundColor = Color.Lerp(new Color(.03f,.04f,.04f), new Color(.29f,.32f,.27f), daylight);
+                daylightSun.intensity = .94f * sunlight;
+                daylightSun.color = new Color(1f, .975f, .938f);
+                daylightSun.shadowStrength = .78f;
+                forestReflections.intensity = Mathf.Lerp(.10f, .72f, daylight);
+                RenderSettings.ambientSkyColor = Color.Lerp(new Color(.10f,.13f,.18f), new Color(.63f,.70f,.74f), daylight);
+                RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.06f,.08f,.10f), new Color(.39f,.46f,.44f), daylight);
+                RenderSettings.ambientGroundColor = Color.Lerp(new Color(.03f,.04f,.04f), new Color(.24f,.27f,.22f), daylight);
                 RenderSettings.fogColor = Color.Lerp(new Color(.10f,.13f,.18f), new Color(.66f,.71f,.71f), daylight);
-                RenderSettings.fogStartDistance = 100;
-                RenderSettings.fogEndDistance = 300;
+                RenderSettings.fogStartDistance = 79;
+                RenderSettings.fogEndDistance = 265;
                 camera.backgroundColor = RenderSettings.fogColor;
             }
             if (motelSky != null)
@@ -266,7 +268,7 @@ namespace DesertLantern
                 motelSky.SetColor("_Horizon", camera.backgroundColor);
                 motelSky.SetVector("_SunDirection", -daylightSun.transform.forward);
                 motelSky.SetFloat("_GoldenHour", warm);
-                if (nativeForestWorld) motelSky.SetFloat("_Overcast", .88f);
+                if (nativeForestWorld) motelSky.SetFloat("_Overcast", .77f);
             }
             foreach (Light light in outdoorLights)
                 light.intensity = Mathf.Lerp(2.6f, light.range < 8f ? .39f : 0f, daylight);
@@ -299,6 +301,18 @@ namespace DesertLantern
             sun.shadowStrength = .82f;
             sun.shadowNormalBias = .28f;
             RenderSettings.sun = daylightSun = sun;
+            if (nativeForestWorld)
+            {
+                forestReflections = Node("Forest forecourt reflection probe", new Vector3(0, 2, -13))
+                    .gameObject.AddComponent<ReflectionProbe>();
+                forestReflections.mode = ReflectionProbeMode.Custom;
+                forestReflections.customBakedTexture = Resources.Load<Cubemap>("Exterior/ForestSlope");
+                forestReflections.size = new Vector3(190, 20, 70);
+                forestReflections.blendDistance = 3f;
+                forestReflections.importance = 0;
+                sun.shadowBias = .22f;
+                sun.shadowNormalBias = .40f;
+            }
             if (!overview && Resources.Load<Shader>("MotelSky") is Shader skyShader && skyShader.isSupported)
             {
                 motelSky = new Material(skyShader);

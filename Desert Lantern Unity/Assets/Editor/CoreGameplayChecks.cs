@@ -450,6 +450,12 @@ public static partial class CoreGameplayChecks
         Call(service, "OpenDoorFromInside", 0);
         Check((Number(service, "OpenDoors") & 1) != 0 && !Yes(service, "DoorUnlocked", 0),
             "inside release opens a locked room without removing the lock");
+        Set(service, "ActiveRooms", (ushort)1);
+        Call(service, "TogglePlayerDoor", 0);
+        Check((Number(service, "OpenDoors") & 1) == 0, "player can close occupied room");
+        Call(service, "TogglePlayerDoor", 0);
+        Check((Number(service, "OpenDoors") & 1) != 0 && Number(service, "ActiveRooms") == 1 &&
+            !Yes(service, "DoorUnlocked", 0), "player can reopen an occupied room without changing check-in or key status");
     }
 
     private static void StaffingAndFinances()

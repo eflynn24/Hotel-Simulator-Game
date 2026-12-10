@@ -30,7 +30,7 @@ namespace DesertLantern
             {
                 if (bellhop == null)
                 {
-                    bellhop = CreateServiceWalker("Guest-Vic", BellhopStation);
+                    bellhop = CreateServiceWalker("Bellhop", BellhopStation);
                     bellhopTarget = bellhopProgress = BellhopStation;
                     bellhopStall = 0;
                 }
@@ -51,6 +51,7 @@ namespace DesertLantern
                     MotelWorld.NearFloor(bellhop.Position, MotelWorld.RoomDoor(service.BagRoom)) &&
                     MotelWalker.Distance(bellhop.Position, MotelWorld.RoomDoor(service.BagRoom)) < 1.35f)
                 {
+                    bellhop.ReachFor(world.DoorHandle(service.BagRoom, bellhop.Position));
                     service.ToggleDoor(service.BagRoom);
                     Service = service;
                 }
@@ -105,7 +106,15 @@ namespace DesertLantern
                 }
             }
             if (serviceVisitor != null)
+            {
                 Drive(serviceVisitor, visitorRoute, Vector3.zero, false, delta);
+                if (visitorRoute.Count == 0)
+                {
+                    Vector3 desk = new Vector3(-8.6f, 0, 7.48f);
+                    serviceVisitor.Face(desk, delta);
+                    serviceVisitor.LookAt(desk + Vector3.up * 1.53f);
+                }
+            }
         }
 
         private MotelWalker CreateServiceWalker(string model, Vector3 position)
@@ -131,7 +140,7 @@ namespace DesertLantern
             if (shared.Service.BellhopHired)
             {
                 if (bellhop == null)
-                    bellhop = new MotelWalker(transform, "Guest-Vic", shared.Bellhop.Position);
+                    bellhop = new MotelWalker(transform, "Bellhop", shared.Bellhop.Position);
                 bellhop.ApplyReplica(shared.Bellhop, delta);
             }
             else if (bellhop != null)
@@ -333,11 +342,14 @@ namespace DesertLantern
             MotelService service = Service;
             if (service.Bag == LuggageStatus.InCar && AtTrunk(service.BagRoom, position) && service.PickUp(player))
             {
+                FindCarrier(player)?.ReachFor(MotelWorld.TrunkBagPosition(service.BagRoom) + Vector3.up * .18f);
                 Service = service;
                 return true;
             }
-            if (service.Bag == LuggageStatus.Carried && AtRack(service.BagRoom, position) && service.Deliver(player))
+            int room = service.BagRoom;
+            if (service.Bag == LuggageStatus.Carried && AtRack(room, position) && service.Deliver(player))
             {
+                FindCarrier(player)?.ReachFor(MotelWorld.BagDrop(room) + Vector3.up * .80f);
                 Service = service;
                 nextGuestDelay = Mathf.Lerp(5.5f, 1.12f, service.Demand / 100f);
                 return true;
@@ -380,19 +392,20 @@ namespace DesertLantern
 
         private void ToggleDoor(int room, Vector3 position)
         {
-            if (room < 0 || room >= Guests.Length || !MotelWorld.NearFloor(position, MotelWorld.RoomDoor(room)) ||
+            MotelService service = Service;
+            if (!service.RoomBuilt(room) || !MotelWorld.NearFloor(position, MotelWorld.RoomDoor(room)) ||
                 MotelWalker.Distance(position, MotelWorld.RoomDoor(room)) > 1.5f)
                 return;
-            MotelService service = Service;
-            if (CanExitRoom(room, position) && (service.OpenDoors & (1 << room)) == 0)
-                service.OpenDoorFromInside(room);
-            else if (!escorting || Occupied != room)
-                service.ToggleDoor(room);
+            service.TogglePlayerDoor(room);
             Service = service;
         }
 
         private void RequestDoor(int room)
         {
+            if (!Service.RoomBuilt(room))
+                return;
+            Vector3 handle = world.DoorHandle(room, caretaker.Position);
+            caretaker.ReachFor(handle);
             if (lan != null && !lan.IsHost)
                 lan.State?.ActionRpc(DoorAction, new Vector3(room, 0, 0));
             else
@@ -448,6 +461,8 @@ namespace DesertLantern
             MotelService service = Service;
             if (handingKey && deskCheckInApproved && selectedKeys.TryGetValue(worker, out int key) && key == Occupied)
             {
+                FindCarrier(worker)?.ReachFor(guest.Position + Vector3.up * 1.08f);
+                guest.ReachFor(position + Vector3.up * 1.08f);
                 AdmitGuest();
                 return;
             }
@@ -504,7 +519,15 @@ namespace DesertLantern
             world.ShowExpansion(service);
             world.ShowGuestCars(service, vehicleArriving || guest != null ? Occupied : NoRoom,
                 vehicleArriving ? arrivalCarProgress : 1);
-            world.AnimateService(service, service.Bag == LuggageStatus.Carried ? FindCarrier(service.Carrier) : null, delta);
+            MotelWalker carrier = service.Bag == LuggageStatus.Carried ? FindCarrier(service.Carrier) : null;
+            caretaker?.Carry(carrier == caretaker);
+            bellhop?.Carry(carrier == bellhop);
+            foreach (Peer peer in peers.Values)
+                peer.Walker.Carry(peer.Walker == carrier);
+            float arrivalDoor = guest != null && guestArriving && (lan == null || lan.IsHost) &&
+                guestExitProgress < 1f ? 65f : 0f;
+            world.AnimateService(service, carrier, delta, Occupied, arrivalDoor);
+            UpdateStaffPresentation(service, delta);
             UpdateVisibleGuests(delta);
             world.ShowReceptionChecklist(CountArrivals(service), CountDepartures(service), CountRequests(service), service.PendingOrderCount);
             bool hasKey = GuestWaiting && selectedKeys.ContainsKey(LocalWorker);
@@ -514,7 +537,9 @@ namespace DesertLantern
             world.ShowReceptionKeys(missingKeys, hasKey ? caretaker : null);
             world.ShowPurchasedServices(service);
             world.ShowHousekeeping(service, service.CartInUse ? FindCarrier(service.CartCarrier) : null);
-            world.ShowCleaningTool(heldCleaningTool, caretaker, Time.unscaledTime < cleaningToolUntil);
+            bool playerCleaning = Time.unscaledTime < cleaningToolUntil;
+            world.ShowCleaningTool(playerCleaning ? heldCleaningTool : staffCleaningTask,
+                playerCleaning ? caretaker : housekeeper, playerCleaning || Time.time < staffCleaningToolUntil);
             world.ShowSupplyDelivery(service, FindCarrier);
         }
 

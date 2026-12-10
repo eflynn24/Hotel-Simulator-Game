@@ -71,6 +71,9 @@ namespace DesertLantern
                 return false;
             if (!Service.CanCleanFor(room, task, LocalWorker))
                 return true;
+            Vector3 target = MotelWorld.CleaningPoint(room, task);
+            float height = task is CleaningTask.Trash or CleaningTask.Mop or CleaningTask.Vacuum ? .67f : .91f;
+            caretaker.ReachFor(target + Vector3.up * height, .95f, task is CleaningTask.Mop or CleaningTask.Wipe ? .15f : .04f);
             heldCleaningTool = task;
             cleaningToolUntil = Time.unscaledTime + .95f;
             lastCleanedRoom = room;
@@ -219,7 +222,8 @@ namespace DesertLantern
             {
                 float width = Mathf.Min(320 * scale, screen.width - margin * 2);
                 float top = margin + (lan == null ? 53 : 89) * scale;
-                housekeepingPanel = new Rect(margin, top, width, (126 + ChecklistOrder.Length * 25) * scale);
+                float height = (126 + ChecklistOrder.Length * 25) * scale;
+                housekeepingPanel = new Rect(screen.xMax - margin - width, top, width, height);
                 DeskFrame(housekeepingPanel, DeskShell, DeskTrim, 7 * scale, 1);
                 Rect content = InsetDesk(housekeepingPanel, 10 * scale);
                 int cleanliness = service.Cleanliness(inside);

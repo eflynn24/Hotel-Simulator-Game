@@ -52,9 +52,10 @@ This Unity 6 prototype starts over a 3D view of the county. Select
 - Hire a bellhop under **Staff** for $55 to collect and deliver luggage.
   Press **I** at an occupied room door to sell TV access or a room-service meal.
   The exterior stairs at the right end of the wing lead to Rooms 105–108.
-- Open or close a nearby room door with **E**. Press **I** near it to check
-  occupancy. **Menu** or **Escape** opens the display settings.
-  **Back to map** returns to the county view. Use **Save and end session**
+- Press **F** or click the on-screen prompt to open or close a nearby room door.
+  Press **I** near it to check occupancy. The upper-left minimap contains the
+  current objective, **World Map**, and **Menu**. **Escape** opens the display settings.
+  **World Map** returns to the county view. Use **Save and end session**
   to pause at the title screen or **Reset campaign** to start a fresh
   single-player game after confirming.
 
@@ -74,17 +75,13 @@ This Unity 6 prototype starts over a 3D view of the county. Select
 2. Choose **Desert Lantern > Play County Map** in the Editor menu. You can
    also open `Assets/Scenes/CountyMap.unity` and press **Play**.
 3. For a standalone build, open **File > Build Profiles**, select your platform,
-   and build. The scene list starts with County Map and includes Motel Exterior.
+   and build. The enabled scenes are Forest Motel and County Map.
 
-The buildings, terrain, and characters are 3D. The caretaker is a new
-skinned model based on the original concept in `Assets/Art/Caretaker.png`.
-The caretaker and guest FBX assets use the CC0 MakeHuman anatomy assets and
-were exported with Ara 3D Gen. Unity blends idle, walk, and run clips on
-their skeletons while a capsule controller handles collisions. The motel
-combines its walkable Unity layout with imported architecture, furniture,
-vehicles, and scanned materials. The visual benchmark covers the reception,
-entrance, forecourt, and Room 101. See the exterior and guest room manifests
-below for asset sources and licenses.
+The caretaker, guests, and staff use MakeHuman models and a shared Unity Humanoid
+Animator Controller. The characters blend locomotion, turning, and seated poses
+while their capsule controllers handle collisions. The walkable motel uses imported
+architecture, furniture, vehicles, and scanned materials. See the
+[visual pass and asset credits](VISUAL_RECONSTRUCTION.md#forest-motel-realism-pass).
 
 [MakeHuman asset license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md)
 and [Ara 3D Gen exporter](https://github.com/TuriaArt/3d-gen-TU).

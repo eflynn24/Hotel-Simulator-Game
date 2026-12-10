@@ -435,7 +435,7 @@ namespace DesertLantern.Editor
             };
             foreach (string path in maps)
             {
-                var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Resources/Characters/" + path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/LegacyCharacterTextures/" + path);
                 var settings = importer.GetPlatformTextureSettings("WebGL");
                 if (settings.overridden && settings.maxTextureSize <= 1024) continue;
                 settings.overridden = true;
