@@ -131,7 +131,7 @@ namespace DesertLantern
                 leftSteering.localRotation = Quaternion.Euler(0, steering, 0);
                 rightSteering.localRotation = Quaternion.Euler(0, steering, 0);
                 if (SteeringWheel != null)
-                    SteeringWheel.localRotation = steeringWheelRest * Quaternion.Euler(0, 0, -steering * 2f);
+                    SteeringWheel.localRotation = steeringWheelRest * Quaternion.Euler(0, steering * 1.15f, 0);
                 for (int index = 0; index < wheels.Length; index++)
                     wheels[index].localRotation = rest[index] * Quaternion.Euler(index % 2 == 0 ? spin : -spin, 0, 0);
             }

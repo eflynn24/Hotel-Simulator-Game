@@ -47,6 +47,48 @@ namespace DesertLantern.Editor
             motions[2].timeScale = motions[2].threshold / 3.133f;
             tree.children = motions;
             EditorUtility.SetDirty(tree);
+            UpdateDrivingGrip();
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Tools/Humanoid/Rebuild Steering Grip")]
+        public static void UpdateDrivingGrip()
+        {
+            const string characters = "Assets/Resources/Characters/";
+            const string gripPath = characters + "Gait/SteeringGrip.anim";
+            var drive = AssetDatabase.LoadAllAssetsAtPath(characters + "MotelMotion.fbx").OfType<AnimationClip>()
+                .Single(clip => clip.name == "Armature|Drive car");
+            var donor = Gait("CmuRun");
+            var grip = UnityEngine.Object.Instantiate(drive);
+            grip.name = "Steering Grip";
+            // Keep the seated body clip and replace its finger tracks with the authored closed hand.
+            foreach (EditorCurveBinding finger in AnimationUtility.GetCurveBindings(donor))
+            {
+                if (finger.type != typeof(Animator) ||
+                    !(finger.propertyName.StartsWith("LeftHand.", StringComparison.Ordinal) ||
+                      finger.propertyName.StartsWith("RightHand.", StringComparison.Ordinal)))
+                    continue;
+                float pose = AnimationUtility.GetEditorCurve(donor, finger).Evaluate(0);
+                AnimationUtility.SetEditorCurve(grip, finger, AnimationCurve.Constant(0, drive.length, pose));
+            }
+
+            var saved = AssetDatabase.LoadAssetAtPath<AnimationClip>(gripPath);
+            if (saved == null)
+            {
+                AssetDatabase.CreateAsset(grip, gripPath);
+                saved = grip;
+            }
+            else
+            {
+                EditorUtility.CopySerialized(grip, saved);
+                UnityEngine.Object.DestroyImmediate(grip);
+            }
+            var tree = AssetDatabase.LoadAllAssetsAtPath(characters + "MotelHumanoid.controller").OfType<BlendTree>()
+                .Single(candidate => candidate.name == "Passenger and driver");
+            var motions = tree.children;
+            motions[1].motion = saved;
+            tree.children = motions;
+            EditorUtility.SetDirty(tree);
             AssetDatabase.SaveAssets();
         }
     }

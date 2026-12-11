@@ -31,7 +31,9 @@ def palm_normal(rest, side):
     cross = direction(rest, side + "Hand", side + "HandMiddle1").cross(
         direction(rest, side + "HandPinky1", side + "HandIndex1")
     )
-    return cross.normalized() * (-1 if side == "Left" else 1)
+    # The index-to-little ordering is mirrored. Use the palmar side of the
+    # bind mesh so an inward-facing hand puts its thumb in front of the fingers.
+    return cross.normalized() * (1 if side == "Left" else -1)
 
 
 def hand_rotation(rest, bones, side, along, palm):

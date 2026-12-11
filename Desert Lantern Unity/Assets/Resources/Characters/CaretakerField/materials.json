@@ -105,6 +105,66 @@
       "metallic": 0,
       "alpha": "MASK",
       "albedo": "Hair-Albedo.png"
+    },
+    {
+      "name": "Workwear Leather",
+      "color": [
+        0.091,
+        0.048,
+        0.024,
+        1
+      ],
+      "roughness": 0.82,
+      "metallic": 0,
+      "alpha": "OPAQUE"
+    },
+    {
+      "name": "Workwear Thread",
+      "color": [
+        0.22,
+        0.145,
+        0.081,
+        1
+      ],
+      "roughness": 0.94,
+      "metallic": 0,
+      "alpha": "OPAQUE"
+    },
+    {
+      "name": "Workwear Metal",
+      "color": [
+        0.34,
+        0.25,
+        0.13,
+        1
+      ],
+      "roughness": 0.48,
+      "metallic": 0.52,
+      "alpha": "OPAQUE"
+    },
+    {
+      "name": "Workwear Canvas",
+      "color": [
+        0.112,
+        0.094,
+        0.059,
+        1
+      ],
+      "roughness": 0.94,
+      "metallic": 0,
+      "alpha": "OPAQUE"
+    },
+    {
+      "name": "Workwear Cloth",
+      "color": [
+        0.024,
+        0.029,
+        0.027,
+        1
+      ],
+      "roughness": 0.96,
+      "metallic": 0,
+      "alpha": "OPAQUE"
     }
   ]
 }

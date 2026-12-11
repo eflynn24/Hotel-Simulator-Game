@@ -15,6 +15,7 @@ namespace DesertLantern
     {
         private readonly Transform[] wheels = new Transform[4], steering = new Transform[4];
         private readonly Quaternion[] rest = new Quaternion[4];
+        private static readonly Quaternion SteeringColumn = Quaternion.Euler(-70f, 0, 0);
         public Transform Cabin { get; }
         public Transform SteeringWheel { get; }
 
@@ -27,7 +28,7 @@ namespace DesertLantern
             Cabin.SetParent(parent, false);
             SteeringWheel = new GameObject("Wagon steering anchor").transform;
             SteeringWheel.SetParent(Cabin, false);
-            SteeringWheel.localPosition = new Vector3(-.36f, .81f, .04f);
+            SteeringWheel.SetLocalPositionAndRotation(new Vector3(-.36f, .81f, .04f), SteeringColumn);
             string[] names = { "FL", "FR", "RL", "RR" };
             foreach (Transform part in model.GetComponentsInChildren<Transform>())
             {
@@ -49,6 +50,7 @@ namespace DesertLantern
 
         public void SetWheels(float spin, float steer)
         {
+            SteeringWheel.localRotation = SteeringColumn * Quaternion.Euler(0, steer * 1.15f, 0);
             for (int i = 0; i < wheels.Length; i++)
             {
                 if (wheels[i] == null) continue;

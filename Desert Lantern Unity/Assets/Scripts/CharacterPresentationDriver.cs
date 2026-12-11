@@ -14,6 +14,14 @@ namespace DesertLantern
         private const float MaxPelvisDrop = .065f;
         private float leftReach, rightReach, pelvisDrop;
         private FootContact leftFoot, rightFoot;
+        private HandContact leftHand, rightHand;
+
+        private struct HandContact
+        {
+            public Transform Wrist;
+            public Quaternion PalmFrame;
+            public float PalmLength;
+        }
 
         private struct FootContact
         {
@@ -46,7 +54,32 @@ namespace DesertLantern
             rightToe = animator.GetBoneTransform(HumanBodyBones.RightToes);
             leftToeRestHeight = leftToe == null ? 0 : transform.InverseTransformPoint(leftToe.position).y;
             rightToeRestHeight = rightToe == null ? 0 : transform.InverseTransformPoint(rightToe.position).y;
+            leftHand = MeasureHand(HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal,
+                HumanBodyBones.LeftIndexProximal, HumanBodyBones.LeftLittleProximal, -1);
+            rightHand = MeasureHand(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal,
+                HumanBodyBones.RightIndexProximal, HumanBodyBones.RightLittleProximal, 1);
             phase = offset * Mathf.PI * 2f;
+        }
+
+        private HandContact MeasureHand(HumanBodyBones wristBone, HumanBodyBones middleBone,
+            HumanBodyBones indexBone, HumanBodyBones littleBone, float palmSide)
+        {
+            Transform wrist = animator.GetBoneTransform(wristBone);
+            Transform middle = animator.GetBoneTransform(middleBone);
+            Transform index = animator.GetBoneTransform(indexBone);
+            Transform little = animator.GetBoneTransform(littleBone);
+            if (wrist == null || middle == null || index == null || little == null)
+                return default;
+            Vector3 fingers = middle.position - wrist.position;
+            Vector3 palm = Vector3.Cross(fingers, index.position - little.position) * palmSide;
+            if (palm.sqrMagnitude < .00000001f)
+                return default;
+            return new HandContact
+            {
+                Wrist = wrist,
+                PalmFrame = Quaternion.Inverse(wrist.rotation) * Quaternion.LookRotation(fingers, palm),
+                PalmLength = fingers.magnitude,
+            };
         }
 
         private float LegLength(Transform thigh, HumanBodyBones kneeBone, HumanBodyBones footBone)
@@ -87,6 +120,8 @@ namespace DesertLantern
             if (standing > 0)
                 animator.bodyPosition -= Vector3.up * (pelvisDrop * standing);
 
+            ClearHand(AvatarIKGoal.LeftHand, AvatarIKHint.LeftElbow);
+            ClearHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow);
             if (Vehicle != null)
             {
                 float contact = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.64f, 1, Seated));
@@ -96,8 +131,8 @@ namespace DesertLantern
                 Vector3 leanedHip = center + lean * (hips.position - center);
                 animator.bodyRotation = lean * animator.bodyRotation;
                 animator.bodyPosition = center + (Vehicle.HipTarget - leanedHip) * contact;
-                SetTarget(AvatarIKGoal.LeftHand, Vehicle.SteeringGrip(true), contact);
-                SetTarget(AvatarIKGoal.RightHand, Vehicle.SteeringGrip(false), contact);
+                SteerHand(true, leftHand, contact);
+                SteerHand(false, rightHand, contact);
                 SeatFoot(AvatarIKGoal.LeftFoot, AvatarIKHint.LeftKnee, leftThigh, leftReach,
                     Vehicle.LeftFootrest, lean, contact);
                 SeatFoot(AvatarIKGoal.RightFoot, AvatarIKHint.RightKnee, rightThigh, rightReach,
@@ -115,25 +150,66 @@ namespace DesertLantern
                     rightReach, animator.rightFeetBottomHeight, contact);
             }
 
-            animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0);
             float progress = reachDuration > 0 ? (Time.time - reachTime) / reachDuration : 1f;
             float reach = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress)) * standing *
                 Mathf.Clamp01(1 - Speed / MotelWalker.WalkSpeed);
             Vector3 hand = reachPoint + transform.right * (Mathf.Sin(progress * Mathf.PI * 4f) * reachSweep);
-            float handWeight = reach;
-            if (reach < .01f && Carrying)
+            if (reach > .01f)
+            {
+                Vector3 towards = Vector3.ProjectOnPlane(hand - transform.position, transform.up);
+                Vector3 fingers = (transform.forward * 1.2f + towards.normalized).normalized;
+                OrientHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, rightHand,
+                    hand - fingers * (rightHand.PalmLength * .65f), fingers,
+                    -transform.up - transform.right * .45f, reach, 1);
+            }
+            else if (Carrying && standing > .01f)
             {
                 hand = transform.TransformPoint(.31f, .79f, .14f);
-                handWeight = .80f * standing;
+                OrientHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, rightHand,
+                    hand, -transform.up + transform.forward * .30f, -transform.right, .80f * standing, 1);
             }
-            animator.SetIKPositionWeight(AvatarIKGoal.RightHand, handWeight);
-            if (handWeight > .001f)
-                animator.SetIKPosition(AvatarIKGoal.RightHand, hand);
 
             float glance = Mathf.Sin(Time.time * .72f + phase);
             Vector3 idleLook = transform.TransformPoint(glance * .19f, 1.58f, 2.5f);
             animator.SetLookAtPosition(LookTarget ?? idleLook);
             animator.SetLookAtWeight(LookTarget.HasValue ? .58f : .14f, .15f, .75f, .55f, .62f);
+        }
+
+        private void ClearHand(AvatarIKGoal goal, AvatarIKHint elbow)
+        {
+            animator.SetIKPositionWeight(goal, 0);
+            animator.SetIKRotationWeight(goal, 0);
+            animator.SetIKHintPositionWeight(elbow, 0);
+        }
+
+        private void SteerHand(bool left, HandContact hand, float weight)
+        {
+            var goal = left ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
+            var elbow = left ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
+            var rim = Vehicle.SteeringGrip(left, out Vector3 radial, out Vector3 forward);
+            int side = left ? -1 : 1;
+            Vector3 fingers = (forward + transform.up * .52f - transform.right * (side * .34f)).normalized;
+            Vector3 wrist = rim - fingers * (hand.PalmLength * .74f) - radial * (hand.PalmLength * .20f);
+            OrientHand(goal, elbow, hand, wrist, fingers, -radial, weight, side);
+        }
+
+        private void OrientHand(AvatarIKGoal goal, AvatarIKHint elbow, HandContact hand,
+            Vector3 wrist, Vector3 fingers, Vector3 palm, float weight, int side)
+        {
+            if (weight <= .001f)
+                return;
+            SetTarget(goal, wrist, weight);
+            if (hand.Wrist == null)
+                return;
+            // The imported wrist axes and the Humanoid goal axes differ by avatar.
+            Quaternion goalFromWrist = Quaternion.Inverse(hand.Wrist.rotation) * animator.GetIKRotation(goal);
+            Quaternion desiredWrist = Quaternion.LookRotation(fingers, palm) * Quaternion.Inverse(hand.PalmFrame);
+            animator.SetIKRotation(goal, desiredWrist * goalFromWrist);
+            animator.SetIKRotationWeight(goal, weight);
+            Vector3 bend = animator.GetIKHintPosition(elbow);
+            bend += (transform.right * (side * .11f) - transform.up * .18f);
+            animator.SetIKHintPosition(elbow, bend);
+            animator.SetIKHintPositionWeight(elbow, weight);
         }
 
         private void SetTarget(AvatarIKGoal goal, Vector3 position, float weight)

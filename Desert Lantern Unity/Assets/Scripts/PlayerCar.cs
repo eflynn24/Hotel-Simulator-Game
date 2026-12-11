@@ -39,8 +39,17 @@ namespace DesertLantern
         public Vector3 LeftFootrest => visual.Cabin.TransformPoint(profile.Footrest);
         public Vector3 RightPedal => visual.Cabin.TransformPoint(profile.Pedal + Vector3.forward * (.05f * Mathf.Abs(throttleInput)));
         public Vector3 Trunk => Position + Heading * new Vector3(0, .76f, -profile.Body.z * .5f - .56f);
-        public Vector3 SteeringGrip(bool left) =>
-            visual.SteeringWheel.TransformPoint(left ? -.145f : .145f, .088f, 0);
+        public Vector3 SteeringGrip(bool left, out Vector3 radial, out Vector3 forward)
+        {
+            Transform wheel = visual.SteeringWheel;
+            // The rim lies in the wheel's local XZ plane. Its normal is local Y.
+            Vector3 offset = new(left ? -.149f : .149f, 0, .104f);
+            radial = wheel.TransformDirection(offset.normalized);
+            forward = wheel.up;
+            if (Vector3.Dot(forward, transform.forward) < 0)
+                forward = -forward;
+            return wheel.TransformPoint(offset + new Vector3(0, -.009f, -.010f));
+        }
 
         public bool OwnsCollider(Collider collider) => collider == body || collider.transform.IsChildOf(transform);
 
