@@ -1,0 +1,11 @@
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+Walk: CMU subject 35, trial 01, frames 145–279.
+Run: CMU subject 35, trial 17, frames 27–118.
+BVH conversion by Bruce Hahne, mirrored at
+https://github.com/una-dinosauria/cmu-mocap.
+Joint trajectories retargeted to the corrected Caretaker skeleton.
+CMU permits use in research and commercial products. Direct resale of
+the data, including converted forms, is prohibited.
+Terms: https://mocap.cs.cmu.edu/

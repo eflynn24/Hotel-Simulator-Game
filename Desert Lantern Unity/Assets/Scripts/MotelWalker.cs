@@ -8,8 +8,8 @@ namespace DesertLantern
 {
     internal sealed class MotelWalker : IDisposable
     {
-        public const float WalkSpeed = 2.15f;
-        public const float RunSpeed = 4.25f;
+        public const float WalkSpeed = 1.5f;
+        public const float RunSpeed = 3.5f;
         private const float Acceleration = 9f;
         private const float TurnSpeed = 435f;
         private static readonly int SpeedParameter = Animator.StringToHash("Speed");
@@ -60,18 +60,27 @@ namespace DesertLantern
 
         public void SetHeading(Quaternion heading) => root.rotation = heading;
 
-        public MotelWalker(Transform parent, string asset, Vector3 position)
+        internal static GameObject LoadCharacter(string asset)
+        {
+            string model = asset switch
+            {
+                "Caretaker" => "CaretakerField",
+                "Housekeeper" => "Bellhop",
+                _ => asset,
+            };
+            return Resources.Load<GameObject>($"Characters/{model}/{model}");
+        }
+
+        public MotelWalker(Transform parent, string asset, Vector3 position, GameObject modelOverride = null)
         {
             root = new GameObject(asset).transform;
             root.SetParent(parent, false);
             root.position = position;
             Capsule = root.gameObject.AddComponent<CharacterController>();
 
-            string modelAsset = asset == "Housekeeper" ? "Bellhop" : asset;
-            string folder = $"Characters/{modelAsset}/{modelAsset}";
-            GameObject prefab = Resources.Load<GameObject>(folder);
+            GameObject prefab = modelOverride != null ? modelOverride : LoadCharacter(asset);
             if (prefab == null)
-                throw new InvalidOperationException($"Character model is missing at Resources/{folder}.");
+                throw new InvalidOperationException($"Character model is missing for {asset}.");
             GameObject model = Object.Instantiate(prefab, root);
             bodyModel = model.transform;
             characterRenderers = model.GetComponentsInChildren<Renderer>(true);

@@ -393,6 +393,19 @@ namespace DesertLantern
             }
         }
 
+        public PlayerCar GuestVehicle(int room) => guestCars[room].GetComponent<PlayerCar>();
+
+        public void RegisterGuestVehicles(System.Collections.Generic.List<PlayerCar> fleet)
+        {
+            for (int room = 0; room < guestCars.Length; room++)
+            {
+                var car = guestCars[room].gameObject.AddComponent<PlayerCar>();
+                car.Initialize(guestCarVisuals[room], nativeEnvironment, VehicleProfile.Sedan(.886f), $"Guest vehicle · {room + 101}");
+                carColliders[room].enabled = false;
+                fleet.Add(car);
+            }
+        }
+
         public PlayerCar CreatePlayerCar()
         {
             Vector3 position = new Vector3(1.1f, 0f, -9.4f);
@@ -400,7 +413,7 @@ namespace DesertLantern
             car.rotation = Quaternion.Euler(0f, 126f, 0f);
             var visual = new MotelSedanVisual(car, new Color32(89, 142, 151, 255), .91f);
             var vehicle = car.gameObject.AddComponent<PlayerCar>();
-            vehicle.Initialize(visual, nativeEnvironment);
+            vehicle.Initialize(visual, nativeEnvironment, VehicleProfile.Sedan(.91f), "Caretaker sedan");
             return vehicle;
         }
 
@@ -465,6 +478,8 @@ namespace DesertLantern
         public void ShowGuestCars(MotelService service, int arrivingRoom, float progress)
         {
             ShowRoadsideVacancy(service);
+            if (guestCars[0].GetComponent<PlayerCar>() != null)
+                return;
             for (int room = 0; room < guestCars.Length; room++)
             {
                 Transform sedan = guestCars[room];
@@ -526,7 +541,11 @@ namespace DesertLantern
                     continue;
                 bool open = service.Bag == LuggageStatus.InCar && service.BagRoom == room;
                 float entry = room == arrivalDoorRoom ? arrivalDoorAngle : 0;
-                guestCarVisuals[room].SetPanels(open, entry, 0, delta);
+                PlayerCar driven = GuestVehicle(room);
+                if (driven != null)
+                    driven.SetTrunk(open && !driven.Occupied && !driven.Reserved && Mathf.Abs(driven.Speed) < .15f);
+                else
+                    guestCarVisuals[room].SetPanels(open, entry, 0, delta);
             }
 
             for (int room = 0; room < bags.Length; room++)
@@ -560,7 +579,7 @@ namespace DesertLantern
                     }
                     else if (service.Bag == LuggageStatus.InCar)
                     {
-                        body.position = TrunkBagPosition(room);
+                        body.position = GuestVehicle(room) is PlayerCar activeCar ? activeCar.Trunk : TrunkBagPosition(room);
                         body.rotation = Quaternion.Euler(0, 90, 90);
                     }
                 }

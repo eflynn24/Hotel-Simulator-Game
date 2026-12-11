@@ -31,7 +31,7 @@ namespace DesertLantern
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "ForestMotel") return;
             forestGround = Object.FindFirstObjectByType<NativeForestEnvironment>();
             if (lan == null)
-                playerCar = world.CreatePlayerCar();
+                InitializeFleet();
             minimap = new Texture2D(192, 144, TextureFormat.RGBA32, false, true)
             {
                 name = "Forest motel minimap", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
@@ -54,6 +54,22 @@ namespace DesertLantern
 
         private bool Driving => playerCar != null && playerCar.Occupied;
 
+        private PlayerCar NearbyVehicle()
+        {
+            if (caretaker == null) return null;
+            PlayerCar best = null;
+            float nearest = 1.65f;
+            foreach (PlayerCar candidate in fleet)
+            {
+                if (!candidate.Ready || (candidate.Position - caretaker.Position).sqrMagnitude > 15) continue;
+                float distance = Vector3.Distance(caretaker.Position, candidate.Doorway);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                best = candidate;
+            }
+            return best;
+        }
+
         private bool UpdateDrivingInput(float delta)
         {
             if (playerCar == null || caretaker == null) return false;
@@ -62,14 +78,20 @@ namespace DesertLantern
             {
                 if (wasDriving)
                     ExitPlayerCar();
-                else if (caretaker.SeatBlend <= 0 && Vector3.Distance(caretaker.Position, playerCar.Doorway) < 1.55f)
+                else if (caretaker.SeatBlend <= 0 && NearbyVehicle() is PlayerCar nearby)
+                {
+                    playerCar = nearby;
                     EnterPlayerCar();
+                }
             }
             if (Driving)
             {
+                if (!Modal && Input.GetKeyDown(Binding(Control.Headlights)))
+                    playerCar.Headlights = !playerCar.Headlights;
                 float acceleration = Modal ? 0 : Axis(Binding(Control.Forward), KeyCode.UpArrow, Binding(Control.Back), KeyCode.DownArrow);
                 float steering = Modal ? 0 : Axis(Binding(Control.Right), KeyCode.RightArrow, Binding(Control.Left), KeyCode.LeftArrow);
-                playerCar.SetControls(caretaker.SeatBlend < .99f ? 0 : acceleration, steering, Input.GetKey(Binding(Control.Brake)));
+                playerCar.SetControls(caretaker.SeatBlend < .99f ? 0 : acceleration, steering,
+                    Modal || Input.GetKey(Binding(Control.Brake)));
                 caretaker.SetVehiclePose(playerCar, delta);
             }
             return wasDriving || Driving;
@@ -77,9 +99,12 @@ namespace DesertLantern
 
         private void EnterPlayerCar()
         {
-            if (playerCar == null || caretaker == null) return;
+            if (playerCar == null || caretaker == null || !playerCar.Ready) return;
             walkRoute.Clear();
             playerCar.Occupied = true;
+            playerCar.Record.bay = -1;
+            if (playerCar.Record.status == ParkingStatus.DropOff && LotFor(playerCar) is ValetLot lot)
+                ReserveBay(playerCar, lot);
             vehicleFirstPerson = false;
             orbitRecenterAt = 0;
             pitch = 12;
@@ -107,6 +132,9 @@ namespace DesertLantern
                 caretaker.LeaveVehicle(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(point - playerCar.Position, Vector3.up)));
                 orbitRecenterAt = 0;
                 walkRoute.Clear();
+                FinishManualValet(playerCar);
+                CheckpointFleet();
+                Campaign.Save();
                 return;
             }
             ShowVehicleHint("There isn't room to get out here.");
@@ -309,12 +337,16 @@ namespace DesertLantern
 
         private void DrawCarMarker(Rect map, float scale)
         {
-            if (playerCar == null || Driving) return;
-            Vector3 center = caretaker.Position;
-            float x = map.center.x + (playerCar.Position.x - center.x) / 1.25f * map.width / 192f;
-            float y = map.center.y - (playerCar.Position.z - center.z) / 1.25f * map.height / 144f;
-            if (map.Contains(new Vector2(x, y)))
-                DrawPanelFill(new Rect(x - 3.2f * scale, y - 3.2f * scale, 6.4f * scale, 6.4f * scale), new Color32(115, 203, 218, 255));
+            foreach (PlayerCar car in fleet)
+            {
+                if (!car.gameObject.activeSelf || car.Occupied) continue;
+                Vector3 offset = car.Position - caretaker.Position;
+                float x = map.center.x + offset.x * map.width / (192f * MapMetersPerPixel);
+                float y = map.center.y - offset.z * map.height / (144f * MapMetersPerPixel);
+                if (map.Contains(new Vector2(x, y)))
+                    DrawPanelFill(new Rect(x - 2.3f * scale, y - 2.3f * scale, 4.6f * scale, 4.6f * scale),
+                        car.Record.room >= 0 ? new Color32(230, 190, 111, 255) : new Color32(115, 203, 218, 255));
+            }
         }
 
         private void DrawRegionalMapMarker(Rect map, float scale, Vector3 waypoint, string name, Color tint)
@@ -341,12 +373,21 @@ namespace DesertLantern
                 width, height);
             if (!Driving)
             {
-                if (!hint && Vector3.Distance(caretaker.Position, playerCar.Doorway) >= 1.55f)
+                PlayerCar nearby = NearbyVehicle();
+                if (!hint && nearby == null)
                     return;
                 DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
                 DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y, prompt.width - 20 * scale, height),
-                    hint ? vehicleHint : $"{interact}  ·  Enter sedan", scale);
+                    hint ? vehicleHint : $"{interact}  ·  Enter {nearby.DisplayName}", scale);
                 return;
+            }
+            if (LotFor(playerCar) is ValetLot lot)
+            {
+                VehicleRecord request = playerCar.Record;
+                if (request.status == ParkingStatus.DropOff && request.bay >= 0)
+                    DrawWorldButton(lot.Bays[request.bay] + Vector3.up * 1.65f, $"Park · P{request.bay + 1:00}", 95 * scale, scale);
+                else if (request.status == ParkingStatus.RetrievalRequested)
+                    DrawWorldButton(lot.Pickup + Vector3.up * 1.65f, "Guest pickup", 105 * scale, scale);
             }
             DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
             string gear = playerCar.Speed > .18f ? "D" : playerCar.Speed < -.18f ? "R" : "P";
@@ -354,7 +395,7 @@ namespace DesertLantern
                 $"{Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h   ·   {gear}   ·   {interact} exit", scale);
             DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y + 33 * scale, prompt.width - 20 * scale, 32 * scale),
                 hint ? vehicleHint : $"{Binding(Control.Forward)} accelerate · {Binding(Control.Back)} reverse\n" +
-                $"{Binding(Control.Left)}/{Binding(Control.Right)} steer · {Binding(Control.Brake)} handbrake", scale * .76f);
+                $"{Binding(Control.Left)}/{Binding(Control.Right)} steer · {Binding(Control.Brake)} brake · {Binding(Control.Headlights)} lights", scale * .76f);
         }
 
         private void DrawVehicleCaption(Rect rect, string text, float scale)
@@ -379,6 +420,7 @@ namespace DesertLantern
                 Campaign.Motel.ReleaseOperations(LocalWorker);
                 Campaign.Motel.RecoverBag(LocalWorker);
                 Campaign.Motel.RecoverSupply(LocalWorker);
+                CheckpointFleet();
                 Campaign.Save();
                 regionalMapPosition = caretaker?.Position;
                 PropertyTravelManager.ReturnToCounty();

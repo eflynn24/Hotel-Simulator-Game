@@ -128,27 +128,29 @@ namespace DesertLantern
             ForecourtMark(new Vector3(11.65f, .013f, -8.62f), new Vector2(.33f, 7.5f), 12, asphaltSeams);
         }
 
+        private PlayerCar companyWagon, coveredSedan;
+
         private void BuildDisplayVehicles()
         {
-            Vector3 wagon = new Vector3(-2.75f, 0f, .52f);
-            Vector3 covered = new Vector3(8.42f, 0f, .60f);
-            var wagonSource = Resources.Load<GameObject>("Exterior/Vehicles/MotelWagon");
-            Transform wagonVisual = Object.Instantiate(wagonSource, root).transform;
-            wagonVisual.SetLocalPositionAndRotation(wagon + Vector3.up * .646f, Quaternion.Euler(0, -6, 0));
-            wagonVisual.localScale = new Vector3(2.29f, 2.14f, 2.08f);
-            ScannedProp("CoveredCar", covered, Vector3.one * .92f, 10, .010f);
-            VehicleFootprint(wagon, new Vector3(1.67f, 1.28f, 3.97f), -6);
-            VehicleFootprint(covered, new Vector3(1.68f, 1.34f, 4.02f), 10);
+            var wagon = Node("Company wagon", new Vector3(-2.75f, 0, .52f));
+            wagon.rotation = Quaternion.Euler(0, -6, 0);
+            var wagonVisual = new WagonVisual(wagon);
+            companyWagon = wagon.gameObject.AddComponent<PlayerCar>();
+            companyWagon.Initialize(wagonVisual, nativeEnvironment, VehicleProfile.Wagon, "Company wagon");
+
+            Vector3 covered = new(8.42f, 0, .60f);
+            var spare = Node("Covered company sedan", covered);
+            spare.rotation = Quaternion.Euler(0, 10, 0);
+            Transform cover = ScannedProp("CoveredCar", covered, Vector3.one * .92f, 10, .010f);
+            cover.SetParent(spare, true);
+            var visual = new MotelSedanVisual(spare, new Color32(132, 128, 116, 255), .86f);
+            coveredSedan = spare.gameObject.AddComponent<PlayerCar>();
+            coveredSedan.Initialize(visual, nativeEnvironment, VehicleProfile.Sedan(.86f), "Company sedan");
+            coveredSedan.SetCover(cover.gameObject);
         }
 
-        private void VehicleFootprint(Vector3 at, Vector3 size, float heading)
-        {
-            GameObject collision = Box("Reserved stall vehicle collision", at + Vector3.up * size.y * .5f,
-                size, dark, SolidLayer);
-            collision.transform.localRotation = Quaternion.Euler(0, heading, 0);
-            collision.GetComponent<MeshRenderer>().enabled = false;
-            ForecourtMark(at + Vector3.up * .016f, new Vector2(size.x * 1.17f, size.z * 1.13f), heading, contactShadow);
-        }
+        public PlayerCar CompanyWagon => companyWagon;
+        public PlayerCar CoveredSedan => coveredSedan;
 
         private void BuildReceptionReconstruction()
         {

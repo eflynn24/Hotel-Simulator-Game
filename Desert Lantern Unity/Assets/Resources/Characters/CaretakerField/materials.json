@@ -1,0 +1,110 @@
+{
+  "materials": [
+    {
+      "name": "Skin",
+      "color": [
+        0.8227857543962835,
+        0.6038273388553378,
+        0.39157247774972326,
+        1
+      ],
+      "roughness": 0.55,
+      "metallic": 0,
+      "alpha": "OPAQUE",
+      "albedo": "Skin-Albedo.png"
+    },
+    {
+      "name": "Skin details",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.6,
+      "metallic": 0,
+      "alpha": "BLEND",
+      "albedo": "Skin details-Albedo.png"
+    },
+    {
+      "name": "Eyes",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.08,
+      "metallic": 0,
+      "alpha": "MASK",
+      "albedo": "Eyes-Albedo.png"
+    },
+    {
+      "name": "Eyebrows",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.8,
+      "metallic": 0,
+      "alpha": "MASK",
+      "albedo": "Eyebrows-Albedo.png"
+    },
+    {
+      "name": "Eyelashes",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.8,
+      "metallic": 0,
+      "alpha": "MASK",
+      "albedo": "Eyelashes-Albedo.png"
+    },
+    {
+      "name": "Shoes",
+      "color": [
+        0.9551045992337789,
+        0.8900054069935289,
+        0.7874122893956174,
+        1
+      ],
+      "roughness": 0.73,
+      "metallic": 0,
+      "alpha": "OPAQUE",
+      "albedo": "Shoes-Albedo.png",
+      "normal": "Shoes-Normal.png"
+    },
+    {
+      "name": "Outfit",
+      "color": [
+        0.9331068418238677,
+        0.8688993866725532,
+        0.7677687605549981,
+        1
+      ],
+      "roughness": 0.91,
+      "metallic": 0,
+      "alpha": "OPAQUE",
+      "albedo": "Outfit-Albedo.png",
+      "normal": "Outfit-Normal.png"
+    },
+    {
+      "name": "Hair",
+      "color": [
+        0.21586050011389923,
+        0.16202937563911096,
+        0.1301364766903643,
+        1
+      ],
+      "roughness": 0.65,
+      "metallic": 0,
+      "alpha": "MASK",
+      "albedo": "Hair-Albedo.png"
+    }
+  ]
+}

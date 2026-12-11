@@ -34,23 +34,20 @@ namespace DesertLantern
             if (arriveAtBudgetHotel && regionalTerrain != null)
             {
                 arriveAtBudgetHotel = false;
-                caretaker.Warp(ForestRegion.Hotel + BudgetTestLobby.Spawn);
+                caretaker.Warp(ForestRegion.Hotel + RiversideHotelLayout.Spawn);
                 caretaker.SetHeading(Quaternion.identity);
                 yaw = 0;
-                playerCar.Relocate(ForestRegion.Hotel + new Vector3(-6, 0, -12), Quaternion.Euler(0, 180, 0));
+
                 PlaceCamera(1);
             }
 
-            bool nearHotel = Mathf.Abs(caretaker.Position.x - ForestRegion.Hotel.x) < 20 &&
-                Mathf.Abs(caretaker.Position.z - ForestRegion.Hotel.z + 11) < 23;
-            if (nearHotel && !wasAtRegionalProperty && Campaign.Owned(BudgetSlot))
+            bool nearHotel = IsAtRiversideSite;
+            var lastVisited = Campaign.LastVisitedProperty;
+            if (nearHotel && (!wasAtRegionalProperty || lastVisited != PropertyId.BudgetHotel) && Campaign.Owned(BudgetSlot))
                 Campaign.Visit(BudgetSlot);
-            else if (wasAtRegionalProperty && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
-            {
+            else if (lastVisited == PropertyId.BudgetHotel && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
                 Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
-                wasAtRegionalProperty = false;
-            }
-            wasAtRegionalProperty |= nearHotel;
+            wasAtRegionalProperty = nearHotel;
             UpdateHotelFacade();
 
             for (int index = 0; index < regionTiles.Length; index++)
@@ -68,6 +65,8 @@ namespace DesertLantern
                 float start = ForestRegion.TileStart(index);
                 if (regionTiles[index] == null || x >= start - 240 && x <= start + ForestRegion.TileWidth + 240)
                     continue;
+                if (regionTiles[index] == regionalTerrain)
+                    ReleaseRiversidePresentation();
                 world.ReleaseRegionalRoadNetwork(regionTiles[index]);
                 regionTiles[index] = null;
                 ConnectRegionalTiles();
@@ -92,11 +91,11 @@ namespace DesertLantern
             world.BuildRegionalRoadNetwork(terrain);
             if (terrain == regionalTerrain)
             {
-                var lobby = new GameObject("Riverside Budget Hotel").transform;
-                lobby.SetParent(terrain.transform.parent, false);
-                lobby.position = ForestRegion.Hotel;
-                BudgetTestLobby.Build(lobby, forestGround.asphalt);
-                hotelFacade = lobby.Find("Guest wing").GetComponent<Renderer>();
+                InitializeRiversideFleet();
+                riversideBuilding = new GameObject(RiversideHotelLayout.Name).transform;
+                riversideBuilding.SetParent(terrain.transform.parent, false);
+                riversideBuilding.position = ForestRegion.Hotel;
+                hotelFacade = world.BuildRiversideHotel(riversideBuilding, forestGround.asphalt, riversideDoors, riversideFurnishings);
                 shownRenovation = -1;
                 UpdateHotelFacade();
             }
@@ -113,8 +112,8 @@ namespace DesertLantern
             if (level == shownRenovation)
                 return;
             shownRenovation = level;
-            var finish = level == 0 ? new Color32(163, 163, 146, 255) :
-                level == 1 ? new Color32(185, 188, 175, 255) : new Color32(218, 217, 196, 255);
+            var finish = level == 0 ? new Color32(113, 78, 46, 255) :
+                level == 1 ? new Color32(138, 99, 59, 255) : new Color32(170, 118, 69, 255);
             facadeProperties ??= new MaterialPropertyBlock();
             facadeProperties.SetColor("_Color", finish);
             hotelFacade.SetPropertyBlock(facadeProperties);
@@ -136,14 +135,14 @@ namespace DesertLantern
         private void BuildRegionalSigns(Terrain terrain)
         {
             Transform parent = terrain.transform.parent;
-            Color board = new Color32(38, 68, 57, 255);
             Color letters = new Color32(248, 225, 171, 255);
-            Place("RIVERSIDE HOTEL  ↑", 1692, -91, 5f, 89f);
+            Place("RIVERSIDE HOTEL   LEFT", 485, -43, 5.5f, 89f);
+            Place("RIVERSIDE HOTEL   RIGHT", 565, -57, 5.7f, -89f);
             Place("RIVERSIDE SCENIC ROUTE", 811, -23, 6.3f, 75f);
             Place("DESERT LANTERN MOTEL  ↑", 1489, -26, 7, -89);
             Place("DESERT LANTERN MOTEL  ↑", 178, -40, 7.0f, -89f);
             Place("CEDAR OVERLOOK  →", 270, -69, 5.0f, 91f);
-            Place("RIVERSIDE BUDGET HOTEL", 1731, -52, 6.2f, 0);
+            Place("RIVERSIDE HOTEL", ForestRegion.Hotel.x - 8.2f, ForestRegion.Hotel.z - 34.7f, 5.6f, 0);
             Place("CEDAR OVERLOOK", 254, -117.5f, 4.7f, 0);
             Place("RIVERSIDE SCENIC ROUTE", 2057, -83, 6.3f, 83f);
 
@@ -164,7 +163,7 @@ namespace DesertLantern
                     support.localPosition = new Vector3(side * width * .36f, .77f, 0);
                     support.localScale = new Vector3(.14f, 1.54f, .14f);
                 }
-                BudgetTestLobby.Sign(post, caption, new Vector3(0, 1.55f, -.02f), width, .56f, board, letters);
+                world.BuildRegionalSign(post, caption, new Vector3(0, 1.55f, -.02f), width, .56f, letters);
             }
         }
     }

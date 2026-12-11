@@ -1,14 +1,16 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace DesertLantern
 {
-    internal sealed class MotelSedanVisual
+    internal sealed class MotelSedanVisual : IVehicleVisual
     {
         private static readonly string[] WheelNames = { "wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR" };
         private static readonly int BaseColor = Shader.PropertyToID("baseColorFactor");
         private readonly SedanParts near, distant;
         private float trunkAngle, leftDoorAngle, rightDoorAngle;
+        private bool lightsInitialized, lampsOn, previousBraking;
 
         public Transform SteeringWheel => near.SteeringWheel;
         public Transform Cabin => near.Model;
@@ -43,8 +45,21 @@ namespace DesertLantern
             distant.SetPanels(trunkAngle, leftDoorAngle, rightDoorAngle);
         }
 
+        public void SetLights(bool headlights, bool braking)
+        {
+            if (lightsInitialized && lampsOn == headlights && previousBraking == braking) return;
+            lightsInitialized = true;
+            lampsOn = headlights;
+            previousBraking = braking;
+            near.SetLights(headlights, braking);
+            distant.SetLights(headlights, braking);
+        }
+
         private sealed class SedanParts
         {
+            private static readonly int Emission = Shader.PropertyToID("emissiveFactor");
+            private readonly List<(MeshRenderer Renderer, int Slot, bool Front)> lamps = new();
+            private readonly MaterialPropertyBlock illumination = new();
             private readonly Transform[] wheels = new Transform[4];
             private readonly Quaternion[] rest = new Quaternion[4];
             private readonly Transform leftSteering, rightSteering, leftDoor, rightDoor, trunk;
@@ -93,7 +108,21 @@ namespace DesertLantern
                         string materialName = slots[index].name;
                         if (materialName == "paint" || materialName == "paint_body")
                             renderer.SetPropertyBlock(block, index);
+                        else if (materialName == "light_front" || materialName == "light_rear")
+                            lamps.Add((renderer, index, materialName == "light_front"));
                     }
+                }
+            }
+
+            public void SetLights(bool headlights, bool braking)
+            {
+                foreach (var lamp in lamps)
+                {
+                    Color glow = lamp.Front
+                        ? headlights ? new Color(2, 1.88f, 1.67f) : Color.black
+                        : braking ? new Color(2.6f, .09f, .055f) : headlights ? new Color(.44f, .023f, .013f) : Color.black;
+                    illumination.SetColor(Emission, glow);
+                    lamp.Renderer.SetPropertyBlock(illumination, lamp.Slot);
                 }
             }
 

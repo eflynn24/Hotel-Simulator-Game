@@ -8,7 +8,7 @@ namespace DesertLantern
         {
             get
             {
-                for (int role = 0; role < CountyPortfolio.StaffRoles.Length; role++)
+                for (int role = 0; role < (int)StaffRole.Valet; role++)
                     if (!StaffHired(role))
                         return false;
                 return true;

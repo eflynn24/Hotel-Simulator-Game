@@ -37,7 +37,7 @@ namespace DesertLantern
                 bool collecting = service.Bag == LuggageStatus.InCar &&
                     (!service.StaffUrgentOnly(0) || service.CheckoutWaiting() == NoRoom);
                 bool bringing = service.Bag == LuggageStatus.Carried && service.Carrier == MotelService.BellhopId;
-                Vector3 target = collecting ? MotelWorld.CarApproach(service.BagRoom)
+                Vector3 target = collecting ? CurrentCarApproach(service.BagRoom)
                     : bringing ? MotelWorld.BagDrop(service.BagRoom) : BellhopStation;
                 if (target != bellhopTarget)
                 {
@@ -329,8 +329,15 @@ namespace DesertLantern
 
         private ulong LocalWorker => lan?.LocalId ?? 0;
 
-        private static bool AtTrunk(int room, Vector3 position) =>
-            MotelWalker.Distance(position, MotelWorld.CarApproach(room)) < 1.45f;
+        private Vector3 CurrentCarApproach(int room) => lan == null && world.GuestVehicle(room) is PlayerCar car &&
+            car.gameObject.activeSelf ? car.Trunk : MotelWorld.CarApproach(room);
+
+        private bool AtTrunk(int room, Vector3 position)
+        {
+            var car = lan == null ? world.GuestVehicle(room) : null;
+            return (car == null || !car.Reserved && !car.Occupied && Mathf.Abs(car.Speed) < .15f) &&
+                MotelWalker.Distance(position, CurrentCarApproach(room)) < 1.45f;
+        }
 
         private static bool AtRack(int room, Vector3 position) =>
             MotelWorld.InteriorRoom(position) == room &&
@@ -342,7 +349,7 @@ namespace DesertLantern
             MotelService service = Service;
             if (service.Bag == LuggageStatus.InCar && AtTrunk(service.BagRoom, position) && service.PickUp(player))
             {
-                FindCarrier(player)?.ReachFor(MotelWorld.TrunkBagPosition(service.BagRoom) + Vector3.up * .18f);
+                FindCarrier(player)?.ReachFor(CurrentCarApproach(service.BagRoom) + Vector3.up * .18f);
                 Service = service;
                 return true;
             }
@@ -576,7 +583,7 @@ namespace DesertLantern
             }
             else if (fetching || delivering)
             {
-                target = fetching ? MotelWorld.CarApproach(service.BagRoom) : MotelWorld.BagDrop(service.BagRoom);
+                target = fetching ? CurrentCarApproach(service.BagRoom) : MotelWorld.BagDrop(service.BagRoom);
                 bool near = fetching ? AtTrunk(service.BagRoom, caretaker.Position) : AtRack(service.BagRoom, caretaker.Position);
                 caption = fetching ? near ? "E  ·  Pick up suitcase" : "Go to guest’s car" :
                     near ? "E  ·  Set suitcase on rack" : "Go to luggage rack";
@@ -596,10 +603,10 @@ namespace DesertLantern
         {
             MotelService service = Service;
             if (service.Bag == LuggageStatus.InCar &&
-                DrawWorldButton(MotelWorld.CarApproach(service.BagRoom) + Vector3.up * 1.25f, "Guest luggage", 133 * scale, scale))
+                DrawWorldButton(CurrentCarApproach(service.BagRoom) + Vector3.up * 1.25f, "Guest luggage", 133 * scale, scale))
             {
                 if (!RequestLuggage())
-                    SetDestination(MotelWorld.CarApproach(service.BagRoom));
+                    SetDestination(CurrentCarApproach(service.BagRoom));
             }
             if (service.Bag == LuggageStatus.Carried && service.Carrier == LocalWorker &&
                 DrawWorldButton(MotelWorld.RoomSign(service.BagRoom), "Deliver luggage", 140 * scale, scale))

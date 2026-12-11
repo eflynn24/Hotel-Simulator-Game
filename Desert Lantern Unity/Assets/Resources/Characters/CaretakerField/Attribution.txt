@@ -1,0 +1,9 @@
+Field Caretaker character and wardrobe derived from Ara 3D Gen and MakeHuman.
+Ara 3D Gen tool source is MIT. The shipped geometry, skin, eyes, hair, brows,
+lashes, casualsuit05 and shoes01 derive from the MakeHuman CC0 1.0 Universal
+character data release by Data Collection AB, Joel Palmius and Jonas Hauquier.
+The Caretaker uses a custom facial preset, authored earth-tone wardrobe texture,
+and an offline skin rebind calibrated to the project's Humanoid Avatar.
+Ara 3D Gen terms and credits https://ara3dgen.com/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+Motion credit and CMU data terms are in ../Gait/Attribution.txt.

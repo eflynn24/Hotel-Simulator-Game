@@ -5,15 +5,15 @@ namespace DesertLantern
 {
     public sealed partial class PropertyView
     {
-        private enum Control { Forward, Back, Left, Right, Sprint, Interact, Door, Perspective, Brake }
+        private enum Control { Forward, Back, Left, Right, Sprint, Interact, Door, Perspective, Brake, Headlights }
         private static readonly KeyCode[] DefaultBindings =
         {
-            KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.E, KeyCode.F, KeyCode.V, KeyCode.Space
+            KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.E, KeyCode.F, KeyCode.V, KeyCode.Space, KeyCode.H
         };
         private static readonly string[] ControlNames =
         {
             "Move forward / accelerate", "Move back / reverse", "Move left / steer left", "Move right / steer right",
-            "Sprint", "Interact / enter vehicle", "Door / sit", "Switch camera", "Handbrake"
+            "Sprint", "Interact / enter vehicle", "Door / sit", "Switch camera", "Handbrake", "Headlights"
         };
         private static readonly string[] SettingsTabs = { "Gameplay", "Graphics", "Audio", "Controls", "Accessibility" };
         private static readonly string[] CameraModes = { "Third person", "First person" };
@@ -176,7 +176,7 @@ namespace DesertLantern
             var body = new Rect(nav.xMax + pad, top, width - navWidth - 2 * pad, footer - top - 6 * scale);
             GUI.Label(new Rect(body.x, body.y, body.width, 31 * scale), SettingsTabs[settingsTab], settingsValueStyle);
             var viewport = new Rect(body.x, body.y + 33 * scale, body.width, body.height - 33 * scale);
-            float contentHeight = settingsTab == 3 ? 535 * scale : settingsTab == 1 ? 290 * scale : 190 * scale;
+            float contentHeight = settingsTab == 3 ? 576 * scale : settingsTab == 1 ? 290 * scale : 190 * scale;
             settingsScroll = GUI.BeginScrollView(viewport, settingsScroll,
                 new Rect(0, 0, body.width - 16 * scale, Mathf.Max(viewport.height, contentHeight)));
             var row = new Rect(0, 0, body.width - 18 * scale, 41 * scale);
@@ -386,7 +386,11 @@ namespace DesertLantern
             if (Action("Save game"))
             {
                 if (lan != null) SaveLanMotel();
-                else Campaign.Save();
+                else
+                {
+                    CheckpointFleet();
+                    Campaign.Save();
+                }
                 PlayerPrefs.Save();
                 pauseStatus = "Game saved";
             }

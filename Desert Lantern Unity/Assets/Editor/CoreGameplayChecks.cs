@@ -641,7 +641,7 @@ public static partial class CoreGameplayChecks
             int solidLayer = (int)world.GetField("SolidLayer").GetRawConstantValue();
             Check(!Physics.CheckCapsule(front + Vector3.up * .29f, front + Vector3.up * 1.50f, .27f,
                 1 << solidLayer, QueryTriggerInteraction.Ignore), "the staff-side turn has full player clearance");
-            walker = Activator.CreateInstance(Type("MotelWalker"), scene.transform, "Caretaker", reception);
+            walker = Activator.CreateInstance(Type("MotelWalker"), scene.transform, "Caretaker", reception, null);
             Physics.SyncTransforms();
             routeMethod.Invoke(null, new object[] { route, reception, computer });
             var drive = view.GetMethod("Drive", BindingFlags.Static | BindingFlags.NonPublic);

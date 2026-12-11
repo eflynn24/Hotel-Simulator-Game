@@ -13,7 +13,7 @@ namespace DesertLantern
         public static string TileScene(int index) => index == 0 ? SceneName : $"RiversideEast{index + 1}";
         public static float TileStart(int index) => Seam + TileWidth * index;
         public static int TileAt(float x) => Mathf.Clamp(Mathf.FloorToInt((x - Seam) / TileWidth), 0, TileCount - 1);
-        public static readonly Vector3 Hotel = new(1740, 1.15f, -32);
+        public static readonly Vector3 Hotel = new(532, 1.15f, 6);
         public static readonly Vector3[] Highway =
         {
             ForestLayout.Road[^1], new(194, 0, -43),
@@ -26,7 +26,7 @@ namespace DesertLantern
         };
         public static readonly Vector3[] HotelDrive =
         {
-            new(1735, 0, -82), new(1737, 0, -65), new(1740, 0, -52), new(1740, 0, -39)
+            new(526, 0, -51), new(529, 0, -45), new(532, 0, -37), new(532, 0, -28)
         };
         public static readonly Vector3[] OverlookDrive =
         {

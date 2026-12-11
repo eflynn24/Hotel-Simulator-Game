@@ -6,7 +6,12 @@ namespace DesertLantern
     {
         private const int GroundMask = (1 << MotelWorld.GroundLayer) | 1;
         private Animator animator;
-        private Transform hips, leftThigh, rightThigh, leftToes, rightToes;
+        private Transform hips, leftThigh, rightThigh;
+        private Transform leftToe, rightToe;
+        private float leftToeRestHeight, rightToeRestHeight;
+        // Small reach correction absorbs the difference between the capsule's
+        // support plane and the rendered ankle. Stairs are solved per tread.
+        private const float MaxPelvisDrop = .065f;
         private float leftReach, rightReach, pelvisDrop;
         private FootContact leftFoot, rightFoot;
 
@@ -15,6 +20,7 @@ namespace DesertLantern
             public bool Planted;
             public Vector3 Anchor;
             public Vector3 PreviousLocalPosition;
+            public Vector3 PreviousDirection;
             public bool Sampled;
             public float Weight;
         }
@@ -34,10 +40,12 @@ namespace DesertLantern
             hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             leftThigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             rightThigh = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-            leftToes = animator.GetBoneTransform(HumanBodyBones.LeftToes);
-            rightToes = animator.GetBoneTransform(HumanBodyBones.RightToes);
             leftReach = LegLength(leftThigh, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot);
             rightReach = LegLength(rightThigh, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot);
+            leftToe = animator.GetBoneTransform(HumanBodyBones.LeftToes);
+            rightToe = animator.GetBoneTransform(HumanBodyBones.RightToes);
+            leftToeRestHeight = leftToe == null ? 0 : transform.InverseTransformPoint(leftToe.position).y;
+            rightToeRestHeight = rightToe == null ? 0 : transform.InverseTransformPoint(rightToe.position).y;
             phase = offset * Mathf.PI * 2f;
         }
 
@@ -71,10 +79,10 @@ namespace DesertLantern
             float seated = Mathf.SmoothStep(0f, 1f, Seated);
             float standing = Grounded && Vehicle == null ? 1 - seated : 0;
             float leftDrop = PlantFoot(AvatarIKGoal.LeftFoot, animator.leftFeetBottomHeight, standing,
-                leftThigh, leftToes, leftReach, ref leftFoot);
+                AvatarIKHint.LeftKnee, leftThigh, leftReach, leftToe, leftToeRestHeight, ref leftFoot);
             float rightDrop = PlantFoot(AvatarIKGoal.RightFoot, animator.rightFeetBottomHeight, standing,
-                rightThigh, rightToes, rightReach, ref rightFoot);
-            float drop = Mathf.Clamp(Mathf.Max(leftDrop, rightDrop), 0, .23f);
+                AvatarIKHint.RightKnee, rightThigh, rightReach, rightToe, rightToeRestHeight, ref rightFoot);
+            float drop = Mathf.Clamp(Mathf.Max(leftDrop, rightDrop), 0, MaxPelvisDrop);
             pelvisDrop = Mathf.Lerp(pelvisDrop, drop, 1 - Mathf.Exp(-Time.deltaTime * 21f));
             if (standing > 0)
                 animator.bodyPosition -= Vector3.up * (pelvisDrop * standing);
@@ -90,10 +98,21 @@ namespace DesertLantern
                 animator.bodyPosition = center + (Vehicle.HipTarget - leanedHip) * contact;
                 SetTarget(AvatarIKGoal.LeftHand, Vehicle.SteeringGrip(true), contact);
                 SetTarget(AvatarIKGoal.RightHand, Vehicle.SteeringGrip(false), contact);
-                SetTarget(AvatarIKGoal.LeftFoot, Vehicle.LeftFootrest, contact);
-                SetTarget(AvatarIKGoal.RightFoot, Vehicle.RightPedal, contact);
+                SeatFoot(AvatarIKGoal.LeftFoot, AvatarIKHint.LeftKnee, leftThigh, leftReach,
+                    Vehicle.LeftFootrest, lean, contact);
+                SeatFoot(AvatarIKGoal.RightFoot, AvatarIKHint.RightKnee, rightThigh, rightReach,
+                    Vehicle.RightPedal, lean, contact);
                 animator.SetLookAtWeight(0);
                 return;
+            }
+
+            if (seated > .8f)
+            {
+                float contact = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.8f, 1, seated));
+                RestSeatedFoot(AvatarIKGoal.LeftFoot, AvatarIKHint.LeftKnee, leftThigh,
+                    leftReach, animator.leftFeetBottomHeight, contact);
+                RestSeatedFoot(AvatarIKGoal.RightFoot, AvatarIKHint.RightKnee, rightThigh,
+                    rightReach, animator.rightFeetBottomHeight, contact);
             }
 
             animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0);
@@ -123,11 +142,47 @@ namespace DesertLantern
             animator.SetIKPosition(goal, position);
         }
 
+        private void RestSeatedFoot(AvatarIKGoal goal, AvatarIKHint hint, Transform thigh,
+            float reach, float sole, float weight)
+        {
+            Vector3 ankle = animator.GetIKPosition(goal);
+            if (!Physics.Raycast(ankle + Vector3.up * .08f, Vector3.down, out RaycastHit floor,
+                .45f, GroundMask, QueryTriggerInteraction.Ignore) || floor.normal.y < .70f)
+                return;
+
+            Vector3 hip = thigh.position;
+            float ankleHeight = floor.point.y + sole;
+            float vertical = ankleHeight - hip.y;
+            float safeReach = reach * .98f;
+            if (Mathf.Abs(vertical) >= safeReach)
+                return;
+            float horizontalReach = Mathf.Sqrt(safeReach * safeReach - vertical * vertical);
+            Vector3 horizontal = Vector3.ProjectOnPlane(ankle - hip, Vector3.up);
+            Vector3 target = hip + Vector3.ClampMagnitude(horizontal, horizontalReach) + Vector3.up * vertical;
+            SetTarget(goal, target, weight);
+            animator.SetIKHintPosition(hint, HumanoidContactGeometry.KneeHint(hip, target, Vector3.up, reach));
+            animator.SetIKHintPositionWeight(hint, weight);
+        }
+
+        private void SeatFoot(AvatarIKGoal goal, AvatarIKHint hint, Transform thigh, float reach,
+            Vector3 pedal, Quaternion lean, float weight)
+        {
+            Vector3 seatedHip = Vehicle.HipTarget + lean * (thigh.position - hips.position);
+            // The dashboard target is the pedal surface. Solve the ankle
+            // behind it with at least a modest bend in the seated knee.
+            Vector3 target = seatedHip + Vector3.ClampMagnitude(pedal - seatedHip, reach * .975f);
+            SetTarget(goal, target, weight);
+            animator.SetIKHintPosition(hint, HumanoidContactGeometry.KneeHint(seatedHip, target, Vector3.up, reach));
+            animator.SetIKHintPositionWeight(hint, weight);
+        }
+
         private float PlantFoot(AvatarIKGoal goal, float sole, float standing,
-            Transform thigh, Transform toes, float reach, ref FootContact state)
+            AvatarIKHint knee, Transform thigh, float reach, Transform toe, float toeRestHeight,
+            ref FootContact state)
         {
             animator.SetIKPositionWeight(goal, 0);
             animator.SetIKRotationWeight(goal, 0);
+            animator.SetIKHintPositionWeight(knee, 0);
             if (standing < .01f)
             {
                 state = default;
@@ -136,11 +191,14 @@ namespace DesertLantern
 
             Vector3 foot = animator.GetIKPosition(goal);
             Vector3 local = transform.InverseTransformPoint(foot);
-            bool swingingForward = state.Sampled && local.z > state.PreviousLocalPosition.z + .002f;
+            float delta = Mathf.Max(Time.deltaTime, .001f);
+            Vector3 localVelocity = state.Sampled ? (local - state.PreviousLocalPosition) / delta : Vector3.zero;
+            bool headingChanged = state.Sampled && Vector3.Dot(transform.forward, state.PreviousDirection) < .997f;
             state.PreviousLocalPosition = local;
+            state.PreviousDirection = transform.forward;
             state.Sampled = true;
-            if (!Physics.Raycast(foot + Vector3.up * .29f, Vector3.down, out RaycastHit contact,
-                .59f, GroundMask, QueryTriggerInteraction.Ignore) || contact.normal.y < .65f)
+            if (!Physics.Raycast(foot + Vector3.up * .22f, Vector3.down, out RaycastHit contact,
+                .49f, GroundMask, QueryTriggerInteraction.Ignore) || contact.normal.y < .65f)
             {
                 state.Planted = false;
                 state.Weight = 0;
@@ -148,42 +206,65 @@ namespace DesertLantern
             }
 
             bool stairs = contact.collider.name == "Stair walking surface";
-            Vector3 normal = stairs ? Vector3.up : contact.normal;
             float floor = stairs ? MotelWorld.StairTreadHeight(foot.z) : contact.point.y;
             float ankle = floor + sole;
-            float clearance = foot.y - ankle;
-            // Follow a planted foot in world space only while the clip is in its stance phase.
-            float range = stairs ? .23f : .15f;
-            float movingContact = Mathf.InverseLerp(range, .033f, clearance);
-            float weight = standing * Mathf.Lerp(1, movingContact, Mathf.InverseLerp(.08f, .75f, Speed));
-            if (Speed > .4f && !stairs && !swingingForward && clearance < .042f)
+            if (stairs && toe != null)
             {
-                if (!state.Planted || (state.Anchor - foot).sqrMagnitude > .17f * .17f)
-                    state.Anchor = new Vector3(foot.x, ankle, foot.z);
-                state.Planted = true;
+                // When the ball crosses a riser first, compute the ankle
+                // height from the current boot pitch and its bind sole plane.
+                float toeFloor = MotelWorld.StairTreadHeight(toe.position.z);
+                if (toeFloor > floor)
+                    ankle = Mathf.Max(ankle, foot.y + toeFloor + toeRestHeight - toe.position.y);
+            }
+            float clearance = foot.y - ankle;
+            Vector3 target = new Vector3(foot.x, ankle, foot.z);
+            bool moving = Speed > .25f;
+            bool stance = localVelocity.z < .15f && localVelocity.y < .30f;
+            bool support = !moving || stance || clearance < 0;
+            float contactRange = stairs ? .17f : .095f;
+            float weight = support ? standing * Mathf.InverseLerp(contactRange, .025f, clearance) : 0;
+
+            // Use the recorded swing and toe-off to release an anchor before
+            // the character reaches extension. Recast on turns or stairs.
+            bool canAnchor = moving && !stairs && !headingChanged && stance && clearance < .045f;
+            if (canAnchor)
+            {
+                if (!state.Planted)
+                    state.Anchor = target;
+                state.Planted = (state.Anchor - target).sqrMagnitude < .11f * .11f;
             }
             else
                 state.Planted = false;
 
-            state.Weight = Mathf.MoveTowards(state.Weight, weight, Time.deltaTime * 20f);
-            Vector3 target = state.Planted ? state.Anchor : new Vector3(foot.x, ankle, foot.z);
-            SetTarget(goal, target, state.Weight);
-            animator.SetIKRotationWeight(goal, state.Weight * .75f);
-            Quaternion rotation = animator.GetIKRotation(goal);
-            if (toes != null)
-            {
-                Vector3 footDirection = toes.position - foot;
-                Vector3 level = Vector3.ProjectOnPlane(footDirection, normal);
-                if (level.sqrMagnitude > .0001f)
-                    rotation = Quaternion.FromToRotation(footDirection, level) * rotation;
-            }
-            animator.SetIKRotation(goal, rotation);
+            state.Weight = Mathf.MoveTowards(state.Weight, weight, delta * (weight > state.Weight ? 18f : 24f));
+            if (state.Planted)
+                target = state.Anchor;
 
-            // Move the hips inside the leg's reach before IK solves the knee and ankle.
+            // Keep the solution on the forward hemisphere even for a fully
+            // extended sampled knee. Leave several degrees before the singularity.
             Vector3 fromHip = target - thigh.position;
-            float lateral = fromHip.x * fromHip.x + fromHip.z * fromHip.z;
-            float verticalReach = Mathf.Sqrt(Mathf.Max(0, reach * reach * .996f - lateral));
-            return Mathf.Max(0, -fromHip.y - verticalReach) * state.Weight;
+            float safeReach = reach * .998f;
+            float lateralSquared = fromHip.x * fromHip.x + fromHip.z * fromHip.z;
+            float verticalReach = Mathf.Sqrt(Mathf.Max(0, safeReach * safeReach - lateralSquared));
+            float requiredDrop = Mathf.Max(0, -fromHip.y - verticalReach);
+            if (requiredDrop > MaxPelvisDrop && !stairs)
+                state.Weight *= Mathf.InverseLerp(.20f, MaxPelvisDrop, requiredDrop);
+            SetTarget(goal, target, state.Weight);
+            animator.SetIKHintPosition(knee, HumanoidContactGeometry.KneeHint(thigh.position, target,
+                transform.forward, reach));
+            animator.SetIKHintPositionWeight(knee, state.Weight);
+
+            // Retain heel strike and toe-off from the capture on flat ground.
+            // Ankle orientation is corrected gently on a sloped support plane.
+            Vector3 normal = stairs ? Vector3.up : contact.normal;
+            if (normal.y < .999f && weight > 0)
+            {
+                Vector3 slope = Vector3.Cross(Vector3.up, normal);
+                float tilt = Mathf.Min(18f, Vector3.Angle(Vector3.up, normal));
+                animator.SetIKRotation(goal, Quaternion.AngleAxis(tilt, slope) * animator.GetIKRotation(goal));
+                animator.SetIKRotationWeight(goal, state.Weight * .6f);
+            }
+            return requiredDrop * state.Weight;
         }
     }
 }

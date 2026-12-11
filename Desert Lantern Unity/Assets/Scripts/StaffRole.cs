@@ -4,6 +4,6 @@ namespace DesertLantern
     internal enum StaffRole
     {
         Bellhop, GuestServices, Housekeeper, Stocker, Technician,
-        Receptionist, Purchasing, Security, Manager, Accountant
+        Receptionist, Purchasing, Security, Manager, Accountant, Valet
     }
 }

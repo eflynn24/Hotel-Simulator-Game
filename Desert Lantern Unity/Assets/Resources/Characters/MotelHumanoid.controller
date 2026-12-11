@@ -214,7 +214,7 @@ BlendTree:
   m_Name: Ground speed
   m_Childs:
   - serializedVersion: 2
-    m_Motion: {fileID: -8945691123924629249, guid: 4962b3321414de23db9799545f6c3f3d, type: 3}
+    m_Motion: {fileID: -623603649343465320, guid: 3316e4bb4de0f20d899644a5e2c1576f, type: 3}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
@@ -222,18 +222,18 @@ BlendTree:
     m_DirectBlendParameter: Blend
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 8349542763059015795, guid: 4962b3321414de23db9799545f6c3f3d, type: 3}
-    m_Threshold: 2.15
+    m_Motion: {fileID: -623603649343465320, guid: 1b18c533f4508f026bdf55a40a90fe36, type: 3}
+    m_Threshold: 1.5
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1.36
+    m_TimeScale: 1.1700468
     m_CycleOffset: 0
     m_DirectBlendParameter: Blend
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: -7551964380084998518, guid: 4962b3321414de23db9799545f6c3f3d, type: 3}
-    m_Threshold: 4.25
+    m_Motion: {fileID: -623603649343465320, guid: 45bfbf2c0a53a12cd93db54b27ef06e2, type: 3}
+    m_Threshold: 3.5
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 0.94
+    m_TimeScale: 1.1171402
     m_CycleOffset: 0
     m_DirectBlendParameter: Blend
     m_Mirror: 0

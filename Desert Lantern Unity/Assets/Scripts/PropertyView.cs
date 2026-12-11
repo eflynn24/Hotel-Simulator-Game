@@ -41,7 +41,7 @@ namespace DesertLantern
             MotelWalker.Distance(position, MotelWorld.OfficeApproach) < 1.6f;
         private string CurrentGuestModel => Guests[Occupied];
         private bool GuestWaiting => guest != null && !guestArriving && !escorting;
-        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom;
+        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition || valetPanel || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -123,6 +123,7 @@ namespace DesertLantern
 
             float delta = Time.deltaTime;
             UpdateRegionalTravel();
+            if (lan == null) UpdateFleet(delta);
             UpdateFirstDay();
             CheckComputerDestination();
             if ((!Modal || Driving) && caretaker != null)
@@ -139,20 +140,25 @@ namespace DesertLantern
                 if (!Modal && !vehicleAction && Input.GetKeyDown(Binding(Control.Interact)))
                 {
                     caretaker.Stand();
-                    if (!InteractWithBudgetHotel())
+                    if (!TryValetStation() && !InteractWithBudgetHotel())
                         Interact();
                 }
                 if (!Modal && !Driving && Input.GetKeyDown(Binding(Control.Door)))
                 {
-                    int door = NearRoom();
-                    if (door != NoRoom)
-                        RequestDoor(door);
+                    if (AtBudgetHotel)
+                        ToggleRiversideDoor();
                     else
-                        ToggleReceptionSeat();
+                    {
+                        int door = NearRoom();
+                        if (door != NoRoom)
+                            RequestDoor(door);
+                        else
+                            ToggleReceptionSeat();
+                    }
                 }
-                if (!Driving && Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
+                if (!IsAtRiversideSite && !Driving && Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
                     RequestPropertyCare(10);
-                if (!Driving && Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
+                if (!IsAtRiversideSite && !Driving && Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
                 {
                     walkRoute.Clear();
                     inspectedRoom = room;
@@ -165,7 +171,7 @@ namespace DesertLantern
             }
             if (!(showPause && lan == null) && (lan == null || lan.IsHost && (!lan.Dedicated || peers.Count > 0)))
             {
-                if (AtBudgetHotel && lan == null)
+                if (IsAtRiversideSite && lan == null)
                     TickCounty(delta, PropertyId.BudgetHotel);
                 else
                     AdvanceMotelClock(delta);
@@ -180,12 +186,8 @@ namespace DesertLantern
         {
             if (isMap)
                 return;
-            if (AtBudgetHotel)
-            {
-                if (caretaker != null)
-                    PlaceCamera(1 - Mathf.Exp(-16f * Time.unscaledDeltaTime));
-                return;
-            }
+            if (lan == null)
+                UpdateRiversidePresentation(Time.deltaTime);
             if (caretaker != null || (lan != null && lan.IsHost))
                 UpdateServicePresentation(Time.deltaTime);
             world.ShowClock(Service.ClockMinute, view, graphicsQuality);
@@ -257,6 +259,8 @@ namespace DesertLantern
         }
 
         private float guestExitProgress;
+        private Vector3 guestDriverSeat, guestDriverExit;
+        private Quaternion guestDriverHeading;
 
         private void ReleaseArrivingGuest()
         {
@@ -264,10 +268,18 @@ namespace DesertLantern
             vehicleArriving = false;
             guestArriving = true;
             guestExitProgress = 0f;
-            Vector3 exit = MotelWorld.GuestDriverExit(arrival);
-            guest = new MotelWalker(transform, CurrentGuestModel, exit);
-            guest.StepOutOfVehicle(MotelWorld.GuestDriverSeat(arrival), exit, Quaternion.identity, 0f);
-            QueueDestination(guestRoute, exit, MotelWorld.GuestSpawn);
+            var car = lan == null ? world.GuestVehicle(arrival) : null;
+            guestDriverHeading = car != null ? car.Heading : Quaternion.identity;
+            guestDriverExit = car != null ? car.Doorway : MotelWorld.GuestDriverExit(arrival);
+            guestDriverSeat = car != null ? car.CabinOrigin : MotelWorld.GuestDriverSeat(arrival);
+            if (car != null)
+            {
+                car.Reserved = true;
+                car.OpenDoor(true);
+            }
+            guest = new MotelWalker(transform, CurrentGuestModel, guestDriverExit);
+            guest.StepOutOfVehicle(guestDriverSeat, guestDriverExit, guestDriverHeading, 0f);
+            QueueDestination(guestRoute, guestDriverExit, MotelWorld.GuestSpawn);
             ResetGuestProgress();
             if (caretaker != null)
                 Physics.IgnoreCollision(caretaker.Capsule, guest.Capsule);
@@ -328,6 +340,12 @@ namespace DesertLantern
                 if (!Service.HasDeskBooking(Occupied, guestArrivalMinute))
                 {
                     vehicleArriving = false;
+                    if (lan == null) CancelVehicleArrival();
+                    return;
+                }
+                if (lan == null)
+                {
+                    if (TickVehicleArrival(Occupied)) ReleaseArrivingGuest();
                     return;
                 }
                 arrivalCarProgress = Mathf.Min(1, arrivalCarProgress + delta / 5f);
@@ -343,8 +361,8 @@ namespace DesertLantern
                 if (guestExitProgress < 1f)
                 {
                     guestExitProgress = Mathf.MoveTowards(guestExitProgress, 1f, delta / .92f);
-                    guest.StepOutOfVehicle(MotelWorld.GuestDriverSeat(Occupied), MotelWorld.GuestDriverExit(Occupied),
-                        Quaternion.identity, Mathf.InverseLerp(.22f, .92f, guestExitProgress));
+                    guest.StepOutOfVehicle(guestDriverSeat, guestDriverExit,
+                        guestDriverHeading, Mathf.InverseLerp(.22f, .92f, guestExitProgress));
                     return;
                 }
                 Drive(guest, guestRoute, Vector3.zero, false, delta);
@@ -354,6 +372,7 @@ namespace DesertLantern
                         guest.Warp(MotelWorld.GuestSpawn);
                     guestRoute.Clear();
                     guestArriving = false;
+                    if (lan == null) world.GuestVehicle(Occupied).Reserved = false;
                     guestWaitStart = Service.ClockMinute;
                     ResetGuestProgress();
                 }
@@ -497,6 +516,8 @@ namespace DesertLantern
         {
             if (lan != null && !lan.IsHost)
                 lan.State?.ActionRpc(DestinationAction, destination);
+            else if (AtBudgetHotel && RiversideHotelLayout.Contains(destination))
+                WalkToRiversideStation(destination - ForestRegion.Hotel);
             else
                 QueuePlayerDestination(walkRoute, caretaker.Position, destination);
         }
@@ -726,6 +747,8 @@ namespace DesertLantern
                     SetBudgetComputer(false);
                 else if (budgetAcquisition)
                     SetBudgetAcquisition(false);
+                else if (valetPanel)
+                    SetValetPanel(null);
                 else if (computerOpen)
                     SetComputerVisible(false);
                 else if (inspectedRoom != NoRoom)
@@ -770,6 +793,9 @@ namespace DesertLantern
             else
                 DrawExterior(screen, margin * hudScale, scale * hudScale);
 
+            if (!isMap && !Modal && !Driving && lan == null)
+                DrawValetWorldMarker(scale);
+
             GUI.enabled = true;
             if (lanMenu)
                 DrawLanMenu(screen, scale);
@@ -779,6 +805,8 @@ namespace DesertLantern
                 DrawBudgetComputer(screen, scale);
             else if (budgetAcquisition)
                 DrawBudgetAcquisition(screen, scale);
+            else if (valetPanel)
+                DrawValetPanel(screen, scale);
             else if (showSettings)
                 DrawSettings(screen, scale);
             else if (showPause)
@@ -922,7 +950,10 @@ namespace DesertLantern
             if (lan != null && lan.IsHost)
                 SaveLanMotel();
             else if (lan == null && campaign != null)
+            {
+                CheckpointFleet();
                 Campaign.Save();
+            }
         }
 
         private void OnApplicationQuit()
@@ -930,7 +961,10 @@ namespace DesertLantern
             if (lan != null && lan.IsHost)
                 SaveLanMotel();
             else if (lan == null && campaign != null)
+            {
+                CheckpointFleet();
                 Campaign.Save();
+            }
         }
 
         private void OnDestroy()
@@ -947,6 +981,8 @@ namespace DesertLantern
                 if (peer.Walker != caretaker)
                     peer.Walker.Dispose();
             }
+            ReleaseRiversidePresentation();
+            foreach (var worker in valets) worker.Walker.Dispose();
             caretaker?.Dispose();
             bellhop?.Dispose();
             receptionist?.Dispose();
@@ -1017,6 +1053,7 @@ namespace DesertLantern
                 Campaign.Motel.RecoverBag(LocalWorker);
                 Campaign.Motel.RecoverSupply(LocalWorker);
             }
+            CheckpointFleet();
             Campaign.Save();
             regionalMapPosition = caretaker?.Position;
             sessionEnded = true;

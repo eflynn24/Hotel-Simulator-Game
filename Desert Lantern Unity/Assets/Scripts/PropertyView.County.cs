@@ -17,7 +17,7 @@ namespace DesertLantern
         private static readonly string[] LuxuryDepartments = { "Restaurant and bar", "Concierge and villas", "Pool and recreation", "Spa", "Entertainment", "VIP lounge" };
         private static readonly Vector2[] CountyPins =
         {
-            new Vector2(.217f, .639f), new Vector2(.313f, .418f), new Vector2(.533f, .277f),
+            new Vector2(.217f, .639f), new Vector2(.307f, .566f), new Vector2(.533f, .277f),
             new Vector2(.283f, .137f), new Vector2(.692f, .139f), new Vector2(.741f, .527f)
         };
 
@@ -264,7 +264,8 @@ namespace DesertLantern
                 GUI.Label(badge, badgeText, countyPinStyle);
 
                 float width = 158 * scale;
-                var card = new Rect(x + 24 * scale, y + 17 * scale, width, 47 * scale);
+                bool riverside = property == BudgetSlot;
+                var card = new Rect(x + 24 * scale, y + (riverside ? -51 : 17) * scale, width, 47 * scale);
                 Fill(new Rect(card.x + 2 * scale, card.y + 3 * scale, card.width, card.height), CountyInk);
                 Fill(card, CountyPaper);
                 string name = future ? "Lakeside Resort" : property == CountyPortfolio.MapSlot(PropertyId.BudgetHotel)
@@ -274,8 +275,8 @@ namespace DesertLantern
                     : available ? $"Available · ${CountyPortfolio.Offers[property].Price:N0}" : "Locked";
                 GUI.Label(new Rect(card.x + 8 * scale, card.y + 3 * scale, card.width - 8 * scale, 22 * scale), name, countyNameStyle);
                 GUI.Label(new Rect(card.x + 8 * scale, card.y + 24 * scale, card.width - 8 * scale, 20 * scale), state, countyStatusStyle);
-                if (countySelection < 0 && GUI.Button(new Rect(badge.x, badge.y, card.xMax - badge.x, card.yMax - badge.y),
-                    GUIContent.none, GUIStyle.none))
+                if (countySelection < 0 &&
+                    (GUI.Button(badge, GUIContent.none, GUIStyle.none) || GUI.Button(card, GUIContent.none, GUIStyle.none)))
                     countySelection = property;
             }
         }
@@ -351,6 +352,9 @@ namespace DesertLantern
                     if (DrawButton(new Rect(x, y + 153 * scale, width, 36 * scale), "Acquire property"))
                         Campaign.BuyProperty(property);
                     GUI.enabled = before;
+                    if (offer.Id == PropertyId.BudgetHotel &&
+                        DrawButton(new Rect(x, y + 192 * scale, width, 26 * scale), "Tour Riverside Hotel"))
+                        VisitCountyProperty(property);
                 }
             }
             if (DrawButton(new Rect(x, y + 220 * scale, width, 35 * scale), "Back to county"))

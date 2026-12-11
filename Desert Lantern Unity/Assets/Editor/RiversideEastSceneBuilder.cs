@@ -23,6 +23,16 @@ namespace DesertLantern.Editor
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Forest Motel/Rebuild Riverside Hotel Site")]
+        public static void RebuildHotelSite()
+        {
+            int index = ForestRegion.TileAt(ForestRegion.Hotel.x);
+            var west = AssetDatabase.LoadAssetAtPath<TerrainData>(
+                ForestAssets + "Terrain/" + ForestRegion.TileScene(index - 1) + "Terrain.asset");
+            BuildTile(index, west);
+            AssetDatabase.SaveAssets();
+        }
+
         private static TerrainData BuildTile(int index, TerrainData west)
         {
             string sceneName = ForestRegion.TileScene(index);
@@ -59,9 +69,8 @@ namespace DesertLantern.Editor
                 float hill = 1.3f + (noise - .42f) * 11f + Mathf.PerlinNoise(wx * .038f, wz * .029f) * 1.15f;
                 float grade = 1.3f + .35f * Mathf.Sin(wx * .036f);
                 float roadside = Mathf.Lerp(grade, hill, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(5, 20, RoadDistance(wx, wz))));
-                Vector3 hotel = ForestRegion.Hotel;
-                float clearing = Mathf.Max(Mathf.Abs(wx - hotel.x) - 18, Mathf.Abs(wz - hotel.z + 11) - 21);
-                float ground = Mathf.Lerp(hotel.y, roadside, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 14, clearing)));
+                float clearing = RiversideHotelLayout.SiteEdge(wx, wz);
+                float ground = Mathf.Lerp(ForestRegion.Hotel.y, roadside, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 14, clearing)));
                 heights[z, x] = index == 0
                     ? Mathf.Lerp(seam[z, 0], (ground + 3f) / data.size.y, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 22, wx - start)))
                     : (ground + 3f) / data.size.y;
@@ -107,9 +116,7 @@ namespace DesertLantern.Editor
                 {
                     float x = start + 1 + ix * 80 + (float)random.NextDouble() * 77;
                     float z = -159 + iz * 80 + (float)random.NextDouble() * 77;
-                    Vector3 hotel = ForestRegion.Hotel;
-                    if (RoadDistance(x, z) < 7 ||
-                        (Mathf.Abs(x - hotel.x) < 21 && Mathf.Abs(z - hotel.z + 10) < 25))
+                    if (RoadDistance(x, z) < 7 || RiversideHotelLayout.SiteEdge(x, z) < 4)
                         continue;
                     int selection = j < (index == 0 ? 42 : 31) ? j % 3 : 3 + j % 3;
                     var prop = (GameObject)PrefabUtility.InstantiatePrefab(scenery[selection], scene);

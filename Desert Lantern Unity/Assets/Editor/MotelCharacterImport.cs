@@ -15,7 +15,10 @@ namespace DesertLantern.Editor
         private bool InCharacterLibrary => assetPath.StartsWith("Assets/Resources/Characters/", StringComparison.Ordinal);
         private bool IsMotelCharacter => InCharacterLibrary && assetPath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase);
 
-        public override uint GetVersion() => 7;
+        private const string CaretakerPath = "Assets/Resources/Characters/Caretaker/Caretaker.fbx";
+        private bool IsAuthoredGait => assetPath.Contains("/Characters/Gait/");
+
+        public override uint GetVersion() => 8;
 
         private void OnPreprocessTexture()
         {
@@ -43,10 +46,22 @@ namespace DesertLantern.Editor
                 return;
             var importer = (ModelImporter)assetImporter;
             importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            importer.importAnimation = IsMotionLibrary(assetPath);
+            if (!IsAuthoredGait || importer.sourceAvatar == null)
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.importAnimation = IsAuthoredGait || IsMotionLibrary(assetPath);
             HumanDescription avatar = importer.humanDescription;
             // IK must solve using the imported limb lengths.
+            if (IsAuthoredGait)
+            {
+                context.DependsOnSourceAsset(CaretakerPath);
+                importer.preserveHierarchy = true;
+                if (importer.sourceAvatar == null)
+                {
+                    var caretaker = (ModelImporter)AssetImporter.GetAtPath(CaretakerPath);
+                    avatar.human = caretaker.humanDescription.human;
+                    avatar.skeleton = Array.Empty<SkeletonBone>();
+                }
+            }
             avatar.armStretch = 0;
             avatar.legStretch = 0;
             importer.humanDescription = avatar;
@@ -55,6 +70,31 @@ namespace DesertLantern.Editor
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.animationCompression = ModelImporterAnimationCompression.Optimal;
             importer.importBlendShapes = false;
+            if (IsAuthoredGait)
+            {
+                var range = Path.GetFileNameWithoutExtension(assetPath) switch
+                {
+                    "CaretakerIdle" => ("Relaxed Idle", 120),
+                    "CmuWalk" => ("Captured Walk", 134),
+                    "CmuRun" => ("Captured Run", 91),
+                    _ => throw new InvalidOperationException("Missing authored gait range for " + assetPath),
+                };
+                importer.clipAnimations = new[] { new ModelImporterClipAnimation
+                {
+                    takeName = "Scene",
+                    name = range.Item1,
+                    lastFrame = range.Item2,
+                    loopTime = true,
+                    loopPose = true,
+                    lockRootRotation = true,
+                    lockRootHeightY = true,
+                    lockRootPositionXZ = true,
+                    keepOriginalOrientation = true,
+                    keepOriginalPositionY = true,
+                    keepOriginalPositionXZ = true,
+                } };
+                return;
+            }
             var clips = importer.defaultClipAnimations;
             if (clips.Length == 0)
                 return;
@@ -81,7 +121,7 @@ namespace DesertLantern.Editor
             var settings = AnimationUtility.GetAnimationClipSettings(clip);
             bool turn = IsTurn(clip.name);
             settings.loopTime = !turn;
-            settings.heightFromFeet = UseFeetAsRoot(clip.name);
+            settings.heightFromFeet = !IsAuthoredGait && UseFeetAsRoot(clip.name);
             settings.keepOriginalPositionY = !settings.heightFromFeet;
             settings.loopBlend = !turn;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
