@@ -34,7 +34,7 @@ namespace DesertLantern
 
         private void TickCounty(float delta, PropertyId foreground = PropertyId.None)
         {
-            if (LanSession.Active != null || showSettings || lanMenu || !Campaign.Started)
+            if (LanSession.Active != null || showPause || showSettings || lanMenu || !Campaign.Started)
                 return;
             countyClockFraction += delta * 6f * countySpeed;
             int elapsed = (int)countyClockFraction;
@@ -93,12 +93,13 @@ namespace DesertLantern
             GUI.Label(new Rect(right + 4 * scale, 4 * scale, 126 * scale, 23 * scale), $"Group funds  ${Campaign.Funds:N0}", countyBodyStyle);
             GUI.Label(new Rect(right + 4 * scale, 26 * scale, 126 * scale, 23 * scale), MotelService.DisplayTime(Campaign.ClockMinute), detail);
             if (DrawButton(new Rect(screen.width - 64 * scale, 9 * scale, 55 * scale, 37 * scale), "Menu"))
-                SetSettingsVisible(true);
+                SetPauseVisible(true);
 
             var map = new Rect(0, toolbarHeight, screen.width, screen.height - toolbarHeight);
             if (countyTab == 0)
             {
                 DrawCountyOverview(map, scale);
+                DrawConnectedCountyRoad(screen, scale);
                 DrawCountyPins(screen, scale);
                 if (countySelection >= 0)
                     DrawAcquisition(screen, scale);
@@ -159,6 +160,91 @@ namespace DesertLantern
             GUI.Label(new Rect(x + 13 * scale, y - 1 * scale, 76 * scale, 22 * scale), text, countyBodyStyle);
         }
 
+        private static readonly System.Collections.Generic.List<Vector3> CountyHighway = ForestLayout.Sample(ForestRegion.Highway, 20);
+        private static readonly System.Collections.Generic.List<Vector3> CountyWestRoad = ForestLayout.Sample(ForestLayout.Road, 12);
+        private static Vector3? regionalMapPosition;
+        private Texture2D countyRoadOverlay;
+
+        private Vector2 ProjectCountyRoute(Vector3 position, Rect screen, float scale)
+        {
+            Vector2 motel = Vector2.Scale(CountyPins[CountyPortfolio.MapSlot(PropertyId.RoadsideMotel)], screen.size);
+            Vector2 hotel = Vector2.Scale(CountyPins[CountyPortfolio.MapSlot(PropertyId.BudgetHotel)], screen.size);
+            Vector2 axis = hotel - motel;
+            float distance = position.x / ForestRegion.Hotel.x;
+            float offset = position.z - ForestRegion.Hotel.z * distance;
+            return motel + axis * distance + Vector2.Perpendicular(axis.normalized) * offset * scale * .17f;
+        }
+
+        private void DrawConnectedCountyRoad(Rect screen, float scale)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (countyRoadOverlay == null || countyRoadOverlay.width != (int)screen.width ||
+                countyRoadOverlay.height != (int)screen.height)
+                BuildCountyRouteOverlay(screen, scale);
+
+            GUI.DrawTexture(screen, countyRoadOverlay);
+            Vector2 lookout = ProjectCountyRoute(ForestRegion.OverlookDrive[^1], screen, scale);
+            Fill(new Rect(lookout.x - 3 * scale, lookout.y - 3 * scale, 6 * scale, 6 * scale), CountyGold);
+            GUI.Label(new Rect(lookout.x + 6 * scale, lookout.y - 19 * scale, 105 * scale, 24 * scale),
+                "Cedar Overlook", countyBodyStyle);
+            if (regionalMapPosition is Vector3 last)
+            {
+                Vector2 here = ProjectCountyRoute(last, screen, scale);
+                Fill(new Rect(here.x - 4 * scale, here.y - 4 * scale, 8 * scale, 8 * scale), Color.white);
+                Fill(new Rect(here.x - 2 * scale, here.y - 2 * scale, 4 * scale, 4 * scale), CountyBlue);
+            }
+        }
+
+        private void BuildCountyRouteOverlay(Rect screen, float scale)
+        {
+            if (countyRoadOverlay != null)
+                Destroy(countyRoadOverlay);
+            int width = (int)screen.width, height = (int)screen.height;
+            countyRoadOverlay = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = "County road network" };
+            var pixels = new Color32[width * height];
+            var routes = new System.Collections.Generic.IReadOnlyList<Vector3>[]
+            {
+                CountyWestRoad, CountyHighway, ForestLayout.Driveway, ForestRegion.HotelDrive, ForestRegion.OverlookDrive
+            };
+            var shoulder = new Color32(204, 194, 164, 255);
+            var pavement = new Color32(76, 84, 76, 255);
+            var center = new Color32(240, 214, 148, 255);
+            for (int route = 0; route < routes.Length; route++)
+                Draw(routes[route], scale * (route < 2 ? 4.4f : 3.4f), shoulder);
+            for (int route = 0; route < routes.Length; route++)
+                Draw(routes[route], scale * (route < 2 ? 3.3f : 2.4f), pavement);
+            Draw(CountyWestRoad, scale * .65f, center, true);
+            Draw(CountyHighway, scale * .65f, center, true);
+            countyRoadOverlay.SetPixels32(pixels);
+            countyRoadOverlay.Apply(false, true);
+
+            void Draw(System.Collections.Generic.IReadOnlyList<Vector3> points, float radius, Color32 color, bool dashed = false)
+            {
+                float length = 0;
+                for (int index = 1; index < points.Count; index++)
+                {
+                    Vector2 from = ProjectCountyRoute(points[index - 1], screen, scale);
+                    Vector2 to = ProjectCountyRoute(points[index], screen, scale);
+                    float span = Vector2.Distance(from, to);
+                    int steps = Mathf.Max(1, Mathf.CeilToInt(span * 2));
+                    for (int step = 0; step <= steps; step++)
+                    {
+                        float t = step / (float)steps;
+                        if (dashed && Mathf.Repeat(length + t * span, 9 * scale) > 4.5f * scale)
+                            continue;
+                        Vector2 position = Vector2.Lerp(from, to, t);
+                        int range = Mathf.CeilToInt(radius);
+                        int cx = Mathf.RoundToInt(position.x), cy = Mathf.RoundToInt(position.y);
+                        for (int y = Mathf.Max(0, cy - range); y <= Mathf.Min(height - 1, cy + range); y++)
+                        for (int x = Mathf.Max(0, cx - range); x <= Mathf.Min(width - 1, cx + range); x++)
+                            if ((new Vector2(x, y) - position).sqrMagnitude <= radius * radius)
+                                pixels[(height - 1 - y) * width + x] = color;
+                    }
+                    length += span;
+                }
+            }
+        }
+
         private void DrawCountyPins(Rect screen, float scale)
         {
             for (int property = 0; property < CountyPins.Length; property++)
@@ -182,7 +268,7 @@ namespace DesertLantern
                 Fill(new Rect(card.x + 2 * scale, card.y + 3 * scale, card.width, card.height), CountyInk);
                 Fill(card, CountyPaper);
                 string name = future ? "Lakeside Resort" : property == CountyPortfolio.MapSlot(PropertyId.BudgetHotel)
-                    ? "Budget Hotel · No. 2" : CountyPortfolio.Offers[property].Name;
+                    ? "Riverside Hotel" : CountyPortfolio.Offers[property].Name;
                 string state = future ? "Future opportunity" : active ? "Active property"
                     : automated ? "Owned · Automated" : owned ? "Owned · Staffing needed"
                     : available ? $"Available · ${CountyPortfolio.Offers[property].Price:N0}" : "Locked";
@@ -401,7 +487,15 @@ namespace DesertLantern
                     HotelAction(0, 105, width, scale, $"Order bulk stock ×{CountyPortfolio.Offers[property].Rooms} · ${5 * (CountyPortfolio.Offers[property].Rooms / 2)}");
                 HotelAction(1, 141, width, scale, "Prepare available rooms");
                 HotelAction(2, 177, width, scale, "Check in waiting guests");
-                if (hotel.propertyId == PropertyId.BusinessHotel)
+                if (hotel.propertyId == PropertyId.BudgetHotel)
+                {
+                    int level = hotel.suiteLevel;
+                    HotelAction(4, 219, width, scale, level < CountyPortfolio.BudgetRenovationLevels
+                        ? $"Renovate guest wing · ${CountyPortfolio.BudgetRenovationCost(level)} · Level {level}/2"
+                        : "Guest wing fully renovated", level < CountyPortfolio.BudgetRenovationLevels);
+                    HotelAction(21, 255, width, scale, $"Service equipment · $24 · Condition {hotel.condition}%", hotel.condition < 90);
+                }
+                else if (hotel.propertyId == PropertyId.BusinessHotel)
                 {
                     HotelAction(4, 219, width, scale, $"Prepare breakfast ×25 · $75 · {hotel.breakfast} ready");
                     HotelAction(3, 255, width, scale, "Serve breakfast to checked-in guests");

@@ -10,6 +10,15 @@ namespace DesertLantern
         private readonly SedanParts near, distant;
         private float trunkAngle, leftDoorAngle, rightDoorAngle;
 
+        public Transform SteeringWheel => near.SteeringWheel;
+        public Transform Cabin => near.Model;
+        internal static readonly Vector3 DriverHip = new(-.37f, .474f, -.57f);
+        internal static readonly Vector3 CabinFloor = new(-.37f, .26f, -.45f);
+        internal static readonly Vector3 LeftFootrest = new(-.56f, .355f, .33f);
+        internal static readonly Vector3 RightPedal = new(-.24f, .38f, .47f);
+        internal static readonly Vector3 LeftDoorway = new(-1.57f, 0, -.41f);
+        internal static readonly Vector3 RightDoorway = new(1.57f, 0, -.41f);
+
         public MotelSedanVisual(Transform parent, Color paint, float scale)
         {
             near = new SedanParts(parent, "MotelSedan", scale, paint);
@@ -40,11 +49,15 @@ namespace DesertLantern
             private readonly Quaternion[] rest = new Quaternion[4];
             private readonly Transform leftSteering, rightSteering, leftDoor, rightDoor, trunk;
             public MeshRenderer[] Renderers { get; }
+            public Transform Model { get; }
+            public Transform SteeringWheel { get; private set; }
+            private Quaternion steeringWheelRest;
 
             public SedanParts(Transform parent, string asset, float scale, Color paint)
             {
                 var source = Resources.Load<GameObject>("Exterior/Vehicles/" + asset);
                 var model = Object.Instantiate(source, parent).transform;
+                Model = model;
                 model.localScale = Vector3.one * scale;
                 foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
                 {
@@ -55,6 +68,10 @@ namespace DesertLantern
                         case "door_FL": leftDoor = part; break;
                         case "door_FR": rightDoor = part; break;
                         case "boot": trunk = part; break;
+                        case "steering_wheel":
+                            SteeringWheel = part;
+                            steeringWheelRest = part.localRotation;
+                            break;
                     }
                     int wheel = System.Array.IndexOf(WheelNames, part.name);
                     if (wheel >= 0)
@@ -84,6 +101,8 @@ namespace DesertLantern
             {
                 leftSteering.localRotation = Quaternion.Euler(0, steering, 0);
                 rightSteering.localRotation = Quaternion.Euler(0, steering, 0);
+                if (SteeringWheel != null)
+                    SteeringWheel.localRotation = steeringWheelRest * Quaternion.Euler(0, 0, -steering * 2f);
                 for (int index = 0; index < wheels.Length; index++)
                     wheels[index].localRotation = rest[index] * Quaternion.Euler(index % 2 == 0 ? spin : -spin, 0, 0);
             }

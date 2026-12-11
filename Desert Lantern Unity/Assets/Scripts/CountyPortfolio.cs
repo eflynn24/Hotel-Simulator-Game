@@ -53,6 +53,13 @@ namespace DesertLantern
         };
 
         [Serializable]
+        internal sealed class HotelReservation
+        {
+            public string guest;
+            public int arrivalDay, rooms, checkedIn;
+        }
+
+        [Serializable]
         internal sealed class Hotel
         {
             public PropertyId propertyId;
@@ -63,6 +70,7 @@ namespace DesertLantern
             public string operationalState;
             [NonSerialized] public MotelService Detailed;
             public int cash, staff, occupied, prepared, stock, arriving, completed;
+            public List<HotelReservation> reservations;
             public int breakfast, groupDay, groupRooms, groupArrivals, eventsHosted, suiteLevel, requests, luxuryDepartments, pausedDepartments, vip;
             public int revenue, payroll, bills, expenses, lastDrivenDay = -1;
             public int deliveryOrder, deliveryQuantity, deliveryDue;
@@ -114,6 +122,8 @@ namespace DesertLantern
         private const string LegacySaveKey = "county.portfolio.v1";
         public const int FullStaff = (1 << 10) - 1;
         public const int HireCost = 55;
+        public const int BudgetRenovationLevels = 2;
+        public static int BudgetRenovationCost(int level) => 180 + 140 * level;
         private readonly SaveData save;
         private int lastSavedMinute;
 
@@ -303,6 +313,8 @@ namespace DesertLantern
             Hotel hotel = Business(property);
             PostCompany(-offer.Price, offer.Name + " acquisition");
             hotel.owned = true;
+            if (offer.Id == PropertyId.BudgetHotel)
+                hotel.condition = 68;
             PostHotel(hotel, Account.Financing, offer.StartingCash, "Opening operating capital");
             hotel.prepared = offer.Rooms;
             hotel.stock = offer.Rooms;
@@ -321,6 +333,44 @@ namespace DesertLantern
             save.lastVisitedProperty = Offers[property].Id;
             save.started = true;
             Save();
+        }
+
+        public IReadOnlyList<HotelReservation> HotelReservations(PropertyId property)
+        {
+            return (IReadOnlyList<HotelReservation>)Business(property).reservations ?? Array.Empty<HotelReservation>();
+        }
+
+        public bool ReserveHotelRooms(PropertyId property, string guest, int arrivalDay, int rooms)
+        {
+            int slot = MapSlot(property);
+            guest = guest?.Trim();
+            if (slot < 0 || property != PropertyId.BudgetHotel || !Owned(slot) || string.IsNullOrEmpty(guest) ||
+                guest.Length > 48 || arrivalDay <= Day || arrivalDay > Day + 30 || rooms < 1)
+                return false;
+
+            Hotel hotel = Business(slot);
+            hotel.reservations ??= new List<HotelReservation>();
+            int heldRooms = 0;
+            foreach (HotelReservation booking in hotel.reservations)
+                if (booking.arrivalDay == arrivalDay)
+                    heldRooms += booking.rooms;
+            if (rooms > Offers[slot].Rooms - heldRooms)
+                return false;
+
+            hotel.reservations.Add(new HotelReservation { guest = guest, arrivalDay = arrivalDay, rooms = rooms });
+            hotel.reservations.Sort((a, b) => a.arrivalDay.CompareTo(b.arrivalDay));
+            Save();
+            return true;
+        }
+
+        public bool CancelHotelReservation(PropertyId property, HotelReservation booking)
+        {
+            int slot = MapSlot(property);
+            if (slot < 0 || !Owned(slot) || booking == null || booking.arrivalDay <= Day ||
+                Business(slot).reservations?.Remove(booking) != true)
+                return false;
+            Save();
+            return true;
         }
 
         public bool ToggleEmployee(int property, int role)
@@ -534,6 +584,15 @@ namespace DesertLantern
             hotel.completed += hotel.occupied;
             hotel.occupied = 0;
             hotel.arriving = Math.Min(offer.Rooms, 7 + offer.Rooms / 2 + (Day * 7 + property * 3) % (offer.Rooms / 3));
+            if (hotel.reservations != null)
+            {
+                hotel.reservations.RemoveAll(booking => booking.arrivalDay < Day);
+                int reserved = 0;
+                foreach (HotelReservation booking in hotel.reservations)
+                    if (booking.arrivalDay == Day)
+                        reserved += booking.rooms;
+                hotel.arriving = Math.Max(hotel.arriving, reserved);
+            }
             if (hotel.propertyId == PropertyId.BusinessHotel && hotel.groupDay == Day)
             {
                 hotel.arriving = Math.Min(offer.Rooms, hotel.arriving + hotel.groupRooms);
@@ -604,6 +663,18 @@ namespace DesertLantern
             hotel.occupied += admitted;
             hotel.luggage += admitted;
             hotel.serviceRequests += Math.Max(1, admitted / 3);
+            if (hotel.reservations != null)
+            {
+                int remaining = admitted;
+                foreach (HotelReservation booking in hotel.reservations)
+                {
+                    if (booking.arrivalDay != Day || remaining == 0)
+                        continue;
+                    int checkedIn = Math.Min(booking.rooms - booking.checkedIn, remaining);
+                    booking.checkedIn += checkedIn;
+                    remaining -= checkedIn;
+                }
+            }
             if (hotel.propertyId == PropertyId.BusinessHotel && hotel.groupArrivals > 0)
             {
                 int admittedGroup = Math.Min(admitted, hotel.groupArrivals);
@@ -684,6 +755,16 @@ namespace DesertLantern
                 return CompleteTask(new PropertyTask(hotel.propertyId, PropertyTaskKind.ReceiveSupplies, hotel.deliveryOrder), false);
             if (action == 3)
                 return RunSpecialty(property);
+            if (hotel.propertyId == PropertyId.BudgetHotel && action == 4 &&
+                hotel.suiteLevel < BudgetRenovationLevels &&
+                Spend(hotel, Account.Maintenance, BudgetRenovationCost(hotel.suiteLevel), "Guest wing renovation"))
+            {
+                hotel.suiteLevel++;
+                hotel.condition = Math.Min(100, hotel.condition + 20);
+                AddNote(property, $"Guest wing renovation completed ({hotel.suiteLevel}/{BudgetRenovationLevels}).");
+                Save();
+                return true;
+            }
             if (hotel.propertyId == PropertyId.BusinessHotel && action == 4 && Spend(hotel, Account.Supplies, 75, "Breakfast ingredients"))
             {
                 hotel.breakfast += 25;

@@ -154,6 +154,7 @@ namespace DesertLantern.Editor
                 new EditorBuildSettingsScene("Assets/Scenes/CountyMap.unity", true)
             };
             AssetDatabase.SaveAssets();
+            RiversideEastSceneBuilder.Build();
             Debug.Log($"NATIVE_FOREST scene={Scene} trees={trees} ferns={ferns} boulders={boulders} logs={logs} regions=16");
         }
 
@@ -202,7 +203,7 @@ namespace DesertLantern.Editor
                 PlayerSettings.WebGL.threadsSupport = false;
                 if (development) PlayerSettings.WebGL.dataCaching = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                    scenes = new[] { Scene, "Assets/Scenes/CountyMap.unity" },
+                    scenes = Array.ConvertAll(EditorBuildSettings.scenes, entry => entry.path),
                     locationPathName = Path.GetFullPath(output),
                     options = development ? BuildOptions.Development : BuildOptions.None,
                     target = BuildTarget.WebGL

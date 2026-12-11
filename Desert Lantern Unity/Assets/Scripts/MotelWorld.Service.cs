@@ -491,12 +491,14 @@ namespace DesertLantern
 
         public static Vector3 GuestDriverSeat(int room)
         {
-            Vector3 parked = GuestCarPose(room, 1f).Position;
-            return parked + new Vector3(-.32f, .16f, -.24f);
+            LanPose parked = GuestCarPose(room, 1f);
+            Vector3 origin = MotelSedanVisual.CabinFloor;
+            origin.y = 0; // Passenger clips already retain the authored foot-to-seat elevation.
+            return parked.Position + parked.Rotation * (origin * .886f);
         }
 
         public static Vector3 GuestDriverExit(int room) =>
-            GuestCarPose(room, 1f).Position + new Vector3(-1.37f, 0, .3f);
+            GuestCarPose(room, 1f).Position + MotelSedanVisual.LeftDoorway * .886f;
 
         public Vector3 DoorHandle(int room, Vector3 actor)
         {

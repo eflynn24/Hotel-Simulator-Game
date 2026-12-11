@@ -7,6 +7,12 @@ namespace DesertLantern
     {
         private PlayerCar playerCar;
         private NativeForestEnvironment forestGround;
+        private const float MapMetersPerPixel = 1.25f;
+        private static readonly List<Vector3> MotelRoadSamples = ForestLayout.Sample(ForestLayout.Road, 1.4f);
+        private static readonly List<Vector3> MotelDriveSamples = ForestLayout.Sample(ForestLayout.Driveway, 1.4f);
+        private static readonly List<Vector3> EastRoadSamples = ForestLayout.Sample(ForestRegion.Highway, 1.4f);
+        private static readonly List<Vector3> HotelDriveSamples = ForestLayout.Sample(ForestRegion.HotelDrive, 1.4f);
+        private static readonly List<Vector3> OverlookSamples = ForestLayout.Sample(ForestRegion.OverlookDrive, 1.4f);
         private Texture2D minimap;
         private Texture2D playerArrow;
         private Color32[] mapPixels;
@@ -52,21 +58,19 @@ namespace DesertLantern
         {
             if (playerCar == null || caretaker == null) return false;
             bool wasDriving = Driving;
-            if (Input.GetKeyDown(KeyCode.E) && !Modal)
+            if (Input.GetKeyDown(Binding(Control.Interact)) && !Modal)
             {
                 if (wasDriving)
                     ExitPlayerCar();
-                else if (MotelWalker.Distance(caretaker.Position, playerCar.Position) < 2.35f &&
-                    Mathf.Abs(caretaker.Position.y - playerCar.Position.y) < 1.1f)
+                else if (caretaker.SeatBlend <= 0 && Vector3.Distance(caretaker.Position, playerCar.Doorway) < 1.55f)
                     EnterPlayerCar();
             }
             if (Driving)
             {
-                float acceleration = Modal ? 0 : Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
-                float steering = Modal ? 0 : Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
-                playerCar.SetControls(caretaker.SeatBlend < .99f ? 0 : acceleration, steering, Input.GetKey(KeyCode.Space));
-                Vector3 seat = PlayerDriverSeat();
-                caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, seat, delta);
+                float acceleration = Modal ? 0 : Axis(Binding(Control.Forward), KeyCode.UpArrow, Binding(Control.Back), KeyCode.DownArrow);
+                float steering = Modal ? 0 : Axis(Binding(Control.Right), KeyCode.RightArrow, Binding(Control.Left), KeyCode.LeftArrow);
+                playerCar.SetControls(caretaker.SeatBlend < .99f ? 0 : acceleration, steering, Input.GetKey(Binding(Control.Brake)));
+                caretaker.SetVehiclePose(playerCar, delta);
             }
             return wasDriving || Driving;
         }
@@ -76,16 +80,13 @@ namespace DesertLantern
             if (playerCar == null || caretaker == null) return;
             walkRoute.Clear();
             playerCar.Occupied = true;
-            firstPerson = false;
-            yaw = playerCar.Heading.eulerAngles.y;
+            vehicleFirstPerson = false;
+            orbitRecenterAt = 0;
             pitch = 12;
             playerCar.OpenDoor(true);
             caretaker.BeginBoarding();
-            caretaker.SetVehiclePose(playerCar.Position + Vector3.up * .15f, playerCar.Heading, PlayerDriverSeat(), 0);
+            caretaker.SetVehiclePose(playerCar, 0);
         }
-
-        private Vector3 PlayerDriverSeat() =>
-            playerCar.Position + playerCar.Heading * new Vector3(-.32f, .16f, -.24f);
 
         private void ExitPlayerCar()
         {
@@ -95,39 +96,20 @@ namespace DesertLantern
                 ShowVehicleHint("Stop the car before getting out.");
                 return;
             }
-            Quaternion heading = playerCar.Heading;
-            Vector3[] exits = { playerCar.Position + heading * Vector3.left * 1.48f,
-                playerCar.Position + heading * Vector3.right * 1.48f };
-            foreach (Vector3 exit in exits)
+            for (int side = 0; side < 2; side++)
             {
-                Vector3 point = exit;
-                point.y = forestGround != null ? forestGround.Ground(point.x, point.z) : playerCar.Position.y;
+                bool driverSide = side == 0;
+                Vector3 point = playerCar.ExitPoint(driverSide);
                 if (!playerCar.ClearExit(point)) continue;
                 playerCar.Occupied = false;
-                playerCar.OpenDoor(Vector3.Dot(heading * Vector3.left, point - playerCar.Position) > 0);
+                playerCar.OpenDoor(driverSide);
+                playerCar.SetControls(0, 0, true);
                 caretaker.LeaveVehicle(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(point - playerCar.Position, Vector3.up)));
-                yaw = heading.eulerAngles.y;
+                orbitRecenterAt = 0;
                 walkRoute.Clear();
                 return;
             }
             ShowVehicleHint("There isn't room to get out here.");
-        }
-
-        private void PlaceDrivingCamera(float blend)
-        {
-            if (playerCar == null || view == null) return;
-            Vector3 focus = playerCar.Position + Vector3.up * 1.45f;
-            Quaternion orbit = Quaternion.Euler(Mathf.Clamp(pitch, 8f, 48f), yaw, 0f);
-            Vector3 offset = orbit * Vector3.back * 6.4f;
-            Vector3 desired = focus + offset;
-            if (Physics.SphereCast(focus, .22f, offset.normalized, out RaycastHit hit,
-                offset.magnitude, (1 << MotelWorld.SolidLayer) | (1 << MotelWorld.GroundLayer)))
-                desired = focus + offset.normalized * Mathf.Max(1.1f, hit.distance - .25f);
-            view.transform.position = Vector3.Lerp(view.transform.position, desired, blend);
-            view.transform.rotation = Quaternion.Slerp(view.transform.rotation,
-                Quaternion.LookRotation(focus - view.transform.position), blend);
-            view.fieldOfView = Mathf.Lerp(view.fieldOfView, 62f, blend);
-            caretaker.HideForCloseCamera(false);
         }
 
         private void ShowVehicleHint(string hint)
@@ -195,13 +177,18 @@ namespace DesertLantern
             GUI.DrawTexture(mapRect, minimap, ScaleMode.ScaleToFit, false);
             DrawPlayerArrow(mapRect, uiScale);
             DrawCarMarker(mapRect, uiScale);
+            if (lan == null)
+            {
+                DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.Hotel, "Riverside Hotel", new Color32(231, 191, 109, 255));
+                DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.OverlookDrive[^1], "Cedar Overlook", new Color32(178, 203, 168, 255));
+            }
             y = mapRect.yMax + gap;
             float buttonGap = 5 * uiScale;
             float buttonWidth = (inner.width - padding * 2 - buttonGap) * .5f;
             if (MotelHudButton(new Rect(inner.x + padding, y, buttonWidth, buttonHeight),
                 "World Map", uiScale, HudIcon.Map)) LeaveProperty();
             if (MotelHudButton(new Rect(inner.x + padding + buttonWidth + buttonGap, y,
-                buttonWidth, buttonHeight), "Menu", uiScale, HudIcon.Menu)) SetSettingsVisible(true);
+                buttonWidth, buttonHeight), "Menu", uiScale, HudIcon.Menu)) SetPauseVisible(true);
 
             y += buttonHeight + gap;
             DrawPanelFill(new Rect(inner.x + padding, y, mapWidth, 1), new Color(.70f, .61f, .43f, .55f));
@@ -254,7 +241,7 @@ namespace DesertLantern
         private void RepaintMinimap()
         {
             const int width = 192, height = 144;
-            const float metersPerPixel = 1.25f;
+            const float metersPerPixel = MapMetersPerPixel;
             Vector3 center = Driving && playerCar != null ? playerCar.Position : caretaker.Position;
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -269,18 +256,24 @@ namespace DesertLantern
                 if (Mathf.Abs(wx) < 17.1f && wz > -15 && wz < 10)
                     mapPixels[y * width + x] = new Color32(71, 73, 65, 255);
             }
-            DrawMapRoute(ForestLayout.Road, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
-            DrawMapRoute(ForestLayout.Road, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
-            DrawMapRoute(ForestLayout.Driveway, 9.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
-            DrawMapRoute(ForestLayout.Driveway, 6.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+            DrawMapRoute(MotelRoadSamples, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
+            DrawMapRoute(MotelRoadSamples, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+            DrawMapRoute(MotelDriveSamples, 9.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
+            DrawMapRoute(MotelDriveSamples, 6.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+            if (lan == null)
+            {
+                DrawMapRoute(EastRoadSamples, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
+                DrawMapRoute(EastRoadSamples, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+                DrawMapRoute(HotelDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+                DrawMapRoute(OverlookSamples, 5.5f, new Color32(112, 102, 81, 255), center, metersPerPixel);
+            }
             minimap.SetPixels32(mapPixels);
             minimap.Apply(false, false);
         }
 
-        private void DrawMapRoute(IReadOnlyList<Vector3> route, float worldWidth, Color32 color,
+        private void DrawMapRoute(IReadOnlyList<Vector3> samples, float worldWidth, Color32 color,
             Vector3 center, float metersPerPixel)
         {
-            List<Vector3> samples = ForestLayout.Sample(route, 1.4f);
             for (int i = 1; i < samples.Count; i++)
             {
                 int x0 = Mathf.RoundToInt(96 + (samples[i - 1].x - center.x) / metersPerPixel);
@@ -324,18 +317,44 @@ namespace DesertLantern
                 DrawPanelFill(new Rect(x - 3.2f * scale, y - 3.2f * scale, 6.4f * scale, 6.4f * scale), new Color32(115, 203, 218, 255));
         }
 
+        private void DrawRegionalMapMarker(Rect map, float scale, Vector3 waypoint, string name, Color tint)
+        {
+            Vector3 offset = waypoint - (Driving ? playerCar.Position : caretaker.Position);
+            Vector2 position = map.center + new Vector2(offset.x * map.width / (192 * MapMetersPerPixel),
+                -offset.z * map.height / (144 * MapMetersPerPixel));
+            if (!map.Contains(position))
+                return;
+            DrawPanelFill(new Rect(position.x - 2.5f * scale, position.y - 2.5f * scale,
+                5 * scale, 5 * scale), tint);
+            var labelRect = new Rect(Mathf.Min(position.x + 5 * scale, map.xMax - 84 * scale),
+                Mathf.Clamp(position.y - 18 * scale, map.y, map.yMax - 16 * scale), 84 * scale, 16 * scale);
+            GUI.Label(labelRect, name, navigationSectionStyle);
+        }
+
         private void DrawVehiclePrompt(Rect screen, float margin, float scale)
         {
-            if (caretaker == null || playerCar == null || Modal || !Driving) return;
-            float width = 228 * scale, height = 72 * scale;
+            if (caretaker == null || playerCar == null || Modal) return;
+            string interact = Binding(Control.Interact).ToString();
+            bool hint = Time.unscaledTime < vehicleHintUntil;
+            float width = 244 * scale, height = (Driving ? 72 : 30) * scale;
             Rect prompt = new Rect(screen.xMax - margin - width, screen.height - margin - 34 * scale - height - 8 * scale,
                 width, height);
+            if (!Driving)
+            {
+                if (!hint && Vector3.Distance(caretaker.Position, playerCar.Doorway) >= 1.55f)
+                    return;
+                DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
+                DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y, prompt.width - 20 * scale, height),
+                    hint ? vehicleHint : $"{interact}  ·  Enter sedan", scale);
+                return;
+            }
             DrawPanelFill(prompt, new Color32(32, 43, 35, 245));
             string gear = playerCar.Speed > .18f ? "D" : playerCar.Speed < -.18f ? "R" : "P";
             DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y + 4 * scale, prompt.width - 20 * scale, 26 * scale),
-                $"{Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h   ·   {gear}   ·   E exit", scale * 1.02f);
+                $"{Mathf.RoundToInt(Mathf.Abs(playerCar.Speed) * 3.6f)} km/h   ·   {gear}   ·   {interact} exit", scale);
             DrawVehicleCaption(new Rect(prompt.x + 10 * scale, prompt.y + 33 * scale, prompt.width - 20 * scale, 32 * scale),
-                "W accelerate · S brake/reverse\nA/D steer · Space handbrake", scale * .78f);
+                hint ? vehicleHint : $"{Binding(Control.Forward)} accelerate · {Binding(Control.Back)} reverse\n" +
+                $"{Binding(Control.Left)}/{Binding(Control.Right)} steer · {Binding(Control.Brake)} handbrake", scale * .76f);
         }
 
         private void DrawVehicleCaption(Rect rect, string text, float scale)
@@ -361,6 +380,7 @@ namespace DesertLantern
                 Campaign.Motel.RecoverBag(LocalWorker);
                 Campaign.Motel.RecoverSupply(LocalWorker);
                 Campaign.Save();
+                regionalMapPosition = caretaker?.Position;
                 PropertyTravelManager.ReturnToCounty();
             }
             else

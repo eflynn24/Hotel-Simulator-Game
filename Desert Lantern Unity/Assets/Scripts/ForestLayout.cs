@@ -38,7 +38,7 @@ namespace DesertLantern
         private static readonly List<Vector3> DriveSamples = Sample(Driveway, 2);
         public static float RoadDistance(float x, float z) => Distance(RoadSamples, x, z);
         public static float DriveDistance(float x, float z) => Distance(DriveSamples, x, z);
-        private static float Distance(List<Vector3> points, float x, float z)
+        public static float Distance(IReadOnlyList<Vector3> points, float x, float z)
         {
             Vector2 p = new(x, z);
             float best = float.MaxValue;

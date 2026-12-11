@@ -6,7 +6,7 @@ namespace DesertLantern
     {
         private enum HudIcon { None, Map, Menu, Calendar, Cash, Room, Warning, Play }
 
-        private static readonly Color HudInk = new Color32(43, 32, 23, 242);
+        private Color HudInk => highContrast ? Color.black : new Color32(43, 32, 23, 242);
         private static readonly Color HudEdge = new Color32(158, 119, 65, 240);
         private static readonly Color HudText = new Color32(253, 233, 195, 255);
         private static readonly Color HudIconColor = new Color32(233, 183, 103, 255);
@@ -46,7 +46,7 @@ namespace DesertLantern
                 fontStyle = FontStyle.Bold,
                 clipping = TextClipping.Clip
             };
-            hudLabel.normal.textColor = HudText;
+            hudLabel.normal.textColor = highContrast ? Color.white : HudText;
             hudLabel.fontSize = Mathf.RoundToInt((largeText ? 16 : 13) * scale);
             float padding = (icon == HudIcon.None ? 10 : 31) * scale;
             DrawHudIcon(new Rect(rect.x + 9 * scale, rect.y, 17 * scale, rect.height), icon, scale);

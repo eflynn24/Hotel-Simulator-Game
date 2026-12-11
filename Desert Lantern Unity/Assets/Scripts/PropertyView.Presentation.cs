@@ -7,29 +7,17 @@ namespace DesertLantern
         private const string CameraPreference = "DesertLantern.Camera.FirstPerson";
         private const string QualityPreference = "DesertLantern.GraphicsQuality";
         private static readonly string[] GraphicsModes = { "Low", "Balanced", "High" };
-        private const float FirstPersonEyeHeight = 1.66f;
-        private const float FirstPersonFieldOfView = 67f;
         private bool firstPerson;
-        private bool firstPersonEyeReady;
-        private float firstPersonEyeY;
         private int graphicsQuality;
-        private float firstPersonPitch;
         private RoadsideColorGrade colorGrade;
         private Rect contextPrompt;
         private AudioSource outsideSound, insideSound, interactionSound;
         private AudioClip deskBell, keyJingle, interfaceTap;
         private float indoorAudio;
 
-        private void LoadPresentationPreferences()
-        {
-            firstPerson = PlayerPrefs.GetInt(CameraPreference, 0) != 0;
-            graphicsQuality = Mathf.Clamp(PlayerPrefs.GetInt(QualityPreference, 1), 0, GraphicsModes.Length - 1);
-            ApplyGraphicsQuality();
-        }
-
         private void ApplyGraphicsQuality()
         {
-            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadows = shadows ? ShadowQuality.All : ShadowQuality.Disable;
             QualitySettings.shadowResolution = graphicsQuality == 2 ? ShadowResolution.High :
                 graphicsQuality == 1 ? ShadowResolution.Medium : ShadowResolution.Low;
             QualitySettings.shadowDistance = graphicsQuality == 2 ? 68f : graphicsQuality == 1 ? 43f : 23f;
@@ -38,30 +26,32 @@ namespace DesertLantern
             QualitySettings.anisotropicFiltering = graphicsQuality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
             if (view != null)
             {
-                view.allowMSAA = graphicsQuality != 0;
+                view.allowMSAA = antiAliasing;
                 if (!isMap && !AtBudgetHotel && (lan == null || !lan.Dedicated))
                 {
                     colorGrade ??= view.gameObject.AddComponent<RoadsideColorGrade>();
                     colorGrade.enabled = graphicsQuality > 0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null;
                 }
-                QualitySettings.antiAliasing = graphicsQuality == 2 ? 4 : graphicsQuality == 1 ? 2 : 0;
+                QualitySettings.antiAliasing = antiAliasing ? graphicsQuality == 2 ? 4 : 2 : 0;
             }
         }
 
         private void TogglePerspective()
         {
+            if (Driving)
+            {
+                vehicleFirstPerson = !vehicleFirstPerson;
+                return;
+            }
             firstPerson = !firstPerson;
-            firstPersonEyeReady = false;
             PlayerPrefs.SetInt(CameraPreference, firstPerson ? 1 : 0);
-            if (caretaker != null && !isMap && !AtBudgetHotel)
-                PlaceCamera(1f);
         }
 
         private void InitializeMotelSounds()
         {
             if (lan != null && lan.Dedicated)
                 return;
-            outsideSound = AmbientLoop("DesertWind", .42f);
+            outsideSound = AmbientLoop("DesertWind", .42f * ambienceVolume);
             insideSound = AmbientLoop("LobbyRoomTone", 0f);
             interactionSound = view.gameObject.AddComponent<AudioSource>();
             interactionSound.playOnAwake = false;
@@ -87,8 +77,8 @@ namespace DesertLantern
             if (insideSound == null)
                 return;
             indoorAudio = Mathf.MoveTowards(indoorAudio, inside ? 1f : 0f, delta * 2.5f);
-            outsideSound.volume = Mathf.Lerp(.42f, .10f, indoorAudio);
-            insideSound.volume = indoorAudio * .55f;
+            outsideSound.volume = Mathf.Lerp(.42f, .10f, indoorAudio) * ambienceVolume;
+            insideSound.volume = indoorAudio * .55f * ambienceVolume;
         }
 
         private bool NearReceptionSeat => lan == null && caretaker.CanSit && InsideOffice(caretaker.Position) &&
@@ -116,7 +106,7 @@ namespace DesertLantern
             {
                 string door = (Service.OpenDoors & (1 << room)) != 0 ? "Close door" : "Open door";
                 contextPrompt = prompt;
-                if (MotelHudButton(contextPrompt, $"F  ·  {door} {room + 101}", scale))
+                if (MotelHudButton(contextPrompt, $"{Binding(Control.Door)}  ·  {door} {room + 101}", scale))
                     RequestDoor(room);
                 return;
             }
@@ -135,7 +125,7 @@ namespace DesertLantern
             if (hint == null && !seatPrompt)
                 return;
             contextPrompt = prompt;
-            string label = seatPrompt ? caretaker.Sitting ? "F  ·  Stand up" : "F  ·  Sit down" : $"E  ·  {hint}";
+            string label = seatPrompt ? caretaker.Sitting ? $"{Binding(Control.Door)}  ·  Stand up" : $"{Binding(Control.Door)}  ·  Sit down" : $"{Binding(Control.Interact)}  ·  {hint}";
             if (!MotelHudButton(contextPrompt, label, scale))
                 return;
             if (seatPrompt)
@@ -150,7 +140,7 @@ namespace DesertLantern
         private void PlayMotelSound(AudioClip clip, float gain)
         {
             if (interactionSound != null && clip != null)
-                interactionSound.PlayOneShot(clip, gain);
+                interactionSound.PlayOneShot(clip, gain * effectsVolume);
         }
     }
 }

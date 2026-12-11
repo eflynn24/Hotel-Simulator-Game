@@ -19,7 +19,7 @@ namespace DesertLantern
         private static readonly int TurnRight = Animator.StringToHash("Turn Right");
         private static readonly int BodyState = Animator.StringToHash("Body");
         private readonly Transform root;
-        private readonly Transform rightHand;
+        private readonly Transform rightHand, head;
         private readonly Transform bodyModel;
         private readonly AnimatorControllerPlayable animation;
         private readonly CharacterPresentationDriver presentation;
@@ -42,6 +42,8 @@ namespace DesertLantern
         public Vector3 Position => root.position;
         public Vector3 ViewPosition => bodyModel.position;
         public float SeatBlend => seatBlend;
+        public float UpperBodyHeight { get; }
+        public Vector3 EyePosition => head.position + bodyModel.forward * .085f + bodyModel.up * .072f;
         public bool Sitting { get; private set; }
         public bool CanSit => animation.IsValid();
         public Quaternion Orientation => root.rotation;
@@ -64,11 +66,6 @@ namespace DesertLantern
             root.SetParent(parent, false);
             root.position = position;
             Capsule = root.gameObject.AddComponent<CharacterController>();
-            Capsule.height = 1.81f;
-            Capsule.radius = .28f;
-            Capsule.center = Vector3.up * .905f;
-            Capsule.stepOffset = .24f;
-            Capsule.minMoveDistance = 0;
 
             string modelAsset = asset == "Housekeeper" ? "Bellhop" : asset;
             string folder = $"Characters/{modelAsset}/{modelAsset}";
@@ -79,14 +76,6 @@ namespace DesertLantern
             bodyModel = model.transform;
             characterRenderers = model.GetComponentsInChildren<Renderer>(true);
             model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            float stature = asset switch
-            {
-                "Guest-Mara" => .96f,
-                "Guest-Eli" => 1.035f,
-                "Guest-June" => .93f,
-                _ => 1f
-            };
-            model.transform.localScale = Vector3.one * stature;
             float phase = (StableHash(asset) % 1000) * .001f;
             if (asset == "Housekeeper")
                 TintHousekeepingUniform();
@@ -96,6 +85,16 @@ namespace DesertLantern
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            head = animator.GetBoneTransform(HumanBodyBones.Head);
+            UpperBodyHeight = root.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Neck).position).y;
+            Transform crown = head.Find("HeadTop_End");
+            float height = root.InverseTransformPoint((crown != null ? crown : head).position).y;
+            Capsule.height = crown != null ? height : height + .15f;
+            Capsule.radius = .28f;
+            Capsule.center = Vector3.up * (Capsule.height * .5f);
+            Capsule.skinWidth = Capsule.radius * .1f;
+            Capsule.stepOffset = .24f;
+            Capsule.minMoveDistance = 0;
 
             var controller = Resources.Load<RuntimeAnimatorController>("Characters/MotelHumanoid");
             if (controller == null)
@@ -143,6 +142,12 @@ namespace DesertLantern
         {
             if (delta <= 0)
                 return;
+            if (!Capsule.enabled)
+            {
+                UpdateSeat(delta);
+                Animate(0, delta);
+                return;
+            }
 
             if (desiredVelocity.sqrMagnitude > .01f)
                 Sitting = false;
@@ -152,9 +157,13 @@ namespace DesertLantern
 
             Vector3 motion = velocity * delta;
             Vector3 goal = start + motion;
-            bool forest = root.gameObject.scene.name == "ForestMotel";
-            goal.x = Mathf.Clamp(goal.x, forest ? -150 : -16.5f, forest ? 150 : MotelWorld.EastBoundary);
-            goal.z = Mathf.Clamp(goal.z, forest ? -150 : -13.5f, forest ? 150 : 13.35f);
+            if (root.gameObject.scene.name == "ForestMotel")
+                goal = ForestRegion.Clamp(goal, start);
+            else
+            {
+                goal.x = Mathf.Clamp(goal.x, -16.5f, MotelWorld.EastBoundary);
+                goal.z = Mathf.Clamp(goal.z, -13.5f, 13.35f);
+            }
             motion = goal - start;
             motion.y = fallSpeed * delta;
             Capsule.Move(motion);
@@ -190,25 +199,27 @@ namespace DesertLantern
 
         public void BeginBoarding()
         {
+            animation.CrossFadeInFixedTime(BodyState, .08f, 0);
+            presentation.ResetTargets();
             boardingPosition = bodyModel.position;
             boardingHeading = bodyModel.rotation;
             seatBlend = 0;
         }
 
-        public void SetVehiclePose(Vector3 position, Quaternion heading, Vector3 seatPosition, float delta)
+        public void SetVehiclePose(PlayerCar car, float delta)
         {
             Capsule.enabled = false;
-            root.SetPositionAndRotation(position, heading);
+            root.SetPositionAndRotation(car.Position, car.Heading);
             velocity = Vector3.zero;
             fallSpeed = 0;
-            seatPoint = seatPosition;
-            seatHeading = heading;
-            driving = true;
-            Sitting = true;
-            seatBlend = Mathf.MoveTowards(seatBlend, 1, delta / .48f);
-            float blend = Mathf.SmoothStep(0, 1, seatBlend);
-            bodyModel.SetPositionAndRotation(Vector3.Lerp(boardingPosition, seatPosition, blend),
-                Quaternion.Slerp(boardingHeading, heading, blend));
+            driving = Sitting = true;
+            seatBlend = Mathf.MoveTowards(seatBlend, 1, delta / .72f);
+            float approach = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0, .4f, seatBlend));
+            float slide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.25f, 1, seatBlend));
+            Vector3 doorway = Vector3.Lerp(boardingPosition, car.Doorway, approach);
+            bodyModel.SetPositionAndRotation(Vector3.Lerp(doorway, car.CabinOrigin, slide),
+                Quaternion.Slerp(boardingHeading, car.Heading, Mathf.SmoothStep(0, 1, seatBlend)));
+            presentation.Vehicle = car;
             Animate(0, delta);
         }
 
@@ -220,7 +231,7 @@ namespace DesertLantern
             velocity = Vector3.zero;
             fallSpeed = 0;
             Sitting = false;
-            driving = progress < 1;
+            driving = false;
             seatBlend = 1 - progress;
             float blend = Mathf.SmoothStep(0, 1, progress);
             bodyModel.SetPositionAndRotation(Vector3.Lerp(seat, exit, blend), Quaternion.Slerp(heading, outHeading, blend));
@@ -239,7 +250,7 @@ namespace DesertLantern
             fallSpeed = 0;
             Sitting = false;
             driving = false;
-            Capsule.enabled = true;
+            presentation.Vehicle = null;
         }
 
         public void Stand() => Sitting = false;
@@ -252,6 +263,8 @@ namespace DesertLantern
             float blend = Mathf.SmoothStep(0, 1, seatBlend);
             bodyModel.SetPositionAndRotation(Vector3.Lerp(root.position, seatPoint, blend),
                 Quaternion.Slerp(root.rotation, seatHeading, blend));
+            if (!Sitting && seatBlend == 0)
+                Capsule.enabled = true;
         }
 
         public void Warp(Vector3 position)
@@ -263,6 +276,7 @@ namespace DesertLantern
             fallSpeed = 0;
             presentation.ResetTargets();
             driving = false;
+            presentation.Vehicle = null;
             Capsule.enabled = enabled;
             Sitting = false;
             seatBlend = 0;
@@ -298,6 +312,10 @@ namespace DesertLantern
             animation.SetFloat(DriverParameter, driving ? 1 : 0);
             presentation.Speed = animatedSpeed;
             presentation.Seated = seatBlend;
+            presentation.Grounded = Capsule.enabled
+                ? Capsule.isGrounded || Physics.Raycast(root.position + Vector3.up * .12f, Vector3.down,
+                    .24f, 1 << MotelWorld.GroundLayer, QueryTriggerInteraction.Ignore)
+                : seatBlend == 0;
         }
 
         public void Face(Vector3 target, float delta)
@@ -311,7 +329,7 @@ namespace DesertLantern
             if (Mathf.Abs(angle) > 34f && Time.time >= turnEnds)
             {
                 animation.CrossFadeInFixedTime(angle < 0 ? TurnLeft : TurnRight, .10f, 0);
-                turnEnds = Time.time + .47f;
+                turnEnds = Time.time + .72f;
             }
             root.rotation = Quaternion.RotateTowards(root.rotation, heading, 160f * delta);
         }

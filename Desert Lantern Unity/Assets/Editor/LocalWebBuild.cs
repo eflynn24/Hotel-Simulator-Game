@@ -12,7 +12,11 @@ namespace DesertLantern.Editor
         [MenuItem("Desert Lantern/Build Local Web Player")]
         public static void Build()
         {
-            const string output = "Builds/Web";
+            string[] arguments = Environment.GetCommandLineArgs();
+            int outputArgument = Array.IndexOf(arguments, "-buildOutput");
+            string output = outputArgument >= 0 && outputArgument + 1 < arguments.Length
+                ? arguments[outputArgument + 1]
+                : "Builds/Web";
             Directory.CreateDirectory(output);
             var options = new BuildPlayerOptions
             {
