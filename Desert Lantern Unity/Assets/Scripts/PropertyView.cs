@@ -223,7 +223,8 @@ namespace DesertLantern
                 route.Clear();
             else if (route.TryPeek(out Vector3 target))
             {
-                if (MotelWalker.Distance(actor.Position, target) < .16f)
+                if (MotelWalker.Distance(actor.Position, target) < .16f &&
+                    (target.x < ForestRegion.Seam || Mathf.Abs(actor.Position.y - target.y) < .64f))
                     route.Dequeue();
                 if (route.TryPeek(out target))
                     movement = MotelWalker.Toward(actor.Position, target, speed);

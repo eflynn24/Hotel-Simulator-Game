@@ -319,7 +319,9 @@ namespace DesertLantern
         {
             if (lot == null || !Campaign.Owned(CountyPortfolio.MapSlot(lot.Property))) return;
             int count = 0;
-            int desired = lot.InRange(caretaker.Position) ? Campaign.ValetStaff(lot.Property) : 0;
+            bool onDuty = lot.Property == PropertyId.RoadsideMotel ||
+                Campaign.HotelEmployeeOnDuty(CountyPortfolio.MapSlot(lot.Property), (int)StaffRole.Valet);
+            int desired = onDuty && lot.InRange(caretaker.Position) ? Campaign.ValetStaff(lot.Property) : 0;
             bool shift = Campaign.ClockMinute % 1440 >= 6 * 60 && Campaign.ClockMinute % 1440 < 22 * 60;
             for (int i = valets.Count - 1; i >= 0; i--)
             {

@@ -38,6 +38,12 @@ namespace DesertLantern
                 RunBudgetStation(24);
             else if (NearBudgetStation(RiversideHotelLayout.Maintenance))
                 RunBudgetStation(21);
+            else if (NearBudgetStation(RiversideHotelLayout.Breakfast))
+                RunBudgetStation((int)HotelFacilityAction.Breakfast);
+            else if (NearBudgetStation(RiversideHotelLayout.Dining))
+                RunBudgetStation((int)HotelFacilityAction.CleanPublicAreas);
+            else if (NearBudgetStation(RiversideHotelLayout.Vending))
+                RunBudgetStation((int)HotelFacilityAction.Vending);
             else if (RiversideHotelLayout.TryRoom(caretaker.Position, out int room))
                 ServiceRiversideRoom(room);
             return true;
@@ -74,7 +80,7 @@ namespace DesertLantern
                 SetBudgetAcquisition(false);
         }
 
-        private bool NearBudgetStation(Vector3 station) => MotelWalker.Distance(caretaker.Position, station + ForestRegion.Hotel) < 1.28f;
+        private bool NearBudgetStation(Vector3 station) => Vector3.Distance(caretaker.Position, station + ForestRegion.Hotel) < 1.40f;
 
         private void SetBudgetComputer(bool open)
         {
@@ -101,6 +107,9 @@ namespace DesertLantern
                 6 => "Delivery unpacked.",
                 21 => "Equipment serviced.",
                 24 => "Linen washed and moved to clean stock.",
+                (int)HotelFacilityAction.Breakfast => "Continental breakfast stocked and ready.",
+                (int)HotelFacilityAction.CleanPublicAreas => "Breakfast room and public areas cleaned.",
+                (int)HotelFacilityAction.Vending => "Vending stock and dispenser serviced.",
                 _ => "Available rooms prepared."
             } : action == 0 ? "Check operating cash and current orders." : "No available task at this station.";
             if (worked)
@@ -137,6 +146,9 @@ namespace DesertLantern
             DrawBudgetStation(RiversideHotelLayout.Inventory, "Inventory", 0, scale);
             DrawBudgetStation(RiversideHotelLayout.Laundry, "Laundry", 24, scale);
             DrawBudgetStation(RiversideHotelLayout.Maintenance, "Maintenance", 21, scale);
+            DrawBudgetStation(RiversideHotelLayout.Breakfast, "Breakfast buffet", (int)HotelFacilityAction.Breakfast, scale);
+            DrawBudgetStation(RiversideHotelLayout.Dining, "Clean public areas", (int)HotelFacilityAction.CleanPublicAreas, scale);
+            DrawBudgetStation(RiversideHotelLayout.Vending, "Service vending", (int)HotelFacilityAction.Vending, scale);
 
             var state = Campaign.Business(PropertyId.BudgetHotel);
             Rect hud = new Rect(margin, screen.yMax - margin - 57 * scale, Mathf.Min(570 * scale, screen.width - 2 * margin), 57 * scale);
@@ -151,7 +163,8 @@ namespace DesertLantern
 
         private void DrawBudgetStation(Vector3 station, string title, int action, float scale)
         {
-            if (MotelWalker.Distance(ForestRegion.Hotel + station, caretaker.Position) > 8 ||
+            if (Mathf.Abs((caretaker.Position - ForestRegion.Hotel).y - station.y) > 1.5f ||
+                MotelWalker.Distance(ForestRegion.Hotel + station, caretaker.Position) > 8 ||
                 !DrawWorldButton(ForestRegion.Hotel + station + Vector3.up * 1.25f, title, 126 * scale, scale))
                 return;
             if (NearBudgetStation(station))
@@ -172,7 +185,7 @@ namespace DesertLantern
             {
                 HotelDeskTab tab = HotelDeskTabs[i];
                 var button = new Rect(x + i * (tabWidth + 4 * scale), panel.y + 59 * scale, tabWidth, 30 * scale);
-                if (SettingsButton(button, tab.ToString(), hotelDeskTab == tab))
+                if (SettingsButton(button, tab == HotelDeskTab.Reservations ? "Bookings" : tab.ToString(), hotelDeskTab == tab))
                 {
                     hotelDeskTab = tab;
                     countyScroll = Vector2.zero;

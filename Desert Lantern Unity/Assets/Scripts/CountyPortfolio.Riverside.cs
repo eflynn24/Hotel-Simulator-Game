@@ -11,6 +11,7 @@ namespace DesertLantern
         {
             public RoomState state;
             public string guest;
+            public bool requested;
         }
 
         // Older saves only store room totals. Assign those totals to physical rooms once.
@@ -93,6 +94,8 @@ namespace DesertLantern
             string guest = occupant.guest;
             occupant.state = RoomState.Dirty;
             occupant.guest = null;
+            if (occupant.requested) hotel.serviceRequests = Math.Max(0, hotel.serviceRequests - 1);
+            occupant.requested = false;
             hotel.occupied--;
             hotel.completed++;
             hotel.dirtyLinen++;
@@ -113,6 +116,7 @@ namespace DesertLantern
                     continue;
                 room.state = RoomState.Dirty;
                 room.guest = null;
+                room.requested = false;
             }
         }
 
@@ -130,6 +134,19 @@ namespace DesertLantern
                 vehicle.requestedAt = ClockMinute;
                 vehicle.late = false;
             }
+        }
+
+        public bool ServeHotelRoomRequest(int property, int room)
+        {
+            if (!Owned(property)) return false;
+            var hotel = Business(property);
+            var ledger = RoomLedger(hotel);
+            if (ledger == null || !ledger[room].requested || hotel.stock <= 0) return false;
+            ledger[room].requested = false;
+            hotel.stock--;
+            hotel.serviceRequests = Math.Max(0, hotel.serviceRequests - 1);
+            hotel.servedRequests++;
+            return true;
         }
 
         private int CheckInRiverside(Hotel hotel, out int revenue)
@@ -151,7 +168,7 @@ namespace DesertLantern
                             continue;
                         while (booking.checkedIn < booking.rooms && admitted < hotel.arriving)
                         {
-                            int rate = AssignRiversideRoom(rooms, booking.guest, booking.category, hotel.suiteLevel);
+                            int rate = AssignRiversideRoom(rooms, booking.guest, booking.category, hotel.suiteLevel, (admitted & 1) == 0);
                             if (rate == 0)
                                 break;
                             revenue += rate;
@@ -164,7 +181,7 @@ namespace DesertLantern
             for (int i = 0; i < walkIns; i++)
             {
                 string guest = $"Walk-in · D{Day + 1} · {hotel.completed + hotel.occupied + admitted + 1:00}";
-                int rate = AssignRiversideRoom(rooms, guest, 0, hotel.suiteLevel);
+                int rate = AssignRiversideRoom(rooms, guest, 0, hotel.suiteLevel, (admitted & 1) == 0);
                 if (rate == 0)
                     break;
                 revenue += rate;
@@ -173,7 +190,7 @@ namespace DesertLantern
             return admitted;
         }
 
-        private static int AssignRiversideRoom(HotelRoom[] rooms, string guest, int category, int suiteLevel)
+        private static int AssignRiversideRoom(HotelRoom[] rooms, string guest, int category, int suiteLevel, bool requested)
         {
             foreach (int room in RiversideRoomOrder)
             {
@@ -181,6 +198,7 @@ namespace DesertLantern
                     continue;
                 rooms[room].state = RoomState.Occupied;
                 rooms[room].guest = guest;
+                rooms[room].requested = requested;
                 return RiversideHotelLayout.NightlyRate(room) + suiteLevel * 12;
             }
             return 0;

@@ -332,7 +332,7 @@ namespace DesertLantern
                 if (owned)
                 {
                     GUI.Label(new Rect(x, y + 105 * scale, width, 27 * scale),
-                        $"Operating cash ${Campaign.Cash(property):N0} · Staff {Campaign.StaffCount(property)}/{CountyPortfolio.StaffRoles.Length}", detail);
+                        $"Operating cash ${Campaign.Cash(property):N0} · Staff {Campaign.StaffCount(property)}/{Campaign.RoleCount(property)}", detail);
                     if (DrawButton(new Rect(x, y + 153 * scale, width * .49f, 36 * scale), "Visit property"))
                         VisitCountyProperty(property);
                     if (DrawButton(new Rect(x + width * .51f, y + 153 * scale, width * .49f, 36 * scale), "Manage staff"))
@@ -415,7 +415,7 @@ namespace DesertLantern
             }
 
             GUI.Label(new Rect(x, y + 82 * scale, inner, 25 * scale),
-                $"Cash ${Campaign.Cash(countyProperty):N0} · Staff {Campaign.StaffCount(countyProperty)}/{CountyPortfolio.StaffRoles.Length} · Rating {Campaign.Reputation(CountyPortfolio.Offers[countyProperty].Id)}%", countyBodyStyle);
+                $"Cash ${Campaign.Cash(countyProperty):N0} · Staff {Campaign.StaffCount(countyProperty)}/{Campaign.RoleCount(countyProperty)} · Rating {Campaign.Reputation(CountyPortfolio.Offers[countyProperty].Id)}%", countyBodyStyle);
             if (countyTab == 3)
                 DrawCountyStaff(new Rect(x, y + 113 * scale, inner, panel.height - 137 * scale), scale);
             else
@@ -441,20 +441,33 @@ namespace DesertLantern
         private void DrawCountyStaff(Rect view, float scale)
         {
             float width = view.width - 20 * scale;
-            countyScroll = GUI.BeginScrollView(view, countyScroll,
-                new Rect(0, 0, width, CountyPortfolio.StaffRoles.Length * 49 * scale));
-            for (int role = 0; role < CountyPortfolio.StaffRoles.Length; role++)
+            bool schedules = Campaign.SupportsHotelFacilities(countyProperty);
+            int roleCount = Campaign.RoleCount(countyProperty);
+            float rowHeight = (schedules ? 66 : 49) * scale;
+            countyScroll = GUI.BeginScrollView(view, countyScroll, new Rect(0, 0, width, roleCount * rowHeight));
+            for (int role = 0; role < roleCount; role++)
             {
-                float y = role * 49 * scale;
+                float y = role * rowHeight;
                 bool employed = Campaign.HasEmployee(countyProperty, role);
-                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale), CountyPortfolio.StaffRoles[role], detail);
-                GUI.Label(new Rect(0, y + 21 * scale, width - 110 * scale, 24 * scale), CountyPortfolio.Duties[role], countyBodyStyle);
+                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale), CountyPortfolio.RoleName(role), detail);
+                GUI.Label(new Rect(0, y + 21 * scale, width - 110 * scale, 24 * scale), CountyPortfolio.RoleDuty(role), countyBodyStyle);
                 bool before = GUI.enabled;
                 GUI.enabled &= employed || Campaign.Cash(countyProperty) >= CountyPortfolio.HireCost;
                 if (DrawButton(new Rect(width - 108 * scale, y + 5 * scale, 108 * scale, 32 * scale),
                     employed ? "Dismiss" : $"Hire ${CountyPortfolio.HireCost}"))
                     Campaign.ToggleEmployee(countyProperty, role);
                 GUI.enabled = before;
+                if (schedules && employed)
+                {
+                    string shift = Campaign.Shift(countyProperty, role) switch
+                    {
+                        CountyPortfolio.HotelShift.Morning => "06:00–14:00",
+                        CountyPortfolio.HotelShift.Evening => "14:00–22:00",
+                        _ => "All day"
+                    };
+                    if (DrawButton(new Rect(0, y + 43 * scale, 147 * scale, 20 * scale), $"Shift · {shift}"))
+                        Campaign.ChangeShift(countyProperty, role);
+                }
             }
             GUI.EndScrollView();
         }
@@ -462,8 +475,9 @@ namespace DesertLantern
         private void DrawHotelOperations(Rect viewport, float scale)
         {
             float width = viewport.width - 20 * scale;
-            countyScroll = GUI.BeginScrollView(viewport, countyScroll, new Rect(0, 0, width, 565 * scale));
             int property = countyProperty;
+            bool facilities = Campaign.SupportsHotelFacilities(property);
+            countyScroll = GUI.BeginScrollView(viewport, countyScroll, new Rect(0, 0, width, (facilities ? 702 : 565) * scale));
             GUI.Label(new Rect(0, 0, width, 27 * scale), CountyPortfolio.Offers[property].Focus, countyBodyStyle);
             float half = (width - 6 * scale) / 2;
             if (DrawButton(new Rect(0, 31 * scale, half, 30 * scale), "Move up to $250 to group"))
@@ -531,6 +545,17 @@ namespace DesertLantern
                 HotelAction(20, 519, width, scale, hotel.incident != PropertyIncident.None
                     ? $"Respond to incident · {hotel.incident}" : $"Resolve noise complaints · {hotel.noiseReports} reported",
                     hotel.incident != PropertyIncident.None || hotel.noiseReports > 0);
+                if (facilities)
+                {
+                    GUI.Label(new Rect(0, 554 * scale, width, 26 * scale),
+                        $"Breakfast 06:00–11:00 · {hotel.breakfastServed}/{hotel.breakfastDemand} served", detail);
+                    HotelAction((int)HotelFacilityAction.Breakfast, 582, width, scale,
+                        $"Stock breakfast · {hotel.breakfast} portions available");
+                    HotelAction((int)HotelFacilityAction.CleanPublicAreas, 619, width, scale,
+                        $"Clean public areas · {hotel.publicSoil} outstanding", hotel.publicSoil > 0);
+                    HotelAction((int)HotelFacilityAction.Vending, 656, width, scale,
+                        $"Service vending and ice · {hotel.vendingStock} items in stock");
+                }
             }
             GUI.EndScrollView();
         }

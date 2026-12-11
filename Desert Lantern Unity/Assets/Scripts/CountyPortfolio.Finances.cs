@@ -121,6 +121,11 @@ namespace DesertLantern
             IssueInvoice(hotel.propertyId, Account.Electricity, 8 + Offers[property].Rooms / 3);
             IssueInvoice(hotel.propertyId, Account.Water, 5 + Offers[property].Rooms / 2 - Offers[property].Rooms / 3);
             IssueInvoice(hotel.propertyId, Account.Internet, 3);
+            if (SupportsHotelFacilities(property))
+            {
+                IssueInvoice(hotel.propertyId, Account.Electricity, 7);
+                IssueInvoice(hotel.propertyId, Account.Water, 5);
+            }
             if (hotel.propertyId == PropertyId.LuxuryHotel)
                 for (int department = 0; department < 6; department++)
                     if (((hotel.luxuryDepartments & ~hotel.pausedDepartments) & (1 << department)) != 0)

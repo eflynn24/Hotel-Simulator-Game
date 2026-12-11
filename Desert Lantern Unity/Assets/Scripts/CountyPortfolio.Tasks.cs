@@ -28,7 +28,7 @@ namespace DesertLantern
         public bool CompleteTask(PropertyTask task, bool assignedEmployee)
         {
             int slot = MapSlot(task.Property);
-            if (slot < 0 || slot == MotelSlot || !Owned(slot) || (assignedEmployee && !HasEmployee(slot, task.StaffRole)))
+            if (slot < 0 || slot == MotelSlot || !Owned(slot) || (assignedEmployee && !HotelEmployeeOnDuty(slot, task.StaffRole)))
                 return false;
             return task.Kind switch
             {
@@ -80,15 +80,15 @@ namespace DesertLantern
                 hotel.deliveryNotified = true;
             }
             CompleteTask(new PropertyTask(hotel.propertyId, PropertyTaskKind.ReceiveSupplies, hotel.deliveryOrder), true);
-            if (HasEmployee(slot, (int)StaffRole.Purchasing) && hotel.stock < Offers[slot].Rooms / 2)
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.Purchasing) && hotel.stock < Offers[slot].Rooms / 2)
                 OrderHotelStock(slot);
-            if (HasEmployee(slot, (int)StaffRole.Housekeeper))
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.Housekeeper))
                 WashHotelLaundry(hotel);
             CompleteTask(new PropertyTask(hotel.propertyId, PropertyTaskKind.PrepareRooms), true);
             CompleteTask(new PropertyTask(hotel.propertyId, PropertyTaskKind.CheckIn), true);
-            if (HasEmployee(slot, (int)StaffRole.Bellhop))
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.Bellhop))
                 DeliverHotelLuggage(hotel);
-            if (HasEmployee(slot, (int)StaffRole.GuestServices))
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.GuestServices))
                 ServeHotelRequests(hotel);
             if (ClockMinute % MotelService.MinutesPerDay == 20 * 60 && hotel.occupied >= 8 &&
                 (Day + slot) % 3 == 0)
@@ -96,18 +96,19 @@ namespace DesertLantern
                 hotel.noiseReports++;
                 AddNote(slot, "Guests reported late-evening noise.");
             }
-            if (hotel.noiseReports > 0 && HasEmployee(slot, (int)StaffRole.Security))
+            if (hotel.noiseReports > 0 && HotelEmployeeOnDuty(slot, (int)StaffRole.Security))
             {
                 hotel.noiseReports = 0;
                 AddNote(slot, "Security resolved the noise complaints.");
             }
-            if (HasEmployee(slot, (int)StaffRole.Technician) && hotel.condition < 55)
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.Technician) && hotel.condition < 55)
                 ServiceHotelEquipment(slot);
-            if ((hotel.incident == PropertyIncident.SuspiciousActivity && HasEmployee(slot, (int)StaffRole.Security)) ||
-                (hotel.incident == PropertyIncident.UtilityEmergency && HasEmployee(slot, (int)StaffRole.Technician)))
+            if ((hotel.incident == PropertyIncident.SuspiciousActivity && HotelEmployeeOnDuty(slot, (int)StaffRole.Security)) ||
+                (hotel.incident == PropertyIncident.UtilityEmergency && HotelEmployeeOnDuty(slot, (int)StaffRole.Technician)))
                 RespondToHotelIncident(slot);
-            if (HasEmployee(slot, (int)StaffRole.Manager))
+            if (HotelEmployeeOnDuty(slot, (int)StaffRole.Manager))
                 RunSpecialty(slot);
+            AdvanceHotelFacilities(slot);
         }
 
         private bool RespondToHotelIncident(int slot)
@@ -140,7 +141,7 @@ namespace DesertLantern
 
         private static bool WashHotelLaundry(Hotel hotel)
         {
-            int washed = System.Math.Min(8, hotel.dirtyLinen);
+            int washed = System.Math.Min(hotel.rooms != null ? 12 : 8, hotel.dirtyLinen);
             hotel.cleanLinen += washed;
             hotel.dirtyLinen -= washed;
             return washed > 0;
@@ -159,6 +160,14 @@ namespace DesertLantern
             hotel.stock -= completed;
             hotel.serviceRequests -= completed;
             hotel.servedRequests += completed;
+            int remaining = completed;
+            if (hotel.rooms != null)
+                foreach (var room in hotel.rooms)
+                {
+                    if (!room.requested || remaining == 0) continue;
+                    room.requested = false;
+                    remaining--;
+                }
             return completed > 0;
         }
     }

@@ -166,7 +166,8 @@ namespace DesertLantern
 
             Vector3 motion = velocity * delta;
             Vector3 goal = start + motion;
-            if (root.gameObject.scene.name == "ForestMotel")
+            string sceneName = root.gameObject.scene.name;
+            if (sceneName == "ForestMotel" || sceneName.StartsWith(ForestRegion.SceneName, StringComparison.Ordinal))
                 goal = ForestRegion.Clamp(goal, start);
             else
             {
@@ -196,12 +197,14 @@ namespace DesertLantern
             Animate(speed, delta);
         }
 
-        public void Sit(Vector3 seat)
+        public void Sit(Vector3 seat) => Sit(seat, Quaternion.Euler(0, 90f, 0));
+
+        public void Sit(Vector3 seat, Quaternion heading)
         {
             if (!CanSit)
                 return;
             seatPoint = seat;
-            seatHeading = Quaternion.Euler(0, 90f, 0);
+            seatHeading = heading;
             driving = false;
             Sitting = true;
         }

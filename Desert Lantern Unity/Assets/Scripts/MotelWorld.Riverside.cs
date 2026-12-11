@@ -1,214 +1,241 @@
 using UnityEngine;
+using static DesertLantern.RiversideHotelLayout;
+using HotelLayout = DesertLantern.RiversideHotelLayout;
 
 namespace DesertLantern
 {
     internal sealed partial class MotelWorld
     {
-        private Material riversideStone, riversideWall, riversideTimber, riversideGreen, riversideGold,
-            riversideGlass, riversideCarpet, riversideLinen, riversideLamp;
-        private static readonly Color HotelBrand = new Color32(29, 55, 50, 255);
-        private static readonly Color HotelLettering = new Color32(242, 220, 170, 255);
-
+        private Material riversideBrick, riversideStone, riversideWall, riversideTimber, riversideGreen,
+            riversideDark, riversideGlass, riversideCarpet, riversideLinen, riversideLamp,
+            riversideRed, riversideYellow, riversideRoof, riversideWalnut, riversideCeiling, riversideLounge;
+        private static readonly Color HotelBrand = new Color32(42, 70, 64, 255);
+        private static readonly Color HotelLettering = new Color32(249, 232, 194, 255);
         private Material RegionalSignBoard => riversideGreen ??= Surface(HotelBrand, .17f, 14);
 
         public Renderer BuildRiversideHotel(Transform site, Material pavement, Transform[] doors, GameObject[] furnishings)
         {
-            _ = RegionalSignBoard;
-            riversideStone ??= LobbySurface("Plaster", new Color32(171, 159, 138, 255), new Vector2(.7f, .7f), .32f, .12f);
-            riversideWall ??= Surface(new Color32(223, 215, 200, 255), .2f, 16);
-            riversideTimber ??= Surface(new Color32(113, 78, 46, 255), .44f, 12);
-            riversideGold ??= Surface(new Color32(177, 137, 75, 255), .19f, 16, .37f);
-            if (riversideGlass == null)
-            {
-                riversideGlass = new Material(Resources.Load<Shader>("Lobby/Glazing")) { name = "Riverside glazing" };
-                riversideGlass.SetFloat("_Window", 1);
-                riversideGlass.SetTexture("_Sky", Resources.Load<Texture2D>("Exterior/DaySky"));
-                materials.Add(riversideGlass);
-            }
-            riversideCarpet ??= Surface(new Color32(61, 76, 74, 255), .32f, 24);
-            riversideLinen ??= Surface(new Color32(245, 234, 214, 255), .24f, 23);
-            riversideLamp ??= Surface(new Color32(252, 221, 161, 255), 0, 13, .3f);
-
-            RiversideBox(site, "Arrival court and parking", 0, -.09f, -21.15f, 47, .21f, 26.3f, pavement, GroundLayer);
-            RiversideBox(site, "Arrival terrace", 0, -.07f, -7.8f, 36, .17f, 3.2f, riversideStone, GroundLayer);
-            RiversideBox(site, "East pedestrian path", 23.8f, -.07f, -22f, 1.6f, .16f, 25.8f, riversideStone, GroundLayer);
-            RiversideBox(site, "Terrace path connector", 20.8f, -.07f, -7.83f, 6.2f, .16f, 1.2f, riversideStone, GroundLayer);
-            RiversideBox(site, "Porte cochere", 0, 3.62f, -9.55f, 22, .31f, 8.4f, riversideGreen, SolidLayer);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                RiversideBox(site, "Canopy pier", 10.2f * side, 1.78f, -12.1f, .4f, 3.56f, .48f, riversideTimber, SolidLayer);
-                RiversideBox(site, "Canopy lantern", 7.2f * side, 3.4f, -10f, 3.4f, .06f, .19f, riversideLamp);
-                RiversideBox(site, "Terrace garden", side * 16.8f, .29f, -9.5f, 4.3f, .58f, .9f, riversideStone, SolidLayer);
-                for (int shrub = -1; shrub <= 1; shrub++)
-                    RiversideModel(site, ExteriorModel("Shrub", new Vector3(side * 16.8f + shrub * 1.35f, .56f, -9.5f),
-                        Vector3.one * .61f));
-                RiversideModel(site, ExteriorModel("Bench", new Vector3(side * 14.1f, .03f, -7.7f), Vector3.one, 180));
-                for (int stall = 0; stall < 4; stall++)
-                {
-                    float z = -17.3f - stall * 3.6f;
-                    RiversideBox(site, "Guest parking stripe", side * 19.9f, .023f, z, 5.4f, .006f, .09f, riversideLinen);
-                }
-            }
-            RiversideSign(site, "RIVERSIDE HOTEL", new Vector3(0, 4.98f, -6.67f), 11.7f, 1.0f);
-            RiversideSign(site, "RECEPTION", new Vector3(0, 3.64f, -6.5f), 3.3f, .49f);
-            Renderer facade = RiversideBox(site, "Lobby timber fascia", 0, 4.94f, -6.53f, 34.9f, 1.15f, .25f, riversideTimber).GetComponent<Renderer>();
-            RiversideBox(site, "Brass fascia edge", 0, 4.45f, -6.67f, 34.8f, .07f, .09f, riversideGold);
-            BuildRiversideLobby(site);
-            BuildRiversideWing(site, doors, furnishings);
-            return facade;
-        }
-
-        private void BuildRiversideLobby(Transform site)
-        {
-            RiversideBox(site, "Stone lobby floor", 0, -.07f, .7f, 34.7f, .18f, 14.7f, riversideStone, GroundLayer);
-            RiversideBox(site, "Raised central lobby roof", 0, 5.25f, .68f, 35.2f, .35f, 15.3f, riversideGreen, SolidLayer);
-            RiversideBox(site, "Guest hall clerestory", 0, 4.22f, 7.8f, 6.6f, 1.9f, .13f, riversideGlass, SolidLayer);
-            for (int post = -2; post <= 2; post++)
-                RiversideBox(site, "Clerestory mullion", post * 1.62f, 4.24f, 7.72f, .12f, 1.9f, .18f, riversideGreen);
-            RiversideBox(site, "Entry ceiling", 0, 4.15f, -5.6f, 21.9f, .14f, 2.2f, riversideTimber);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                RiversideBox(site, "Outer lodge side", side * 17.32f, 2.56f, .67f, .22f, 5.12f, 14.45f, riversideStone, SolidLayer);
-                RiversideBox(site, "Service wing rear", side * 14.2f, 2.55f, 7.8f, 6.25f, 5.1f, .2f, riversideStone, SolidLayer);
-                RiversideBox(site, "Lobby rear", side * 7.02f, 2.55f, 7.8f, 7.48f, 5.1f, .2f, riversideWall, SolidLayer);
-                RiversideBox(site, "Glazed façade base", side * 9.46f, .37f, -6.46f, 15.72f, .74f, .23f, riversideStone, SolidLayer);
-                RiversideBox(site, "Lobby glazing", side * 9.46f, 2.42f, -6.46f, 15.72f, 3.36f, .12f, riversideGlass, SolidLayer);
-                for (int mullion = 0; mullion <= 7; mullion++)
-                    RiversideBox(site, "Dark glazing mullion", side * (1.57f + mullion * 2.24f), 2.24f, -6.54f,
-                        .13f, 4.48f, .21f, riversideGreen);
-                RiversideBox(site, "Staff area partition front", side * 10.84f, 1.63f, -4.18f, .16f, 3.26f, 4.45f, riversideTimber, SolidLayer);
-                RiversideBox(site, "Staff area partition rear", side * 10.84f, 1.63f, 4.15f, .16f, 3.26f, 7.2f, riversideTimber, SolidLayer);
-                RiversideBox(site, "Staff area room divider", side * 15.02f, 1.6f, 2.55f, 4.4f, 3.2f, .16f, riversideWall, SolidLayer);
-                for (int slat = 0; slat < 9; slat++)
-                    RiversideBox(site, "Lobby timber screen", side * (3.74f + .19f * slat), 3.45f, 7.67f,
-                        .082f, 3.08f, .08f, riversideTimber);
-                RiversideBox(site, "Lobby lounge light bar", side * 7, 4.36f, -.55f, 3.1f, .09f, .24f, riversideLamp);
-            }
-
-            RiversideModel(site, ImportedLobbyModel("WalnutCounter", "Riverside reception counter", new Vector3(5.8f, .03f, 2.15f),
-                new Vector3(1.15f, 1, .85f)));
-            RiversideBox(site, "Reception desk collision", 5.8f, .52f, 2.18f, 4.5f, .98f, .86f, riversideTimber, SolidLayer)
-                .GetComponent<MeshRenderer>().enabled = false;
-            RiversideModel(site, ImportedLobbyModel("RetroWorkstation", "Riverside reception computer", RiversideHotelLayout.Computer,
-                new Vector3(.93f, .91f, .78f)));
-            RiversideSign(site, "GUEST SERVICES", new Vector3(6.75f, 2.63f, 7.64f), 4.65f, .68f);
-            RiversideSign(site, "GUEST ROOMS", new Vector3(0, 2.9f, 7.61f), 3.9f, .64f);
-            RiversideSign(site, "STAFF / HOUSEKEEPING", new Vector3(-13.6f, 2.18f, 2.44f), 3.5f, .46f);
-            RiversideSign(site, "INVENTORY", new Vector3(14.1f, 2.05f, 7.62f), 2.7f, .47f);
-            RiversideSign(site, "MAINTENANCE", new Vector3(14f, 2.3f, 2.44f), 2.65f, .46f);
-            RiversideBox(site, "Lobby runner", 0, .026f, .23f, 2.5f, .012f, 12.8f, riversideCarpet);
-            RiversideSofa(site, -7.35f, -2.5f);
-            RiversideSofa(site, -7.35f, 2.15f);
-            RiversideModel(site, ExteriorModel("Vending", new Vector3(9.5f, .02f, 6.7f), Vector3.one, 180));
-            RiversideModel(site, GuestModel("Table", new Vector3(-7.35f, .034f, -.15f), new Vector3(1.5f, .7f, 1.15f), 90));
-            for (int i = 0; i < 3; i++)
-            {
-                float x = 13.5f + i * 1.05f;
-                RiversideBox(site, "Inventory rack upright", x, 1.05f, 6.84f, .07f, 2.1f, .65f, riversideGreen, SolidLayer);
-                RiversideBox(site, "Inventory carton", x + .2f, .75f + i * .31f, 6.9f, .43f, .42f, .53f, riversideTimber);
-            }
-            RiversideBox(site, "Inventory rack shelf", 14.65f, .41f, 6.88f, 2.7f, .12f, .69f, riversideGreen, SolidLayer);
-            foreach (float x in new[] { -14.25f, -15.3f })
-            {
-                RiversideBox(site, "Linen washer cabinet", x, .53f, 6.78f, .92f, 1.03f, .87f, riversideLinen, SolidLayer);
-                var drum = Cylinder("Laundry drum", new Vector3(x, .54f, 6.335f), new Vector3(.25f, .035f, .25f), riversideGlass);
-                RiversideModel(site, drum.transform);
-                drum.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            }
-            RiversideBox(site, "Linen sorting counter", -15.45f, .51f, .33f, 1.9f, 1.02f, 1.25f, riversideTimber, SolidLayer);
-            RiversideBox(site, "Clean towel bundles", -15.45f, 1.12f, .33f, .95f, .22f, .67f, riversideLinen);
-            RiversideBox(site, "Maintenance workbench", 15.8f, .51f, -1.25f, 1.7f, 1.02f, 2.4f, riversideTimber, SolidLayer);
-            RiversideBox(site, "Toolbox", 15.8f, 1.18f, -1.45f, .5f, .30f, .8f, riversideGreen);
-            AddRiversideLight(site, "Lobby lighting", new Vector3(-5.6f, 3.86f, -.5f), 11, 1.48f);
-            AddRiversideLight(site, "Reception lighting", new Vector3(5.8f, 3.86f, 2.4f), 10, 1.5f);
-        }
-
-        private void RiversideSofa(Transform parent, float x, float z)
-        {
-            RiversideBox(parent, "Upholstered lounge seat", x, .26f, z, 3.24f, .52f, 1.05f, riversideCarpet, SolidLayer);
-            float direction = Mathf.Sign(z);
-            RiversideBox(parent, "Upholstered lounge back", x, .72f, z + direction * .43f, 3.24f, .65f, .26f, riversideCarpet);
-            foreach (float end in new[] { -1.51f, 1.51f })
-                RiversideBox(parent, "Lounge arm", x + end, .61f, z, .25f, .35f, .99f, riversideTimber);
-        }
-
-        private void BuildRiversideWing(Transform site, Transform[] doors, GameObject[] furnishings)
-        {
-            float span = RiversideHotelLayout.WingEnd - RiversideHotelLayout.WingStart;
-            float middle = RiversideHotelLayout.WingStart + span * .5f;
-            const float outside = RiversideHotelLayout.HallHalfWidth + RiversideHotelLayout.RoomDepth;
-            RiversideBox(site, "Guest wing floor", 0, -.07f, middle, 2 * outside, .18f, span, riversideStone, GroundLayer);
-            RiversideBox(site, "Guest corridor runner", 0, .026f, middle, 2.35f, .012f, span, riversideCarpet);
-            RiversideBox(site, "Guest wing roof", 0, 3.48f, middle, 2 * outside + .58f, .26f, span + .47f, riversideGreen, SolidLayer);
-            RiversideBox(site, "End wall", 0, 1.65f, RiversideHotelLayout.WingEnd, 2 * outside, 3.3f, .2f, riversideStone, SolidLayer);
+            PrepareRiversideFinishes();
+            BuildHotelExterior(site, pavement);
+            BuildHotelFloor(site, 0);
+            BuildHotelFloor(site, HotelLayout.UpperFloor);
+            BuildHotelStair(site);
+            BuildHotelLobby(site);
+            BuildHotelBreakfast(site);
+            BuildHotelServices(site);
             for (int room = 0; room < doors.Length; room++)
             {
-                var suite = new GameObject($"Room {RiversideHotelLayout.Number(room)} · {RiversideHotelLayout.Category(room)}").transform;
-                suite.SetParent(site, false);
-                suite.SetLocalPositionAndRotation(RiversideHotelLayout.Door(room), RiversideHotelLayout.RoomHeading(room));
+                Transform suite = HotelNode(site, $"Room {Number(room)} · {Category(room)}", Door(room));
+                suite.localRotation = RoomHeading(room);
                 doors[room] = BuildRiversideSuite(suite, room, out furnishings[room]);
-                if (room % RiversideHotelLayout.RoomsPerWing % 3 == 1)
-                    AddRiversideLight(suite, "Recessed room lighting", new Vector3(0, 2.75f, 3.05f), 5.2f, .7f);
             }
-            for (int i = 0; i < 7; i++)
+            var accent = RiversideBox(site, "Refinishable entrance fascia", 0, 2.77f, -7.86f,
+                4.65f, .26f, .16f, riversideGreen);
+            return accent.GetComponent<Renderer>();
+        }
+
+        private void PrepareRiversideFinishes()
+        {
+            if (riversideBrick != null) return;
+            _ = RegionalSignBoard;
+            riversideBrick = new Material(Resources.Load<Shader>("Exterior/BudgetBrick"))
             {
-                RiversideBox(site, "Corridor ceiling strip", 0, 3.28f, 10.5f + i * 6.5f, 2, .06f, .25f, riversideLamp);
-                if (i % 2 == 0)
-                    AddRiversideLight(site, "Corridor lighting", new Vector3(0, 2.9f, 10.5f + i * 6.5f), 8.5f, 1.04f);
+                name = "Riverside buff facing brick",
+                color = new Color32(205, 177, 152, 255)
+            };
+            materials.Add(riversideBrick);
+            riversideStone = GuestFinish("Porcelain", new Color32(242, 219, 189, 255), .14f, .14f);
+            riversideStone.SetVector("_Scale", new Vector4(.16f, .11f, 0, 0));
+            riversideStone.SetFloat("_Variation", .5f);
+            riversideCeiling = Surface(new Color32(251, 245, 231, 255), .03f, 23);
+            riversideLounge = Surface(new Color32(156, 106, 87, 255), .29f, 20);
+            riversideWalnut = LobbySurface("Wood", new Color32(187, 138, 93, 255), new Vector2(.55f, .55f), .36f, .34f);
+            riversideWall = Surface(new Color32(230, 207, 167, 255), .17f, 16);
+            riversideTimber = Surface(new Color32(99, 60, 41, 255), .37f, 12);
+            riversideDark = Surface(new Color32(48, 47, 43, 255), .14f, 14, .3f);
+            riversideLinen = Surface(new Color32(241, 234, 214, 255), .1f, 23, .35f);
+            riversideLamp = Surface(new Color32(249, 225, 166, 255), 0, 13, .42f);
+            riversideCarpet = Surface(new Color32(101, 94, 75, 255), .42f, 23);
+            riversideRed = Surface(new Color32(155, 38, 37, 255), .30f, 20);
+            riversideYellow = Surface(new Color32(196, 167, 66, 255), .29f, 22);
+            riversideRoof = ExteriorFinish("Roof", new Color32(133, 122, 104, 255), new Vector2(.65f, .65f), .4f);
+            riversideGlass = new Material(Resources.Load<Shader>("Lobby/Glazing")) { name = "Riverside glazing" };
+            riversideGlass.SetFloat("_Window", 1);
+            riversideGlass.SetTexture("_Sky", Resources.Load<Texture2D>("Exterior/DaySky"));
+            materials.Add(riversideGlass);
+        }
+
+        private void BuildHotelExterior(Transform site, Material pavement)
+        {
+            RiversideBox(site, "Arrival court and parking", 0, -.09f, -21.15f, 54, .21f, 26.3f, pavement, GroundLayer);
+            RiversideBox(site, "Concrete reception walk", 0, -.052f, -7.8f, 39, .17f, 2.8f, riversideStone, GroundLayer);
+            RiversideBox(site, "Safety yellow drop-off curb", 0, .047f, -9.17f, 32, .09f, .13f, riversideYellow, GroundLayer);
+            RiversideBox(site, "Brick pavers beneath arrival canopy", 0, -.013f, -11.55f, 12.8f, .06f, 4.65f, riversideRed, GroundLayer);
+            RiversideBox(site, "Canopy cream soffit", 0, 3.72f, -11.1f, 14.1f, .21f, 8.7f, riversideLinen, SolidLayer);
+            HotelRoof(site, 0, -11.1f, 14.7f, 4.48f, 3.88f, .68f, "Canopy");
+            HotelRoof(site, 0, (Front + Rear) * .5f, 39.35f, (Rear - Front) * .5f + .45f, 6.58f, 1.72f, "Main shingle");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                foreach (float z in new[] { -14.76f, -7.65f })
+                {
+                    RiversideBox(site, "Buff brick portico column", side * 6.45f, 1.88f, z, .69f, 3.73f, .74f, riversideBrick, SolidLayer);
+                    RiversideBox(site, "Cast concrete column base", side * 6.45f, .17f, z, .79f, .34f, .82f, riversideStone);
+                    RiversideBox(site, "White rainwater downpipe", side * 6.85f, 1.83f, z - .43f, .085f, 3.65f, .08f, riversideLinen);
+                }
+                for (int stall = 0; stall < 5; stall++)
+                    RiversideBox(site, "Guest parking divider", side * 22.1f, .023f, -15.1f - stall * 3.5f,
+                        5.35f, .006f, .09f, riversideLinen);
+                CivicBox(site, "Garden stone bed", new Vector3(side * 15.25f, .16f, -8.1f),
+                    new Vector3(5.6f, .31f, .9f), riversideStone, GroundLayer);
+                for (int plant = -1; plant <= 1; plant++)
+                    RiversideModel(site, LobbyAsset("potted_plant_04", "Entrance planter",
+                        new Vector3(side * 6.3f + plant * .7f, .035f, -13.9f), Vector3.one * 1.25f));
+                RiversideModel(site, ExteriorModel("Bench", new Vector3(side * 15.2f, .035f, -7.7f), Vector3.one, 180));
+                RiversideModel(site, ExteriorModel("Shrub", new Vector3(side * 17.6f, .3f, -8.1f), Vector3.one * .74f));
+            }
+            HotelVestibule(site);
+            RiversideSign(site, "RIVERSIDE HOTEL", new Vector3(0, 4.1f, -15.61f), 5.7f, .51f);
+            RiversideSign(site, "GUEST DROP-OFF", new Vector3(0, 3.67f, -15.5f), 3.3f, .33f);
+        }
+
+        private void HotelRoof(Transform site, float x, float centerZ, float width, float run,
+            float eave, float rise, string name)
+        {
+            float slope = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var panel = RiversideBox(site, name + " roof slope", x, eave + rise * .5f,
+                    centerZ + side * run * .5f, width, .18f, Mathf.Sqrt(run * run + rise * rise),
+                    riversideRoof, SolidLayer);
+                panel.transform.localRotation = Quaternion.Euler(side * slope, 0, 0);
+                RiversideBox(site, name + " white gutter", x, eave - .02f, centerZ + side * run, width + .14f, .17f, .16f, riversideLinen);
+                // End triangles use the same material and local space as the exterior wall modules.
+                if (name == "Main shingle")
+                {
+                    float edge = x + side * (East - .02f);
+                    var gable = new Mesh { name = "Roof gable" };
+                    gable.vertices = new[] { new Vector3(edge, eave - .16f, centerZ - run),
+                        new Vector3(edge, eave + rise, centerZ), new Vector3(edge, eave - .16f, centerZ + run) };
+                    gable.triangles = side > 0 ? new[] { 0, 1, 2 } : new[] { 2, 1, 0 };
+                    gable.RecalculateNormals();
+                    var piece = HotelNode(site, "Buff brick end gable", Vector3.zero);
+                    piece.gameObject.AddComponent<MeshFilter>().sharedMesh = gable;
+                    piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial = riversideBrick;
+                    meshes.Add(gable);
+                }
             }
         }
 
-        private Transform BuildRiversideSuite(Transform suite, int room, out GameObject furniture)
+        private void HotelVestibule(Transform site)
         {
-            const float width = RiversideHotelLayout.RoomWidth;
-            const float depth = RiversideHotelLayout.RoomDepth;
+            RiversideBox(site, "Vestibule threshold", 0, -.047f, -7.03f, 4.55f, .15f, 1.38f, riversideStone, GroundLayer);
+            RiversideBox(site, "Vestibule front header", 0, 2.58f, -7.74f, 4.55f, .29f, .14f, riversideLinen, SolidLayer);
             for (int side = -1; side <= 1; side += 2)
             {
-                RiversideBox(suite, "Door return", side * 1.42f, 1.65f, 0, 1.55f, 3.3f, .18f, riversideWall, SolidLayer);
-                if (side > 0 || room % RiversideHotelLayout.RoomsPerWing == 0)
-                    RiversideBox(suite, "Room dividing wall", side * width * .5f, 1.65f, depth * .5f, .16f, 3.3f, depth,
-                        riversideWall, SolidLayer);
-                RiversideBox(suite, "Window pier", side * 1.64f, 1.65f, depth, 1.12f, 3.3f, .22f, riversideStone, SolidLayer);
+                RiversideBox(site, "Vestibule brick side pier", side * 2.22f, 1.27f, -6.96f,
+                    .35f, 2.55f, 1.6f, riversideBrick, SolidLayer);
+                HotelWindow(site, side * 1.71f, .28f, -7.74f, .86f, 2.17f, false);
+                var slider = HotelNode(site, side < 0 ? "Left entry slider" : "Right entry slider",
+                    new Vector3(side * .625f, 0, -7.76f));
+                HotelWindow(slider, 0, .05f, 0, 1.23f, 2.39f, false);
             }
-            RiversideBox(suite, "Door lintel", 0, 2.84f, 0, 1.3f, .94f, .18f, riversideTimber, SolidLayer);
-            RiversideBox(suite, "Window apron", 0, .53f, depth, 2.22f, 1.06f, .22f, riversideStone, SolidLayer);
-            RiversideBox(suite, "Guest window", 0, 1.96f, depth, 2.22f, 1.82f, .18f, riversideGlass, SolidLayer);
-            RiversideBox(suite, "Window header", 0, 3.08f, depth, 2.22f, .44f, .22f, riversideStone, SolidLayer);
-            RiversideBox(suite, "Glazing mullion", 0, 1.96f, depth + .11f, .1f, 1.82f, .11f, riversideGreen);
-            RiversideSign(suite, RiversideHotelLayout.Number(room).ToString(), new Vector3(.99f, 1.62f, -.13f), .65f, .39f);
-            var hinge = new GameObject("Guest room door hinge").transform;
-            hinge.SetParent(suite, false);
-            hinge.localPosition = new Vector3(-.62f, 0, 0);
-            RiversideModel(hinge, ExteriorModel("RoomDoor", new Vector3(.62f, .015f, 0), new Vector3(1.30f, 1.07f, 1)));
-            var door = RiversideBox(hinge, "Guest room door collider", .62f, 1.20f, 0, 1.23f, 2.38f, .10f, riversideTimber, SolidLayer);
-            door.GetComponent<MeshRenderer>().enabled = false;
+            HotelRoof(site, 0, -7.23f, 4.75f, .8f, 2.69f, .30f, "Vestibule");
+        }
 
-            var contents = new GameObject("Room furnishings").transform;
-            contents.SetParent(suite, false);
-            furniture = contents.gameObject;
-            int tier = RiversideHotelLayout.Tier(room);
-            RiversideBox(contents, "Bedroom rug", 0, .028f, 4.66f, 3.92f, .012f, 4.42f, riversideCarpet);
-            RiversideBox(contents, "Bathroom privacy wall", 1.24f, 1.44f, 2.56f, 1.92f, 2.88f, .10f, riversideWall, SolidLayer);
-            RiversideBox(contents, "Ceramic bathroom floor", 1.23f, .029f, 1.32f, 1.77f, .013f, 2.32f, riversideLinen, GroundLayer);
-            RiversideModel(contents, GuestModel("Shower", new Vector3(1.63f, .025f, 2.02f), Vector3.one * .92f, -90));
-            RiversideModel(contents, GuestModel("Toilet", new Vector3(1.67f, .025f, .63f), Vector3.one, -90));
-            RiversideModel(contents, GuestModel("Vanity", new Vector3(1.88f, .025f, 1.28f), new Vector3(.86f, .94f, .86f), -90));
-            RiversideBox(contents, "Bathroom fixtures collision", 1.73f, .47f, 1.30f, .79f, .9f, 2.1f, riversideTimber, SolidLayer)
-                .GetComponent<MeshRenderer>().enabled = false;
-            Color32 cover = tier == 2 ? new(65, 106, 98, 255) : tier == 1 ? new(156, 119, 72, 255) : new(117, 139, 139, 255);
-            float bedWidth = 1.11f + tier * .32f;
-            RiversideModel(contents, GuestModel("TwinBed", new Vector3(-.94f, .022f, 4.12f),
-                new Vector3(bedWidth, 1.05f, 1.03f), 90, cover, "Linen_Blue"));
-            RiversideBox(contents, "Bed collision", -.94f, .37f, 4.12f, 2.11f, .70f, bedWidth, riversideTimber, SolidLayer)
-                .GetComponent<MeshRenderer>().enabled = false;
-            RiversideModel(contents, GuestModel("Nightstand", new Vector3(-1.79f, .022f, 5.37f), Vector3.one, 90));
-            RiversideModel(contents, GuestModel("Table", new Vector3(1.57f, .025f, 6.25f), new Vector3(1.03f, .93f, .77f), -90));
-            if (tier > 0)
-                RiversideModel(contents, GuestModel(tier == 2 ? "Minibar" : "LuggageRack",
-                    new Vector3(-1.55f, .025f, 1.23f), Vector3.one, 0));
-            AddRiversideLight(contents, "Guest room lamp", new Vector3(.1f, 2.65f, 4.8f), 6, .85f);
-            contents.gameObject.SetActive(false);
-            return hinge;
+        private void BuildHotelFloor(Transform site, float floor)
+        {
+            bool upper = floor > 0;
+            float width = East - West;
+            HotelSlab(site, "Guest corridor deck", floor, West, East, SouthHall, Rear);
+            if (upper)
+            {
+                HotelSlab(site, "West upper guest deck", floor, West, -1.34f, Front, SouthHall);
+                HotelSlab(site, "East upper guest deck", floor, 1.34f, East, Front, SouthHall);
+                HotelSlab(site, "Closed stair landing return", floor, -1.34f, 1.34f, Front, -.04f);
+                RiversideBox(site, "Upper stairwell infill wall", 0, floor + 1.65f, Front,
+                    5.50f, 3.30f, .24f, riversideBrick, SolidLayer);
+                for (int side = -1; side <= 1; side += 2)
+                    RiversideBox(site, "Stair core partition upstairs", side * 2.75f, floor + 1.6f,
+                        (Front + SouthHall) * .5f, .17f, 3.2f, SouthHall - Front, riversideWall, SolidLayer);
+            }
+            else
+                HotelSlab(site, "Ground hospitality deck", floor, West, East, Front, SouthHall);
+            for (int side = -1; side <= 1; side += 2)
+                RiversideBox(site, "Buff brick end wall", side * East, floor + 1.66f, (Front + Rear) * .5f,
+                    .24f, 3.32f, Rear - Front, riversideBrick, SolidLayer);
+            RiversideBox(site, "Guest hallway carpet", 0, floor + .073f, Hall, width - .25f, .021f, 2.30f, riversideCarpet);
+            RiversideBox(site, "Guest hallway ceiling", 0, floor + 3.02f, Hall, width, .18f, NorthHall - SouthHall,
+                riversideCeiling, SolidLayer);
+            for (int i = -3; i <= 3; i++)
+            {
+                RiversideBox(site, "Flush hallway luminaire", i * 5.2f, floor + 2.915f, Hall,
+                    .60f, .06f, .30f, riversideLamp);
+                if (i % 2 == 0)
+                    AddRiversideLight(site, "Hall lighting", new Vector3(i * 5.2f, floor + 2.51f, Hall), 7.2f, 1.10f);
+            }
+        }
+
+        private void HotelSlab(Transform parent, string label, float y, float left, float right, float front, float rear) =>
+            RiversideBox(parent, label, (left + right) * .5f, y - .058f, (front + rear) * .5f,
+                right - left, .23f, rear - front, riversideStone, GroundLayer);
+
+        private void BuildHotelStair(Transform site)
+        {
+            Vector3 foot = HotelLayout.StairFoot;
+            Vector3 head = HotelLayout.StairHead;
+            Vector3 span = head - foot;
+            Quaternion slope = Quaternion.Euler(-Mathf.Atan2(span.y, span.z) * Mathf.Rad2Deg, 0, 0);
+            const int steps = 19;
+            for (int step = 0; step < steps; step++)
+            {
+                float height = span.y * (step + 1) / steps;
+                float z = foot.z + span.z * (step + .5f) / steps;
+                RiversideBox(site, "Carpeted stair tread", 0, height * .5f, z, 2.41f, height,
+                    span.z / steps + .007f, riversideCarpet, GroundLayer);
+                RiversideBox(site, "Hardwearing tread nosing", 0, height - .012f, z - .151f, 2.41f, .027f, .05f, riversideTimber);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var rail = CivicBox(site, "Sloped graspable stair rail",
+                    (foot + head) * .5f + new Vector3(side * 1.24f, .94f, 0),
+                    new Vector3(.10f, .11f, span.magnitude + .15f), riversideTimber, SolidLayer);
+                rail.transform.localRotation = slope;
+                RiversideBox(site, "Upper stair guard", side * 1.30f, 3.80f, 3.01f,
+                    .10f, 1.10f, 6.10f, riversideTimber, SolidLayer);
+                for (int stud = 0; stud < 4; stud++)
+                    RiversideBox(site, "Stair baluster", side * 1.25f, .49f + stud * .87f, .52f + stud * 1.73f,
+                        .10f, .98f, .11f, riversideDark);
+            }
+            RiversideSign(site, "GUEST ROOMS  /  STAIRS", new Vector3(0, 2.53f, .04f), 3.6f, .42f);
+        }
+
+        private void HotelWindow(Transform parent, float x, float bottom, float z, float width, float height, bool sillUnit)
+        {
+            RiversideBox(parent, "Insulated glazing", x, bottom + height * .5f, z,
+                width, height, .08f, riversideGlass, SolidLayer);
+            foreach (float vertical in new[] { -.5f, 0, .5f })
+                RiversideBox(parent, "Window frame", x + vertical * width, bottom + height * .5f, z,
+                    .06f, height, .13f, riversideDark);
+            foreach (float end in new[] { 0f, 1f })
+                RiversideBox(parent, "Window trim", x, bottom + end * height, z, width, .08f, .15f, riversideLinen);
+            if (sillUnit)
+            {
+                RiversideBox(parent, "Through-wall room air conditioner", x, bottom - .22f, z + .13f,
+                    width * .7f, .30f, .35f, riversideLinen);
+                RiversideBox(parent, "Air conditioner grille", x, bottom - .215f, z + .312f,
+                    width * .61f, .18f, .014f, riversideDark);
+            }
+        }
+
+        private GameObject CivicBox(Transform parent, string label, Vector3 position, Vector3 size, Material finish, int layer = 0) =>
+            RiversideBox(parent, label, position.x, position.y, position.z, size.x, size.y, size.z, finish, layer);
+
+        private static Transform HotelNode(Transform parent, string label, Vector3 position)
+        {
+            var child = new GameObject(label).transform;
+            child.SetParent(parent, false);
+            child.localPosition = position;
+            return child;
         }
 
         private GameObject RiversideBox(Transform parent, string name, float x, float y, float z,
@@ -233,7 +260,8 @@ namespace DesertLantern
         private void RiversideSign(Transform parent, string text, Vector3 at, float width, float height) =>
             BuildRegionalSign(parent, text, at, width, height, HotelLettering);
 
-        private static void AddRiversideLight(Transform parent, string name, Vector3 position, float range, float intensity)
+        private static void AddRiversideLight(Transform parent, string name, Vector3 position, float range, float intensity,
+            bool keyLight = false)
         {
             var node = new GameObject(name);
             node.transform.SetParent(parent, false);
@@ -243,7 +271,7 @@ namespace DesertLantern
             light.color = new Color(1f, .91f, .74f);
             light.range = range;
             light.intensity = intensity;
-            light.renderMode = LightRenderMode.ForceVertex;
+            light.renderMode = keyLight ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;
         }
     }
 }

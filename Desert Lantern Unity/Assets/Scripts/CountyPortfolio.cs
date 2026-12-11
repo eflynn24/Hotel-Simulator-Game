@@ -46,7 +46,7 @@ namespace DesertLantern
         public static readonly PropertyOffer[] Offers =
         {
             new PropertyOffer(PropertyId.RoadsideMotel, PropertyId.None, PropertyLayout.Roadside, "Roadside Motel", 8, 0, 65, 230, "Learn the desk, room keys, housekeeping and guest service."),
-            new PropertyOffer(PropertyId.BudgetHotel, PropertyId.RoadsideMotel, PropertyLayout.BudgetLobby, RiversideHotelLayout.Name, RiversideHotelLayout.RoomCount, 1400, 85, 560, "Manage three room categories, linen turnaround, and guest services."),
+            new PropertyOffer(PropertyId.BudgetHotel, PropertyId.RoadsideMotel, PropertyLayout.BudgetLobby, RiversideHotelLayout.Name, RiversideHotelLayout.RoomCount, 1750, 85, 625, "Manage tiered rooms and continental breakfast."),
             new PropertyOffer(PropertyId.BusinessHotel, PropertyId.BudgetHotel, PropertyLayout.Dashboard, "Business Hotel", 40, 3400, 92, 780, "Prepare breakfast and reserve room blocks for conferences."),
             new PropertyOffer(PropertyId.BoutiqueHotel, PropertyId.BusinessHotel, PropertyLayout.Dashboard, "Boutique Hotel", 60, 6800, 118, 980, "Customize suites and fulfill individual guest preferences."),
             new PropertyOffer(PropertyId.LuxuryHotel, PropertyId.BoutiqueHotel, PropertyLayout.Dashboard, "Luxury Hotel", 60, 10500, 172, 1350, "Coordinate VIP stays, concierge, dining, pool, spa, villas and entertainment.")
@@ -81,6 +81,8 @@ namespace DesertLantern
             public int valetPrice, extraValets, valetJobs, valetLate;
             public PropertyIncident incident;
             public int incidentDay;
+            public int breakfastDemand, breakfastServed, publicSoil, vendingStock, vendingWear;
+            public HotelShift[] hotelShifts;
         }
 
         [Serializable]
@@ -297,7 +299,7 @@ namespace DesertLantern
         public int StaffCount(int property)
         {
             int count = 0;
-            for (int role = 0; role < StaffRoles.Length; role++)
+            for (int role = 0; role < RoleCount(property); role++)
                 if (HasEmployee(property, role))
                     count++;
             return count;
@@ -387,7 +389,7 @@ namespace DesertLantern
 
         public bool ToggleEmployee(int property, int role)
         {
-            if (!Owned(property) || role < 0 || role >= StaffRoles.Length)
+            if (!Owned(property) || role < 0 || role >= RoleCount(property) || !RoleAvailable(property, role))
                 return false;
             bool employed = HasEmployee(property, role);
             if (!employed && Cash(property) < HireCost)
@@ -403,7 +405,7 @@ namespace DesertLantern
                     PostHotel(hotel, Account.Payroll, -HireCost, "Employee hire");
                 }
             }
-            AddNote(property, $"{StaffRoles[role]} {(employed ? "dismissed" : "hired")}{(Staffed(property) ? " · Independent operations ready" : "")}.");
+            AddNote(property, $"{RoleName(role)} {(employed ? "dismissed" : "hired")}{(Staffed(property) ? " · Independent operations ready" : "")}.");
             if (property != MotelSlot && Staffed(property))
                 RunIndependentShift(property);
             Save();
@@ -507,7 +509,7 @@ namespace DesertLantern
 
         public void RecordMotelStaffChange(int role, bool hired)
         {
-            AddNote(MotelSlot, $"{StaffRoles[role]} {(hired ? "hired" : "dismissed")}.");
+            AddNote(MotelSlot, $"{RoleName(role)} {(hired ? "hired" : "dismissed")}.");
             Save();
         }
 
@@ -515,7 +517,7 @@ namespace DesertLantern
         {
             for (int role = 0; role < StaffRoles.Length; role++)
                 if (before.StaffHired(role) && !Motel.StaffHired(role))
-                    AddNote(MotelSlot, $"{StaffRoles[role]} left after an unpaid shift.");
+                    AddNote(MotelSlot, $"{RoleName(role)} left after an unpaid shift.");
             if (before.Incident != Motel.Incident && Motel.Incident != PropertyIncident.None)
                 AddNote(MotelSlot, $"{Motel.Incident switch { PropertyIncident.Pests => "Pest report", PropertyIncident.SuspiciousActivity => "Security incident", _ => "Utility emergency" }} needs attention. Open the motel management computer.");
             if (before.Delivery != SupplyDelivery.AtBay && Motel.Delivery == SupplyDelivery.AtBay)
@@ -550,18 +552,18 @@ namespace DesertLantern
             IssueHotelBills(property);
             if (!HasEmployee(property, (int)StaffRole.Accountant))
                 AddNote(property, "Utility bills are ready to pay in Finances.");
-            for (int role = 0; role < StaffRoles.Length; role++)
+            for (int role = 0; role < RoleCount(property); role++)
             {
                 if (!HasEmployee(property, role))
                     continue;
                 if (hotel.cash >= MotelService.StaffWage)
                 {
-                    PostHotel(hotel, Account.Payroll, -MotelService.StaffWage, StaffRoles[role] + " wages");
+                    PostHotel(hotel, Account.Payroll, -MotelService.StaffWage, RoleName(role) + " wages");
                 }
                 else
                 {
                     hotel.staff &= ~(1 << role);
-                    AddNote(property, $"{StaffRoles[role]} left after an unpaid shift.");
+                    AddNote(property, $"{RoleName(role)} left after an unpaid shift.");
                 }
             }
 
@@ -595,6 +597,7 @@ namespace DesertLantern
                 hotel.dirtyLinen += hotel.occupied;
                 hotel.condition = Math.Max(0, hotel.condition - Math.Max(1, hotel.occupied / 4));
             }
+            SettleHotelFacilities(property);
             hotel.luggage = hotel.serviceRequests = hotel.servedRequests = hotel.noiseReports = 0;
             if (hotel.incident == PropertyIncident.None && Day % 4 == (property + 1) % 4)
             {
@@ -707,7 +710,7 @@ namespace DesertLantern
             hotel.prepared -= admitted;
             hotel.occupied += admitted;
             hotel.luggage += admitted;
-            hotel.serviceRequests += Math.Max(1, admitted / (hotel.propertyId == PropertyId.BudgetHotel ? 2 : 3));
+            hotel.serviceRequests += hotel.propertyId == PropertyId.BudgetHotel ? (admitted + 1) / 2 : Math.Max(1, admitted / 3);
             if (hotel.propertyId != PropertyId.BudgetHotel && hotel.reservations != null)
             {
                 int remaining = admitted;
@@ -790,6 +793,8 @@ namespace DesertLantern
                 return ServeHotelRequests(hotel);
             if (action == 24)
                 return WashHotelLaundry(hotel);
+            if (action >= (int)HotelFacilityAction.Breakfast && action <= (int)HotelFacilityAction.Vending)
+                return RunFacility(property, (HotelFacilityAction)action);
             if (action == 0)
                 return OrderHotelStock(property);
             if (action == 1)

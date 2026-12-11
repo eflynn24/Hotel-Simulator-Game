@@ -112,8 +112,8 @@ namespace DesertLantern
             if (level == shownRenovation)
                 return;
             shownRenovation = level;
-            var finish = level == 0 ? new Color32(113, 78, 46, 255) :
-                level == 1 ? new Color32(138, 99, 59, 255) : new Color32(170, 118, 69, 255);
+            var finish = level == 0 ? new Color32(71, 86, 75, 255) :
+                level == 1 ? new Color32(94, 102, 84, 255) : new Color32(125, 118, 92, 255);
             facadeProperties ??= new MaterialPropertyBlock();
             facadeProperties.SetColor("_Color", finish);
             hotelFacade.SetPropertyBlock(facadeProperties);
