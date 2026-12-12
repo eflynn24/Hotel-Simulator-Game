@@ -103,7 +103,8 @@ namespace DesertLantern
                 FirstDay.ServeGuest when requestMinutes[0] > ClockMinute => Math.Max(ClockMinute, Math.Min(now, requestMinutes[0])),
                 FirstDay.ReviewInventory => ClockMinute,
                 FirstDay.SecurityIncident when !TutorialPoliceEnRoute => at(15),
-                FirstDay.SecurityIncident => Math.Max(ClockMinute, Math.Min(now, requestMinutes[1])),
+                // The ETA is advisory; don't freeze the tutorial clock if traffic or loading delays the cruiser.
+                FirstDay.SecurityIncident => now,
                 FirstDay.CheckOut => at(18),
                 FirstDay.HireHousekeeper => at(19),
                 FirstDay.TurnOver => at(20),

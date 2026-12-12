@@ -54,6 +54,11 @@ namespace DesertLantern
             float liftX = local.x - UpscaleHotelLayout.Elevator.x;
             float liftZ = local.z - UpscaleHotelLayout.Elevator.z;
             bool nearEntry = !Driving && Mathf.Abs(local.x) < 3.8f && Mathf.Abs(local.z - UpscaleHotelLayout.Front) < 2.4f;
+            if (policeOfficer != null)
+            {
+                Vector3 officerLocal = policeOfficer.Position - UpscaleHotelLayout.Origin;
+                nearEntry |= Mathf.Abs(officerLocal.x) < 3.8f && Mathf.Abs(officerLocal.z - UpscaleHotelLayout.Front) < 2.4f;
+            }
             upscaleEntryAmount = Mathf.MoveTowards(upscaleEntryAmount, nearEntry ? 1 : 0, delta * 3.1f);
             if (upscaleLeft != null) upscaleLeft.localPosition = new Vector3(-.96f * upscaleEntryAmount, 0, 0);
             if (upscaleRight != null) upscaleRight.localPosition = new Vector3(.96f * upscaleEntryAmount, 0, 0);

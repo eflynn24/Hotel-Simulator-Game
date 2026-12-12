@@ -114,6 +114,8 @@ namespace DesertLantern
             bool passing = !Driving && (local - sensor).sqrMagnitude < 5.3f;
             if (riversideLobbyGuest != null)
                 passing |= (riversideLobbyGuest.Position - ForestRegion.Hotel - sensor).sqrMagnitude < 5.3f;
+            if (policeOfficer != null)
+                passing |= (policeOfficer.Position - ForestRegion.Hotel - sensor).sqrMagnitude < 5.3f;
             hotelEntryOpen = Mathf.MoveTowards(hotelEntryOpen, passing ? 1 : 0, 2.8f * delta);
             leftHotelEntry.localPosition = new Vector3(-.625f - hotelEntryOpen * 1.27f, 0, -7.76f);
             rightHotelEntry.localPosition = new Vector3(.625f + hotelEntryOpen * 1.27f, 0, -7.76f);

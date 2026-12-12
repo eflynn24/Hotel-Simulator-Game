@@ -75,6 +75,8 @@ namespace DesertLantern
             bool passing = !Driving && (local - sensor).sqrMagnitude < 7;
             if (lodgeGuest != null)
                 passing |= (lodgeGuest.Position - Origin - sensor).sqrMagnitude < 7;
+            if (policeOfficer != null)
+                passing |= (policeOfficer.Position - Origin - sensor).sqrMagnitude < 7;
             evergreenEntryAmount = Mathf.MoveTowards(evergreenEntryAmount, passing ? 1 : 0, delta * 2.9f);
             evergreenLeft.localPosition = new Vector3(-.64f - 1.28f * evergreenEntryAmount, 0, Front);
             evergreenRight.localPosition = new Vector3(.64f + 1.28f * evergreenEntryAmount, 0, Front);

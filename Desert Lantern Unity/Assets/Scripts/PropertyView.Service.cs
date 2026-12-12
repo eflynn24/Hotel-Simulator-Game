@@ -475,8 +475,8 @@ namespace DesertLantern
                 RegionalCrimeCase crime = Campaign.ActiveCrime;
                 if (crime == null && service.ClockMinute < today + 15 * 60)
                     return 12;
-                if (crime != null && crime.tutorialCase && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
-                    return 12;
+                // A pending decision or physical police response is an active event, not idle time.
+                // Keep normal clock speed until the officer has resolved the case.
             }
             if (service.FirstDayStep == FirstDay.CheckOut && service.DepartureMinute(0) > service.ClockMinute &&
                 service.CheckoutWaiting() < 0 && !CheckoutVisitor)

@@ -14,16 +14,20 @@ namespace DesertLantern
         private float securityFeedbackUntil;
         private PlayerCar policeCruiser;
         private readonly List<Vector3> policeRoute = new();
+        private readonly List<Vector3> policeFootRoute = new();
         private int policeWaypoint, policeDispatchId;
         private bool policeReturning;
+        private bool policeAtProperty, policeOfficerDone;
+        private int policeFootWaypoint;
         private RegionalCrimeCase policeCase;
         private MotelWalker policeOfficer;
-        private float policeOfficerReleaseAt;
+        private float policeOfficerReleaseAt, policeOfficerElapsed;
 
         private bool PoliceWorldAnchor(out float x)
         {
             RegionalCrimeCase crime = Campaign.ActiveCrime;
-            bool needsPatrol = crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute || policeDispatchId != 0;
+            bool needsPatrol = crime != null && (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute ||
+                crime.status == (int)RegionalCrimeStatus.ResponseInProgress) || policeDispatchId != 0;
             if (!needsPatrol) { x = 0; return false; }
             x = policeCruiser != null ? policeCruiser.Position.x : CountyPortfolio.PoliceStation.x;
             return true;
@@ -59,6 +63,7 @@ namespace DesertLantern
         {
             RegionalCrimeCase crime = Campaign.ActiveCrime;
             if (crimeSuspect == null || crime == null || crime.id != crimeSuspectId ||
+                crime.status != (int)RegionalCrimeStatus.Open || crime.decisionApplied ||
                 MotelWalker.Distance(caretaker.Position, crimeSuspect.Position) > 1.85f)
                 return false;
             crimeInteraction = true;
@@ -80,6 +85,8 @@ namespace DesertLantern
             RegionalCrimeCase crime = Campaign.ActiveCrime;
             bool inScene = crime != null && CrimeSceneIsActive(crime.property) &&
                 Vector3.Distance(caretaker.Position, crime.position) < 80f;
+            if (crime != null && crime.suspectDeparted)
+                crimeSuspectFleeing = true;
             if (!inScene && crimeSuspectFleeing && crimeSuspect != null)
             {
                 MoveFleeingSuspect(delta);
@@ -94,8 +101,10 @@ namespace DesertLantern
             if (crimeSuspect == null || crimeSuspectId != crime.id)
             {
                 ReleaseCrimeSuspect();
+                if (crime.suspectDeparted)
+                    return;
                 crimeSuspectId = crime.id;
-                crimeSuspectFleeing = false;
+                crimeSuspectFleeing = crime.suspectDeparted;
                 crimeSuspectStart = crime.position;
                 crimeSuspect = new MotelWalker(transform, "Guest-Vic", crime.position + Vector3.back * 1.7f);
                 crimeSuspect.SetHeading(Quaternion.LookRotation(Vector3.forward));
@@ -123,20 +132,60 @@ namespace DesertLantern
         private void UpdatePoliceDispatch(float delta)
         {
             RegionalCrimeCase crime = Campaign.ActiveCrime;
-            if (policeDispatchId == 0 && crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute &&
+            bool policeResponding = crime != null && (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute ||
+                crime.status == (int)RegionalCrimeStatus.ResponseInProgress);
+            if (policeDispatchId == 0 && policeResponding &&
                 policeCruiser != null && !policeCruiser.Occupied)
             {
                 policeDispatchId = crime.id;
                 policeCase = crime;
                 policeReturning = false;
+                policeAtProperty = crime.status == (int)RegionalCrimeStatus.ResponseInProgress &&
+                    MotelWalker.Distance(policeCruiser.Position, CountyPortfolio.PoliceArrivalPosition(crime.property)) < 12f;
+                policeOfficerDone = false;
                 policeCruiser.Reserved = true;
                 policeCruiser.Record.status = ParkingStatus.Parked;
                 policeRoute.Clear();
                 policeRoute.AddRange(BuildPoliceRoute(crime.property));
-                policeWaypoint = 0;
+                policeWaypoint = ClosestPoliceWaypoint(policeRoute, policeCruiser.Position);
+                if (policeAtProperty)
+                {
+                    policeWaypoint = policeRoute.Count;
+                    StartPoliceOfficer(crime);
+                }
             }
             if (policeDispatchId == 0 || policeCruiser == null || policeCruiser.Occupied || policeRoute.Count == 0)
                 return;
+
+            if (policeWaypoint >= policeRoute.Count)
+            {
+                policeCruiser.SetControls(0, 0, true);
+                if (policeReturning)
+                {
+                    policeRoute.Clear();
+                    policeCruiser.Reserved = false;
+                    policeCruiser.Record.Capture(policeCruiser);
+                    policeDispatchId = 0;
+                    policeReturning = policeAtProperty = policeOfficerDone = false;
+                    policeCase = null;
+                }
+                else if (!policeAtProperty)
+                {
+                    policeAtProperty = true;
+                    Campaign.MarkPoliceOnScene(policeDispatchId);
+                    StartPoliceOfficer(policeCase);
+                }
+                else if (policeOfficerDone && Time.unscaledTime >= policeOfficerReleaseAt)
+                {
+                    policeOfficer?.Dispose();
+                    policeOfficer = null;
+                    policeReturning = true;
+                    policeRoute.Reverse();
+                    policeRoute.Add(CountyPortfolio.PoliceStation);
+                    policeWaypoint = 0;
+                }
+                return;
+            }
 
             Vector3 target = policeRoute[Mathf.Min(policeWaypoint, policeRoute.Count - 1)];
             Vector3 deltaToTarget = target - policeCruiser.Position;
@@ -144,38 +193,7 @@ namespace DesertLantern
             if (deltaToTarget.magnitude < 3.0f)
             {
                 policeWaypoint++;
-                if (policeWaypoint >= policeRoute.Count)
-                {
-                    policeCruiser.SetControls(0, 0, true);
-                    if (!policeReturning)
-                    {
-                        policeReturning = true;
-                        Campaign.MarkPoliceArrived(policeDispatchId);
-                        if (policeCase != null)
-                        {
-                            if (policeCase.evidenceAvailable)
-                                ReleaseCrimeSuspect();
-                            Vector3 officerStart = CountyPortfolio.PoliceArrivalPosition(policeCase.property);
-                            officerStart.y = policeCruiser.Position.y;
-                            policeOfficer = new MotelWalker(transform, "Receptionist", officerStart);
-                            policeOfficer.SetHeading(Quaternion.LookRotation((policeCase.position - officerStart).normalized));
-                            policeOfficerReleaseAt = Time.unscaledTime + 32f;
-                        }
-                        policeRoute.Reverse();
-                        policeRoute.Add(CountyPortfolio.PoliceStation);
-                        policeWaypoint = 0;
-                    }
-                    else
-                    {
-                        policeRoute.Clear();
-                        policeCruiser.Reserved = false;
-                        policeCruiser.Record.Capture(policeCruiser);
-                        policeDispatchId = 0;
-                        policeReturning = false;
-                        policeCase = null;
-                    }
-                    return;
-                }
+                if (policeWaypoint >= policeRoute.Count) return;
                 target = policeRoute[policeWaypoint];
                 deltaToTarget = target - policeCruiser.Position;
                 deltaToTarget.y = 0;
@@ -186,7 +204,7 @@ namespace DesertLantern
             float steer = Mathf.Clamp(angle / 35f, -1f, 1f);
             float distance = deltaToTarget.magnitude;
             bool braking = Mathf.Abs(angle) > 72f && policeCruiser.Speed > 3.2f || distance < 4.4f && policeCruiser.Speed > 2.2f;
-            float throttle = Mathf.Abs(angle) > 105f ? .18f : Mathf.Abs(angle) > 54f ? .32f : .48f;
+            float throttle = Mathf.Abs(angle) > 105f ? .18f : Mathf.Abs(angle) > 54f ? .48f : .84f;
             if (braking) throttle = 0;
             policeCruiser.SetControls(throttle, steer, braking);
         }
@@ -251,18 +269,91 @@ namespace DesertLantern
 
         private void UpdateRespondingOfficer(float delta)
         {
-            if (policeOfficer == null || policeCase == null) return;
-            Vector3 remaining = policeCase.position - policeOfficer.Position;
-            remaining.y = 0;
-            if (remaining.magnitude > 1.4f)
-                policeOfficer.Move(Vector3.ClampMagnitude(remaining * 2.4f, MotelWalker.WalkSpeed), delta);
-            else
-                policeOfficer.Move(Vector3.zero, delta);
-            if (Time.unscaledTime >= policeOfficerReleaseAt)
+            if (policeOfficer == null || policeCase == null || policeOfficerDone) return;
+            policeOfficerElapsed += Mathf.Max(0, delta);
+            if (policeOfficerElapsed > 120f)
             {
-                policeOfficer.Dispose();
-                policeOfficer = null;
+                Campaign.MarkPoliceNavigationFailed(policeDispatchId);
+                policeOfficerDone = true;
+                policeOfficerReleaseAt = Time.unscaledTime + 5f;
+                securityFeedback = policeCase.outcome;
+                securityFeedbackUntil = Time.unscaledTime + 7f;
+                return;
             }
+            if (policeFootWaypoint >= policeFootRoute.Count)
+            {
+                policeOfficer.Move(Vector3.zero, delta);
+                policeOfficerDone = true;
+                policeOfficerReleaseAt = Time.unscaledTime + 5f;
+                Campaign.MarkPoliceArrived(policeDispatchId);
+                securityFeedback = policeCase.outcome;
+                securityFeedbackUntil = Time.unscaledTime + 7f;
+                return;
+            }
+            Vector3 target = policeFootRoute[policeFootWaypoint];
+            Vector3 remaining = target - policeOfficer.Position;
+            remaining.y = 0;
+            if (remaining.magnitude < 1.05f)
+            {
+                policeFootWaypoint++;
+                policeOfficer.Move(Vector3.zero, delta);
+                return;
+            }
+            policeOfficer.Move(MotelWalker.Toward(policeOfficer.Position, target, MotelWalker.WalkSpeed), delta);
+        }
+
+        private void StartPoliceOfficer(RegionalCrimeCase crime)
+        {
+            if (crime == null || policeOfficer != null) return;
+            Vector3 officerStart = policeCruiser != null ? policeCruiser.ExitPoint(true) :
+                CountyPortfolio.PoliceArrivalPosition(crime.property);
+            if (policeCruiser == null) officerStart.y = crime.position.y;
+            policeOfficer = new MotelWalker(transform, "Receptionist", officerStart,
+                personaId: "county-officer:" + crime.id);
+            policeOfficerElapsed = 0;
+            policeOfficer.SetHeading(Quaternion.LookRotation((crime.position - officerStart).normalized));
+            policeFootRoute.Clear();
+            switch (crime.property)
+            {
+                case PropertyId.BudgetHotel:
+                    Add(ForestRegion.Hotel + new Vector3(0, 0, -7.7f));
+                    Add(ForestRegion.Hotel + new Vector3(0, 0, 7.5f));
+                    break;
+                case PropertyId.BusinessHotel:
+                    Add(EvergreenLayout.Origin + new Vector3(0, 0, EvergreenLayout.Front + .8f));
+                    Add(EvergreenLayout.Origin + new Vector3(0, 0, -8.5f));
+                    Add(EvergreenLayout.Origin + new Vector3(0, 0, EvergreenLayout.Hall));
+                    Add(new Vector3(crime.position.x, 0, EvergreenLayout.Origin.z + EvergreenLayout.Hall));
+                    break;
+                case PropertyId.LuxuryHotel:
+                    Add(UpscaleHotelLayout.Origin + new Vector3(0, 0, UpscaleHotelLayout.Front - .8f));
+                    Add(UpscaleHotelLayout.Origin + new Vector3(0, 0, -21f));
+                    break;
+                default:
+                    Add(MotelWorld.OfficeApproach);
+                    break;
+            }
+            Add(crime.position);
+            policeFootWaypoint = 0;
+
+            void Add(Vector3 point)
+            {
+                if (policeFootRoute.Count == 0 || MotelWalker.Distance(policeFootRoute[^1], point) > .5f)
+                    policeFootRoute.Add(point);
+            }
+        }
+
+        private static int ClosestPoliceWaypoint(List<Vector3> route, Vector3 position)
+        {
+            if (route == null || route.Count == 0) return 0;
+            int closest = 0;
+            float best = float.MaxValue;
+            for (int index = 0; index < route.Count; index++)
+            {
+                float distance = MotelWalker.Distance(route[index], position);
+                if (distance < best) { best = distance; closest = index; }
+            }
+            return best < 4f ? closest + 1 : closest;
         }
 
         private bool CrimeSceneIsActive(PropertyId property) => property switch
@@ -283,7 +374,7 @@ namespace DesertLantern
         private void HandleCrimeResponse(CrimeResponse response)
         {
             RegionalCrimeCase crime = Campaign.ActiveCrime;
-            if (crime == null) return;
+            if (crime == null || crime.status != (int)RegionalCrimeStatus.Open || crime.decisionApplied) return;
             bool succeeded = Campaign.RespondToCrime(crime.id, response);
             if (!succeeded)
             {
@@ -313,7 +404,13 @@ namespace DesertLantern
                 SetActorPause(false);
                 return;
             }
-            Rect panel = DrawOverlay(screen, 352 * scale, scale);
+            if (crime.status != (int)RegionalCrimeStatus.Open || crime.decisionApplied)
+            {
+                crimeInteraction = false;
+                SetActorPause(false);
+                return;
+            }
+            Rect panel = DrawOverlay(screen, 310 * scale, scale);
             float x = panel.x + 18 * scale, width = panel.width - 36 * scale;
             GUI.Label(new Rect(x, panel.y + 12 * scale, width, 38 * scale), crime.title + " incident", title);
             GUI.Label(new Rect(x, panel.y + 52 * scale, width, 38 * scale),
@@ -326,18 +423,12 @@ namespace DesertLantern
                 HandleCrimeResponse(CrimeResponse.Confront);
             if (DrawButton(new Rect(x, panel.y + 178 * scale, width, 34 * scale), "Call county police"))
                 HandleCrimeResponse(CrimeResponse.Report);
-            bool cameras = Campaign.SecurityTier(crime.property) > 0;
-            bool before = GUI.enabled;
-            GUI.enabled &= cameras;
             if (DrawButton(new Rect(x, panel.y + 218 * scale, width, 34 * scale),
-                cameras ? "Review security footage" : "Review footage · cameras required"))
-                HandleCrimeResponse(CrimeResponse.ReviewFootage);
-            GUI.enabled = before;
-            if (DrawButton(new Rect(x, panel.y + 258 * scale, width, 34 * scale),
                 crime.tutorialCase ? "Ignore · dismiss practice incident" : "Ignore · record inventory loss"))
                 HandleCrimeResponse(CrimeResponse.Ignore);
+            bool before = GUI.enabled;
             GUI.enabled = before && !crime.tutorialCase && !Campaign.TutorialInProgress;
-            if (DrawButton(new Rect(x, panel.y + 298 * scale, width, 34 * scale),
+            if (DrawButton(new Rect(x, panel.y + 258 * scale, width, 34 * scale),
                 crime.tutorialCase ? "Unavailable During Tutorial" : "Keep proceeds · commit cover-up"))
                 HandleCrimeResponse(CrimeResponse.CoverUp);
             GUI.enabled = before;
@@ -385,13 +476,16 @@ namespace DesertLantern
             else
             {
                 GUI.Label(new Rect(x, cardY, width, 32 * scale),
-                    $"OPEN CASE #{crime.id} · {crime.title} · {CountyPortfolio.PropertyName(crime.property)}", detail);
+                    $"ACTIVE CASE #{crime.id} · {crime.title} · {CountyPortfolio.PropertyName(crime.property)}", detail);
                 GUI.Label(new Rect(x, cardY + 31 * scale, width, 43 * scale),
                     $"Inventory discrepancy: {crime.quantity} {crime.itemName} · estimated loss ${crime.loss:N0}\n{crime.outcome ?? "Suspect is at the property; approach to speak with them."}", countyBodyStyle);
                 float buttonY = cardY + 78 * scale;
                 if (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
                     GUI.Label(new Rect(x, buttonY, width, 32 * scale),
-                        $"Dispatch en route · ETA {Mathf.Max(0, crime.responseMinute - Campaign.ClockMinute)} game minutes", detail);
+                        $"County patrol dispatched · ETA {Mathf.Max(0, crime.responseMinute - Campaign.ClockMinute)} game minutes\nOfficers are driving to the property.", detail);
+                else if (crime.status == (int)RegionalCrimeStatus.ResponseInProgress)
+                    GUI.Label(new Rect(x, buttonY, width, 32 * scale),
+                        "County officer is on scene and approaching the suspect.", detail);
                 else
                 {
                     float half = (width - 8 * scale) * .5f;
@@ -418,7 +512,8 @@ namespace DesertLantern
                 GUI.Label(new Rect(x, statsY - 32 * scale, width, 28 * scale), securityFeedback, countyStatusStyle);
 
             float logTop = cardY + 157 * scale;
-            if (crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
+            if (crime != null && (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute ||
+                crime.status == (int)RegionalCrimeStatus.ResponseInProgress))
                 logTop = cardY + 114 * scale;
             GUI.Label(new Rect(x, logTop, width, 19 * scale), "RECENT INCIDENT LOG", countyStatusStyle);
             int shown = 0;
@@ -441,19 +536,36 @@ namespace DesertLantern
         {
             if (caretaker == null || Modal || Driving) return;
             RegionalCrimeCase crime = Campaign.ActiveCrime;
-            if (crime == null) return;
-            bool sameSite = CrimeSceneIsActive(crime.property);
-            if (sameSite && crimeSuspect != null && MotelWalker.Distance(caretaker.Position, crimeSuspect.Position) < 3.3f)
+            if (crime != null)
             {
-                Rect prompt = new Rect((screen.width - 420 * scale) * .5f, screen.height - margin - 49 * scale,
-                    420 * scale, 32 * scale);
-                Fill(prompt, Ink);
-                GUI.Label(new Rect(prompt.x + 9 * scale, prompt.y, prompt.width - 18 * scale, prompt.height),
-                    $"{crime.title} · Press {Binding(Control.Interact)} to speak with the suspect", detail);
+                bool sameSite = CrimeSceneIsActive(crime.property);
+                if (sameSite && crime.status == (int)RegionalCrimeStatus.Open && !crime.decisionApplied &&
+                    crimeSuspect != null && MotelWalker.Distance(caretaker.Position, crimeSuspect.Position) < 3.3f)
+                {
+                    Rect prompt = new Rect((screen.width - 420 * scale) * .5f, screen.height - margin - 49 * scale,
+                        420 * scale, 32 * scale);
+                    Fill(prompt, Ink);
+                    GUI.Label(new Rect(prompt.x + 9 * scale, prompt.y, prompt.width - 18 * scale, prompt.height),
+                        $"{crime.title} · Press {Binding(Control.Interact)} to speak with the suspect", detail);
+                }
+                else if (sameSite && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
+                    GUI.Label(new Rect(margin, screen.height - margin - 35 * scale, 520 * scale, 30 * scale),
+                        $"County police dispatched · ETA {Mathf.Max(0, crime.responseMinute - Campaign.ClockMinute)} game minutes", detail);
+                else if (sameSite && crime.status == (int)RegionalCrimeStatus.ResponseInProgress)
+                    GUI.Label(new Rect(margin, screen.height - margin - 35 * scale, 500 * scale, 30 * scale),
+                        "County officer on scene · responding to the suspect", detail);
+                else if (sameSite)
+                    GUI.Label(new Rect(margin, screen.height - margin - 35 * scale, 480 * scale, 30 * scale),
+                        $"Security alert · {crime.title} reported · review County Map → Security", detail);
             }
-            else if (sameSite)
-                GUI.Label(new Rect(margin, screen.height - margin - 35 * scale, 480 * scale, 30 * scale),
-                    $"Security alert · {crime.title} reported · review County Map → Security", detail);
+            if (Time.unscaledTime < securityFeedbackUntil && !string.IsNullOrEmpty(securityFeedback))
+            {
+                Rect toast = new Rect((screen.width - 600 * scale) * .5f,
+                    screen.height - margin - 91 * scale, 600 * scale, 44 * scale);
+                Fill(toast, Ink);
+                GUI.Label(new Rect(toast.x + 10 * scale, toast.y + 4 * scale,
+                    toast.width - 20 * scale, toast.height - 8 * scale), securityFeedback, detail);
+            }
         }
     }
 }

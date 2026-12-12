@@ -196,7 +196,9 @@ namespace DesertLantern
                 FirstDay.SecurityIncident => Campaign.ActiveCrime == null ?
                     "A practice shoplifting incident is scheduled for 3:00 PM. No tutorial crime can reduce your funds or reputation." :
                     Campaign.ActiveCrime.status == (int)RegionalCrimeStatus.PoliceEnRoute ?
-                    "County officers are driving to the motel. Wait for their arrival." :
+                    "County officers are driving to the motel. Stay at normal time while the response is active." :
+                    Campaign.ActiveCrime.status == (int)RegionalCrimeStatus.ResponseInProgress ?
+                    "The officer is approaching the suspect. The objective completes after the report is resolved." :
                     "Approach the shoplifting suspect and ask them to return the practice item, report it, or dismiss the incident.",
                 FirstDay.CheckOut => service.CheckoutWaiting() >= 0 ?
                     "Open Bookings and settle the guest’s bill at reception." : "Your guest checks out this evening.",

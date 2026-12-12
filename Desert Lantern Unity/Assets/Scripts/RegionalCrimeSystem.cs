@@ -6,7 +6,11 @@ using UnityEngine;
 namespace DesertLantern
 {
     internal enum RegionalCrimeKind : byte { Shoplifting, GuestSupplyTheft, InventoryTheft, Vandalism }
-    internal enum RegionalCrimeStatus : byte { Open, PoliceEnRoute, Closed }
+    // Preserve the original first three values for existing campaign saves.
+    internal enum RegionalCrimeStatus : byte
+    {
+        Open = 0, PoliceEnRoute = 1, Closed = 2, Resolved = 3, ResponseInProgress = 4
+    }
 
     [Serializable]
     internal sealed class RegionalCrimeCase
@@ -16,7 +20,9 @@ namespace DesertLantern
         public string title, itemName, outcome;
         public PropertyId property;
         public Vector3 position;
-        public bool evidenceAvailable, footageReviewed, playerComplicit, officerArrived, tutorialCase;
+        public bool evidenceAvailable, footageReviewed, playerComplicit, officerArrived, suspectDeparted, officerNavigationFailed, tutorialCase;
+        public int playerDecision = -1;
+        public bool decisionApplied;
     }
 
     internal enum CrimeResponse : byte { Confront, Report, Ignore, ReviewFootage, CoverUp }
@@ -33,7 +39,8 @@ namespace DesertLantern
         public int LawEnforcementTrust => save.lawEnforcementTrust;
         public int CriminalRecord => save.criminalRecord;
         public int Arrests => save.arrests;
-        public RegionalCrimeCase ActiveCrime => save.crimeCases.LastOrDefault(item => item != null && item.status != (int)RegionalCrimeStatus.Closed);
+        public RegionalCrimeCase ActiveCrime => save.crimeCases.LastOrDefault(item => item != null &&
+            item.status != (int)RegionalCrimeStatus.Closed && item.status != (int)RegionalCrimeStatus.Resolved);
         public IReadOnlyList<RegionalCrimeCase> CrimeHistory => save.crimeCases;
 
         public int SecurityTier(PropertyId property)
@@ -102,16 +109,26 @@ namespace DesertLantern
         public bool RespondToCrime(int id, CrimeResponse response)
         {
             RegionalCrimeCase crime = save.crimeCases.FirstOrDefault(item => item != null && item.id == id);
-            if (crime == null || crime.status != (int)RegionalCrimeStatus.Open)
+            if (crime == null || crime.status != (int)RegionalCrimeStatus.Open || crime.decisionApplied)
                 return false;
+            if (response == CrimeResponse.ReviewFootage)
+            {
+                if (TutorialInProgress || SecurityTier(crime.property) <= 0) return false;
+                crime.footageReviewed = crime.evidenceAvailable = true;
+                crime.outcome = "Security footage identifies the suspect and records the stolen stock.";
+                Save();
+                return true;
+            }
             if (TutorialInProgress)
             {
                 if (!crime.tutorialCase || response == CrimeResponse.ReviewFootage || response == CrimeResponse.CoverUp)
                     return false;
+                crime.decisionApplied = true;
+                crime.playerDecision = (int)response;
                 if (response == CrimeResponse.Report)
                 {
                     crime.status = (int)RegionalCrimeStatus.PoliceEnRoute;
-                    crime.responseMinute = ClockMinute + Mathf.Clamp(15 + (int)Vector3.Distance(PoliceStation, crime.position) / 65, 15, 42);
+                    crime.responseMinute = ClockMinute + PoliceEtaMinutes(crime.position);
                     crime.outcome = $"Practice incident documented. County patrol is responding; estimated arrival in {crime.responseMinute - ClockMinute} game minutes.";
                     MotelService motel = Motel;
                     motel.TutorialCrimeReported(crime.responseMinute);
@@ -119,7 +136,7 @@ namespace DesertLantern
                 }
                 else
                 {
-                    crime.status = (int)RegionalCrimeStatus.Closed;
+                    crime.status = (int)RegionalCrimeStatus.Resolved;
                     crime.outcome = response == CrimeResponse.Confront
                         ? "The suspect returned the practice item. No inventory or reputation changes were made."
                         : "The practice incident was recorded and dismissed. No inventory or reputation changes were made.";
@@ -131,24 +148,21 @@ namespace DesertLantern
                 Save();
                 return true;
             }
+            crime.decisionApplied = true;
+            crime.playerDecision = (int)response;
             int cameras = SecurityTier(crime.property) > 0 ? 1 : 0;
             bool guard = HasSecurityGuard(crime.property);
             switch (response)
             {
-                case CrimeResponse.ReviewFootage:
-                    if (cameras <= 0) return false;
-                    crime.footageReviewed = crime.evidenceAvailable = true;
-                    crime.outcome = "Security footage identifies the suspect and records the stolen stock.";
-                    break;
                 case CrimeResponse.Report:
                     crime.status = (int)RegionalCrimeStatus.PoliceEnRoute;
-                    crime.responseMinute = ClockMinute + Mathf.Clamp(15 + (int)Vector3.Distance(PoliceStation, crime.position) / 65, 15, 42);
+                    crime.responseMinute = ClockMinute + PoliceEtaMinutes(crime.position);
                     crime.evidenceAvailable |= cameras > 0 || guard;
                     crime.outcome = $"Incident documented. County patrol is responding; estimated arrival in {crime.responseMinute - ClockMinute} game minutes.";
                     save.lawEnforcementTrust = Mathf.Clamp(save.lawEnforcementTrust + 2, 0, 100);
                     break;
                 case CrimeResponse.Ignore:
-                    crime.status = (int)RegionalCrimeStatus.Closed;
+                    crime.status = (int)RegionalCrimeStatus.Resolved;
                     crime.outcome = "The theft is recorded as an inventory loss; the suspect left the property.";
                     save.communityReputation = Mathf.Clamp(save.communityReputation - 1, 0, 100);
                     break;
@@ -158,14 +172,14 @@ namespace DesertLantern
                     if (roll < cooperation)
                     {
                         RecoverCrimeInventory(crime);
-                        crime.status = (int)RegionalCrimeStatus.Closed;
+                        crime.status = (int)RegionalCrimeStatus.Resolved;
                         crime.loss = 0;
                         crime.outcome = "The suspect cooperated and returned the merchandise.";
                         save.communityReputation = Mathf.Clamp(save.communityReputation + 2, 0, 100);
                     }
                     else
                     {
-                        crime.status = (int)RegionalCrimeStatus.Closed;
+                        crime.status = (int)RegionalCrimeStatus.Resolved;
                         crime.outcome = "The suspect refused and fled. The inventory discrepancy remains recorded.";
                         crime.evidenceAvailable |= cameras > 0 || guard;
                     }
@@ -184,7 +198,7 @@ namespace DesertLantern
                     }
                     else
                     {
-                        crime.status = (int)RegionalCrimeStatus.Closed;
+                        crime.status = (int)RegionalCrimeStatus.Resolved;
                         crime.outcome = "You kept the proceeds and concealed the report. A criminal record entry was added.";
                     }
                     break;
@@ -231,6 +245,14 @@ namespace DesertLantern
             }
             if (active != null)
             {
+                if (!active.tutorialCase && active.status == (int)RegionalCrimeStatus.PoliceEnRoute &&
+                    !active.evidenceAvailable && active.responseMinute > 0 && minute > active.responseMinute + 10 &&
+                    !active.suspectDeparted)
+                {
+                    active.suspectDeparted = true;
+                    active.outcome = "The suspect left before the responding officer arrived; the report remains active.";
+                    Save();
+                }
                 if (active.status == (int)RegionalCrimeStatus.PoliceEnRoute && active.officerArrived)
                     ResolvePoliceResponse(active);
                 return;
@@ -364,17 +386,21 @@ namespace DesertLantern
 
         private void ResolvePoliceResponse(RegionalCrimeCase crime)
         {
-            crime.status = (int)RegionalCrimeStatus.Closed;
+            crime.status = (int)RegionalCrimeStatus.Resolved;
             if (crime.tutorialCase)
             {
-                crime.outcome = "County officers arrived and completed the practice report. No losses, fines, or criminal records were applied.";
+                crime.outcome = crime.officerNavigationFailed
+                    ? "County officers arrived and filed the practice report. The suspect could not be reached; no losses, fines, or records were applied."
+                    : "County officers arrived and completed the practice report. No losses, fines, or criminal records were applied.";
                 MotelService motel = Motel;
                 motel.FirstDayCrimeAddressed();
                 Business(PropertyId.RoadsideMotel).Detailed = motel;
                 Save();
                 return;
             }
-            if (crime.playerComplicit)
+            if (crime.officerNavigationFailed && !crime.evidenceAvailable)
+                crime.outcome = "County officers arrived but could not reach the suspect. The report is on file; the stock loss remains.";
+            else if (crime.playerComplicit)
             {
                 int fine = Math.Max(60, crime.loss * 2);
                 PostCompany(-Math.Min(save.funds, fine), "Police fine · evidence tampering");
@@ -384,11 +410,13 @@ namespace DesertLantern
                 save.lawEnforcementTrust = Mathf.Clamp(save.lawEnforcementTrust - 15, 0, 100);
                 crime.outcome = $"Police found evidence of the cover-up. You were cited and fined ${fine:N0}; your criminal record worsened.";
             }
-            else if (crime.evidenceAvailable)
+            else if (crime.evidenceAvailable || !crime.suspectDeparted)
             {
                 RecoverCrimeInventory(crime);
                 crime.loss = 0;
-                crime.outcome = "Officers followed the video and staff report, detained the suspect, and returned the stock.";
+                crime.outcome = crime.evidenceAvailable
+                    ? "Officers used the footage and staff report to detain the suspect and return the stock."
+                    : "Officers found the suspect on scene, recovered the stock, and closed the report.";
                 save.communityReputation = Mathf.Clamp(save.communityReputation + 2, 0, 100);
                 save.lawEnforcementTrust = Mathf.Clamp(save.lawEnforcementTrust + 2, 0, 100);
             }
@@ -399,11 +427,40 @@ namespace DesertLantern
 
         internal static readonly Vector3 PoliceStation = new(1512, 0, 95);
 
-        public void MarkPoliceArrived(int crimeId)
+        private static int PoliceEtaMinutes(Vector3 incident) =>
+            Mathf.Clamp(15 + Mathf.CeilToInt(Vector3.Distance(PoliceStation, incident) / 10f), 15, 240);
+
+        public void MarkPoliceOnScene(int crimeId)
         {
             RegionalCrimeCase crime = save.crimeCases.FirstOrDefault(item => item != null && item.id == crimeId);
             if (crime == null || crime.status != (int)RegionalCrimeStatus.PoliceEnRoute)
                 return;
+            // A pre-update campaign stores dispatch status but predates the decision fields.
+            if (!crime.decisionApplied)
+            {
+                crime.decisionApplied = true;
+                crime.playerDecision = (int)CrimeResponse.Report;
+            }
+            crime.status = (int)RegionalCrimeStatus.ResponseInProgress;
+            Save();
+        }
+
+        public void MarkPoliceArrived(int crimeId)
+        {
+            RegionalCrimeCase crime = save.crimeCases.FirstOrDefault(item => item != null && item.id == crimeId);
+            if (crime == null || crime.status != (int)RegionalCrimeStatus.ResponseInProgress || !crime.decisionApplied || crime.officerArrived)
+                return;
+            crime.officerArrived = true;
+            ResolvePoliceResponse(crime);
+        }
+
+        public void MarkPoliceNavigationFailed(int crimeId)
+        {
+            RegionalCrimeCase crime = save.crimeCases.FirstOrDefault(item => item != null && item.id == crimeId);
+            if (crime == null || crime.status != (int)RegionalCrimeStatus.ResponseInProgress ||
+                !crime.decisionApplied || crime.officerArrived)
+                return;
+            crime.officerNavigationFailed = true;
             crime.officerArrived = true;
             ResolvePoliceResponse(crime);
         }
@@ -428,7 +485,8 @@ namespace DesertLantern
         {
             while (save.crimeCases.Count > 40)
             {
-                int closed = save.crimeCases.FindIndex(item => item == null || item.status == (int)RegionalCrimeStatus.Closed);
+                int closed = save.crimeCases.FindIndex(item => item == null ||
+                    item.status == (int)RegionalCrimeStatus.Closed || item.status == (int)RegionalCrimeStatus.Resolved);
                 if (closed < 0) break;
                 save.crimeCases.RemoveAt(closed);
             }
