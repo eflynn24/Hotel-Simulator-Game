@@ -69,6 +69,10 @@ namespace DesertLantern
 
         public void ManageStaff(int role, bool priority)
         {
+            if (GuidedFirstDay && (firstDay != FirstDay.HireHousekeeper ||
+                role != (int)StaffRole.Housekeeper || priority || StaffHired(role) ||
+                ClockMinute < ClockMinute / MinutesPerDay * MinutesPerDay + 19 * 60))
+                return;
             if (priority)
                 urgentOnly ^= (ushort)(1 << role);
             else if (StaffHired(role))

@@ -136,7 +136,7 @@ namespace DesertLantern
 
         public bool Repair(int room, Fixture fixture, bool replace)
         {
-            if (Condition(room, fixture) == 100)
+            if (GuidedFirstDay || Condition(room, fixture) == 100)
                 return false;
             if (replace)
             {
@@ -161,6 +161,8 @@ namespace DesertLantern
 
         public void BuyMaintenanceStock(bool disinfectant)
         {
+            if (GuidedFirstDay)
+                return;
             int cost = disinfectant ? 12 : 18;
             if (Cash < cost)
                 return;
@@ -233,14 +235,23 @@ namespace DesertLantern
 
         private void Post(Account account, int amount)
         {
-            Cash += amount;
+            int applied = amount;
+            if (GuidedFirstDay && amount < 0)
+            {
+                int protectedFloor = firstDay == FirstDay.HireHousekeeper && !StaffHired(StaffRole.Housekeeper)
+                    ? BellhopCost : 55;
+                if (Cash < protectedFloor)
+                    Cash = protectedFloor;
+                applied = -Math.Min(-amount, Math.Max(0, Cash - protectedFloor));
+            }
+            Cash += applied;
             for (int period = 0; period < 3; period++)
-                accounts[period * AccountCount + (int)account] += amount;
+                accounts[period * AccountCount + (int)account] += applied;
         }
 
         internal bool PayUtility(Account account, int amount)
         {
-            if (amount <= 0 || Cash < amount)
+            if (GuidedFirstDay || amount <= 0 || Cash < amount)
                 return false;
             Post(account, -amount);
             return true;
@@ -282,6 +293,8 @@ namespace DesertLantern
         public void ManageFinances(int action)
         {
             int offer = action switch { 0 => 0, 2 => 1, 3 => 2, _ => -1 };
+            if (GuidedFirstDay && offer < 0)
+                return;
             if (offer >= 0 && LoanBalance == 0)
             {
                 LoanBalance = LoanOffers[offer];

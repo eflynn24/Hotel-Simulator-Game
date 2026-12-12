@@ -96,6 +96,13 @@ namespace DesertLantern
             ActivateDesktopApp(tab);
             orderHistory = trackOrders;
             SetComputerVisible(true);
+            MotelService service = Service;
+            if (tab == ReportsTab && service.FirstDayStep == FirstDay.ReviewPerformance)
+            {
+                service.TutorialReviewedPerformance();
+                Service = service;
+                Campaign.Save();
+            }
         }
 
         private void OpenDeskReservations()
@@ -252,7 +259,13 @@ namespace DesertLantern
             service.ReadOperations(employeeTasks);
             DrawDeskSummary(new Rect(x, panel.y + 108 * scale, width, 30 * scale), scale,
                 $"Cash ${service.Cash}    ·    ${MotelService.StaffWage}/day per employee");
-            var viewport = new Rect(x, panel.y + 145 * scale, width, 270 * scale);
+            if (service.GuidedFirstDay)
+                DrawFittedText(new Rect(x, panel.y + 137 * scale, width, 24 * scale),
+                    service.FirstDayStep == FirstDay.HireHousekeeper
+                        ? "Tutorial mode · housekeeper hiring opens at 7:00 PM."
+                        : "Unavailable During Tutorial · hiring opens at 7:00 PM.", label);
+            var viewport = new Rect(x, panel.y + (service.GuidedFirstDay ? 166 : 145) * scale, width,
+                (service.GuidedFirstDay ? 249 : 270) * scale);
             float rowWidth = width - 29 * scale;
             staffScroll = BeginDesktopScroll(viewport, staffScroll, new Rect(0, 0, rowWidth, StaffNames.Length * 56 * scale));
             x = 0;
@@ -273,14 +286,21 @@ namespace DesertLantern
                 assignment += $" · Hire ${MotelService.BellhopCost} · ${MotelService.StaffWage}/day";
                 DrawFittedText(new Rect(x + 8 * scale, y + 27 * scale, width - 280 * scale, 20 * scale), assignment, label);
                 DrawFittedText(new Rect(x + width - 272 * scale, y, 92 * scale, 34 * scale),
-                    hired ? "On staff" : "Vacancy", label);
-                GUI.enabled = hired;
+                    service.GuidedFirstDay && !(role == (int)StaffRole.Housekeeper && service.FirstDayStep == FirstDay.HireHousekeeper)
+                        ? "Unavailable" : hired ? "On staff" : "Vacancy", label);
+                bool canConfigure = !service.GuidedFirstDay;
+                bool canHireTutorialHousekeeper = service.GuidedFirstDay &&
+                    service.FirstDayStep == FirstDay.HireHousekeeper && role == (int)StaffRole.Housekeeper && !hired &&
+                    service.ClockMinute >= service.ClockMinute / MotelService.MinutesPerDay * MotelService.MinutesPerDay + 19 * 60;
+                GUI.enabled = canConfigure && hired;
                 if (DrawButton(new Rect(x + width - 174 * scale, y, 84 * scale, 34 * scale),
                     service.StaffUrgentOnly(role) ? "Urgent only" : "All tasks"))
                     RequestOperations(StaffAction, new Vector3(role, 1, 0));
-                GUI.enabled = hired || service.Cash >= MotelService.BellhopCost;
+                GUI.enabled = canConfigure && (hired || service.Cash >= MotelService.BellhopCost) || canHireTutorialHousekeeper;
                 if (BookingButton(new Rect(x + width - 84 * scale, y, 81 * scale, 34 * scale),
-                    hired ? "Dismiss" : $"Hire ${MotelService.BellhopCost}", hired ? DeskDanger : DeskPriority))
+                    canHireTutorialHousekeeper ? "Hire $55" : service.GuidedFirstDay && service.FirstDayStep == FirstDay.HireHousekeeper && role == (int)StaffRole.Housekeeper
+                        ? "Available at 7 PM" : service.GuidedFirstDay ? "Unavailable" :
+                        hired ? "Dismiss" : $"Hire ${MotelService.BellhopCost}", hired ? DeskDanger : DeskPriority))
                     RequestOperations(StaffAction, new Vector3(role, 0, 0));
                 GUI.enabled = true;
             }
@@ -308,6 +328,11 @@ namespace DesertLantern
             int deliveryMinutes = service.GuidedFirstDay ? MotelService.StarterDeliveryMinutes : MotelService.StandardDeliveryMinutes;
             DrawDeskSummary(new Rect(x, panel.y + 105 * scale, width - 130 * scale, 28 * scale), scale,
                 $"Cash ${service.Cash}   ·   {service.PendingOrderCount} open orders   ·   {deliveryMinutes}m delivery");
+            if (service.GuidedFirstDay)
+                DrawFittedText(new Rect(x, panel.y + 78 * scale, width - 2 * scale, 24 * scale),
+                    service.FirstDayStep == FirstDay.ReviewInventory
+                        ? "Tutorial mode · the required towel and toiletries restock is the only available order."
+                        : "Tutorial mode · optional stock purchases are Unavailable During Tutorial.", label);
             if (DrawButton(new Rect(x + width - 122 * scale, panel.y + 105 * scale, 122 * scale, 28 * scale),
                 orderHistory ? "Shop" : "Track orders"))
                 orderHistory = !orderHistory;
@@ -379,15 +404,17 @@ namespace DesertLantern
                 int stock = service.Stock(item);
                 int packs = MotelService.CartQuantity(recommended, item);
                 string kind = item is 1 or 2 ? "clean" : "in stock";
+                bool tutorialPack = service.TutorialUsesRevisedFlow && service.FirstDayStep == FirstDay.ReviewInventory && item is 1 or 7;
                 DrawFittedText(new Rect(x + stockX, y, width - stockX - 152 * scale, 32 * scale),
+                    service.GuidedFirstDay && !tutorialPack ? "Unavailable During Tutorial" :
                     $"{stock} {kind} · {service.IncomingStock(item)} incoming" + (packs > 0 ? $" · Order {packs * offer.Quantity} · ${packs * offer.Price}" : ""), label);
-                GUI.enabled = quantity > 0;
+                GUI.enabled = !service.GuidedFirstDay && quantity > 0;
                 if (DrawButton(new Rect(x + width - 135 * scale, y + 3 * scale, 34 * scale, 29 * scale), "-"))
                     supplyCart -= step;
                 GUI.enabled = true;
                 DrawFittedText(new Rect(x + width - 89 * scale, y + 3 * scale, 40 * scale, 29 * scale),
                     quantity.ToString(), label);
-                GUI.enabled = quantity < MotelService.MaxCartQuantity;
+                GUI.enabled = !service.GuidedFirstDay && quantity < MotelService.MaxCartQuantity;
                 if (DrawButton(new Rect(x + width - 35 * scale, y + 3 * scale, 35 * scale, 29 * scale), "+"))
                     supplyCart += step;
                 GUI.enabled = true;
@@ -398,12 +425,15 @@ namespace DesertLantern
             width = catalogArea.width;
             int cost = MotelService.CartCost(supplyCart);
             int recommendedCost = MotelService.CartCost(recommended);
-            GUI.enabled = recommendedCost > 0 && recommendedCost <= service.Cash && service.PendingOrderCount < 9;
+            bool tutorialRestock = service.TutorialUsesRevisedFlow && service.FirstDayStep == FirstDay.ReviewInventory &&
+                recommended == MotelService.TutorialRestockCart && service.PendingOrderCount == 0;
+            GUI.enabled = service.GuidedFirstDay ? tutorialRestock && recommendedCost <= service.Cash :
+                recommendedCost > 0 && recommendedCost <= service.Cash && service.PendingOrderCount < 9;
             if (BookingButton(new Rect(x, panel.y + 385 * scale, width * .59f, 33 * scale),
-                $"Order recommended supplies · ${recommendedCost}", DeskPriority))
+                tutorialRestock ? $"Order tutorial restock · ${recommendedCost}" :
+                    service.GuidedFirstDay ? "Unavailable During Tutorial" : $"Order recommended supplies · ${recommendedCost}", DeskPriority))
                 SendSupplyCart(recommended);
-            GUI.enabled = cost > 0 && cost <= service.Cash && service.PendingOrderCount < 9 &&
-                service.FirstDayStep != FirstDay.OrderSupplies;
+            GUI.enabled = !service.GuidedFirstDay && cost > 0 && cost <= service.Cash && service.PendingOrderCount < 9;
             if (BookingButton(new Rect(x + width * .60f, panel.y + 385 * scale, width * .40f, 33 * scale),
                 $"Place custom order · ${cost}", DeskSurface) && SendSupplyCart(supplyCart))
                 supplyCart = 0;

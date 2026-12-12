@@ -41,6 +41,8 @@ namespace DesertLantern
 
         public void ChangeShift(int property, int role)
         {
+            if (TutorialInProgress)
+                return;
             if (!SupportsHotelFacilities(property) || !RoleAvailable(property, role) || !HasEmployee(property, role))
                 return;
             Hotel hotel = Business(property);

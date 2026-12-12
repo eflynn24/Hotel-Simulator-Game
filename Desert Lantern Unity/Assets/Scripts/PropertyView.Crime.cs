@@ -317,7 +317,9 @@ namespace DesertLantern
             float x = panel.x + 18 * scale, width = panel.width - 36 * scale;
             GUI.Label(new Rect(x, panel.y + 12 * scale, width, 38 * scale), crime.title + " incident", title);
             GUI.Label(new Rect(x, panel.y + 52 * scale, width, 38 * scale),
-                $"The suspect took {crime.quantity} {crime.itemName} from {CountyPortfolio.PropertyName(crime.property)}.", detail);
+                crime.tutorialCase
+                    ? "This is a practice incident. It cannot change your inventory, cash, reputation, or criminal record."
+                    : $"The suspect took {crime.quantity} {crime.itemName} from {CountyPortfolio.PropertyName(crime.property)}.", detail);
             GUI.Label(new Rect(x, panel.y + 92 * scale, width, 38 * scale),
                 crime.evidenceAvailable ? "A security guard or camera recorded the incident." : "No camera evidence is available.", label);
             if (DrawButton(new Rect(x, panel.y + 138 * scale, width, 34 * scale), "Ask them to return the goods"))
@@ -331,10 +333,14 @@ namespace DesertLantern
                 cameras ? "Review security footage" : "Review footage · cameras required"))
                 HandleCrimeResponse(CrimeResponse.ReviewFootage);
             GUI.enabled = before;
-            if (DrawButton(new Rect(x, panel.y + 258 * scale, width, 34 * scale), "Ignore · record inventory loss"))
+            if (DrawButton(new Rect(x, panel.y + 258 * scale, width, 34 * scale),
+                crime.tutorialCase ? "Ignore · dismiss practice incident" : "Ignore · record inventory loss"))
                 HandleCrimeResponse(CrimeResponse.Ignore);
-            if (DrawButton(new Rect(x, panel.y + 298 * scale, width, 34 * scale), "Keep proceeds · commit cover-up"))
+            GUI.enabled = before && !crime.tutorialCase && !Campaign.TutorialInProgress;
+            if (DrawButton(new Rect(x, panel.y + 298 * scale, width, 34 * scale),
+                crime.tutorialCase ? "Unavailable During Tutorial" : "Keep proceeds · commit cover-up"))
                 HandleCrimeResponse(CrimeResponse.CoverUp);
+            GUI.enabled = before;
         }
 
         private void DrawSecurityManagement(Rect view, float scale)
@@ -358,12 +364,17 @@ namespace DesertLantern
             GUI.Label(new Rect(x, y + 63 * scale, width, 40 * scale),
                 $"Cameras / alarms · {SecurityLevelName(tier)}     Guard · {(guard ? "on shift" : "not hired")}\nInsurance · {(insured ? "active · daily premium" : "not insured")}", detail);
             string nextSecurityLayer = tier switch { 0 => "cameras", 1 => "alarms", _ => "access control" };
-            string upgrade = tier >= 3 ? "Security system fully upgraded" : $"Install {nextSecurityLayer} · ${150 + tier * 110}";
+            string upgrade = Campaign.TutorialInProgress ? "Unavailable During Tutorial" :
+                tier >= 3 ? "Security system fully upgraded" : $"Install {nextSecurityLayer} · ${150 + tier * 110}";
+            bool canInvest = !Campaign.TutorialInProgress && tier < 3;
+            GUI.enabled = canInvest;
             if (DrawButton(new Rect(x, y + 108 * scale, width * .56f, 32 * scale), upgrade) && tier < 3 && Campaign.UpgradeSecurity(property.Id))
                 securityFeedback = "Security investment installed. Incident risk is lower and footage can identify suspects.";
+            GUI.enabled = !Campaign.TutorialInProgress;
             if (DrawButton(new Rect(x + width * .58f, y + 108 * scale, width * .42f, 32 * scale), insured ? "End insurance" : "Insure business") &&
                 Campaign.ToggleBusinessInsurance(property.Id))
                 securityFeedback = insured ? "Business insurance cancelled." : "Business insurance activated; premiums are recorded in operating expenses.";
+            GUI.enabled = true;
 
             RegionalCrimeCase crime = Campaign.ActiveCrime;
             float cardY = y + 150 * scale;
@@ -390,8 +401,12 @@ namespace DesertLantern
                         HandleCrimeResponse(CrimeResponse.Ignore);
                     if (Campaign.SecurityTier(crime.property) > 0 && DrawButton(new Rect(x, buttonY + 37 * scale, half, 31 * scale), "Review footage"))
                         HandleCrimeResponse(CrimeResponse.ReviewFootage);
-                    if (DrawButton(new Rect(x + half + 8 * scale, buttonY + 37 * scale, half, 31 * scale), "Cover it up · illegal"))
+                    bool coverEnabled = GUI.enabled;
+                    GUI.enabled = coverEnabled && !crime.tutorialCase && !Campaign.TutorialInProgress;
+                    if (DrawButton(new Rect(x + half + 8 * scale, buttonY + 37 * scale, half, 31 * scale),
+                        crime.tutorialCase ? "Unavailable During Tutorial" : "Cover it up · illegal"))
                         HandleCrimeResponse(CrimeResponse.CoverUp);
+                    GUI.enabled = coverEnabled;
                 }
             }
 

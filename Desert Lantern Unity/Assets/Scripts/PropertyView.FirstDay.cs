@@ -36,10 +36,18 @@ namespace DesertLantern
             float firstWidth = body.width * .27f;
             float secondWidth = body.width * .37f;
             float thirdWidth = body.width - firstWidth - secondWidth - gap * 2;
+            RegionalCrimeCase tutorialCrime = Campaign.ActiveCrime;
             string navigationAction = service.FirstDayStep == FirstDay.PrepareRoom && !service.CartInUse &&
-                AtHousekeepingCart(caretaker.Position) ? "Load cart" : "Navigate";
+                AtHousekeepingCart(caretaker.Position) ? "Load cart" :
+                service.FirstDayStep == FirstDay.SecurityIncident && tutorialCrime == null ? "Await incident" :
+                service.FirstDayStep == FirstDay.ExploreExpansion ? "Explore county map" : "Navigate";
             if (BookingButton(new Rect(body.x, buttonY, firstWidth, 30 * scale), navigationAction, DeskSurface))
-                FollowFirstDay(service.FirstDayStep, service);
+            {
+                if (service.FirstDayStep == FirstDay.SecurityIncident && tutorialCrime == null)
+                    SkipToTutorialEvent();
+                else
+                    FollowFirstDay(service.FirstDayStep, service);
+            }
 
             Rect timeButton = new Rect(body.x + firstWidth + gap, buttonY, secondWidth, 30 * scale);
             if (TutorialWaitingForEvent(service))
@@ -60,9 +68,18 @@ namespace DesertLantern
             else
                 DrawFittedText(timeButton, "Time normal", label);
 
-            if (BookingButton(new Rect(timeButton.xMax + gap, buttonY, thirdWidth, 30 * scale),
-                "Skip tutorial", DeskSurface))
-                SkipFirstDayTutorial();
+            string finalAction = service.FirstDayStep == FirstDay.ExploreExpansion ? "Skip to free play" : "Skip tutorial";
+            if (BookingButton(new Rect(timeButton.xMax + gap, buttonY, thirdWidth, 30 * scale), finalAction, DeskSurface))
+            {
+                if (service.FirstDayStep == FirstDay.ExploreExpansion)
+                {
+                    service.CompleteFirstDayTutorial();
+                    Service = service;
+                    Campaign.Save();
+                }
+                else
+                    SkipFirstDayTutorial();
+            }
         }
 
         private void SkipFirstDayTutorial()
@@ -81,17 +98,21 @@ namespace DesertLantern
 
         private static string FirstDayObjective(FirstDay step) => step switch
         {
-            FirstDay.FindReception => "Welcome to Desert Lantern Motel",
+            FirstDay.FindReception => "Arrive at the motel",
             FirstDay.OpenComputer => "Open the reception computer",
             FirstDay.OrderSupplies => "Order your first supplies",
             FirstDay.ReceiveDelivery => "Receive your first delivery",
-            FirstDay.PrepareRoom => "Prepare Room 101",
-            FirstDay.OpenBusiness => "Open the motel for business",
-            FirstDay.CheckIn => "Welcome your first guest",
-            FirstDay.ServeGuest => "Deliver an extra towel to Room 101",
-            FirstDay.CheckOut => "Check out your first guest",
-            FirstDay.HireHousekeeper => "Hire a housekeeper",
-            FirstDay.TurnOver => "Prepare Room 101 for its next guest",
+            FirstDay.PrepareRoom => "Prepare the first guest rooms",
+            FirstDay.OpenBusiness => "Open for morning guests · 9:00 AM",
+            FirstDay.CheckIn => "Welcome the morning guests",
+            FirstDay.ServeGuest => "Respond to a guest request · Noon",
+            FirstDay.ReviewInventory => "Review inventory and restock supplies",
+            FirstDay.SecurityIncident => "Address a security incident · 3:00 PM",
+            FirstDay.CheckOut => "Process evening checkout · 6:00 PM",
+            FirstDay.HireHousekeeper => "Hire your first employee · 7:00 PM",
+            FirstDay.TurnOver => "Observe automated housekeeping · 8:00 PM",
+            FirstDay.ReviewPerformance => "Review today’s business performance",
+            FirstDay.ExploreExpansion => "Explore business expansion",
             FirstDay.Upgrade => "Upgrade your motel",
             _ => ""
         };
@@ -158,21 +179,32 @@ namespace DesertLantern
                 FirstDay.FindReception => "WASD or click to move. Head to reception.",
                 FirstDay.OpenComputer => "Go behind the counter and press E to view your funds.",
                 FirstDay.OrderSupplies => "Use the recommended starter order in Supplies.",
-                FirstDay.ReceiveDelivery => service.CarriedSupplyOrder(LocalWorker) != 0 ?
+                FirstDay.ReceiveDelivery => service.TutorialUsesRevisedFlow ?
+                    "Your tutorial order is being delivered and will be stocked automatically." :
+                    service.CarriedSupplyOrder(LocalWorker) != 0 ?
                     "Carry the crate to the shelves and press E." : "Collect the delivery crate at the bay with E.",
                 FirstDay.PrepareRoom => !service.CartInUse ?
-                    "Take the stocked cart from Housekeeping, then use it in Room 101." :
-                    "In Room 101, finish the starter clean from the cart panel.",
+                    "Take the stocked cart from Housekeeping and prepare Rooms 101 and 102." :
+                    $"In Room {service.FirstDayRoomToPrepare + 101}, finish the room checklist using the cart.",
                 FirstDay.OpenBusiness => "Use Open for Business on the reception computer.",
                 FirstDay.CheckIn => deskCheckInApproved ?
                     "Pick up the key behind the desk and hand it to the guest." :
                     "Confirm check-in in Bookings once the guest reaches reception.",
-                FirstDay.ServeGuest => "Speak with your guest and resolve their request from the conversation panel.",
+                FirstDay.ServeGuest => service.RequestDue(0) ? "Speak with your guest and resolve the towel request." :
+                    "The guest will need an extra towel at noon. You can review operations while you wait.",
+                FirstDay.ReviewInventory => "Review the shelves, then place the single required towel and toiletries restock order.",
+                FirstDay.SecurityIncident => Campaign.ActiveCrime == null ?
+                    "A practice shoplifting incident is scheduled for 3:00 PM. No tutorial crime can reduce your funds or reputation." :
+                    Campaign.ActiveCrime.status == (int)RegionalCrimeStatus.PoliceEnRoute ?
+                    "County officers are driving to the motel. Wait for their arrival." :
+                    "Approach the shoplifting suspect and ask them to return the practice item, report it, or dismiss the incident.",
                 FirstDay.CheckOut => service.CheckoutWaiting() >= 0 ?
                     "Open Bookings and settle the guest’s bill at reception." : "Your guest checks out this evening.",
-                FirstDay.HireHousekeeper => "Open Staff on the reception computer and hire a housekeeper. The candidate costs $55; wages are $25 per day.",
-                FirstDay.TurnOver => "Your housekeeper is preparing Room 101. Follow the room progress, or review the motel’s finances in Reports.",
-                FirstDay.Upgrade => "Buy the bedding upgrade from the reception computer. Reports also has selectable loans if you need working capital.",
+                FirstDay.HireHousekeeper => "At 7:00 PM, open Staff and hire the housekeeper. Hiring costs $55; wages begin after the tutorial day.",
+                FirstDay.TurnOver => "Watch your housekeeper prepare Room 101. Auto-time can be paused if you want to observe each task.",
+                FirstDay.ReviewPerformance => "Open Accounting on the reception computer to review revenue, expenses, and profit. Loan options are available if needed.",
+                FirstDay.ExploreExpansion => "Open the county map to explore nearby business opportunities. Choose Begin Managing when ready.",
+                FirstDay.Upgrade => "Reports has selectable loan offers if you need working capital.",
                 _ => ""
             };
         }
@@ -197,6 +229,8 @@ namespace DesertLantern
                         SetDestination(service.CarriedSupplyOrder(LocalWorker) != 0 ? MotelWorld.SupplyStorage : MotelWorld.DeliveryBay);
                     break;
                 case FirstDay.PrepareRoom:
+                    int roomToPrepare = service.FirstDayRoomToPrepare;
+                    if (roomToPrepare < 0) break;
                     if (!service.CartInUse)
                     {
                         if (AtHousekeepingCart(caretaker.Position))
@@ -206,13 +240,13 @@ namespace DesertLantern
                     }
                     else if (MotelWorld.InteriorRoom(caretaker.Position) != NoRoom)
                     {
-                        if ((service.OpenDoors & 1) != 0)
-                            SetDestination(MotelWorld.CleaningPoint(0, CleaningTask.MakeBeds));
+                        if ((service.OpenDoors & (1 << roomToPrepare)) != 0)
+                            SetDestination(MotelWorld.CleaningPoint(roomToPrepare, CleaningTask.MakeBeds));
                         else
-                            SelectDoor(0);
+                            SelectDoor(roomToPrepare);
                     }
                     else
-                        SetDestination(MotelWorld.RoomApproach(0));
+                        SetDestination(MotelWorld.RoomApproach(roomToPrepare));
                     break;
                 case FirstDay.CheckIn:
                     if (deskCheckInApproved && GuestWaiting)
@@ -245,6 +279,22 @@ namespace DesertLantern
                     break;
                 case FirstDay.HireHousekeeper:
                     GoToComputer(StaffTab);
+                    break;
+                case FirstDay.TurnOver:
+                    SetDestination(MotelWorld.RoomApproach(0));
+                    break;
+                case FirstDay.ReviewInventory:
+                    GoToComputer(SuppliesTab);
+                    break;
+                case FirstDay.ReviewPerformance:
+                    GoToComputer(ReportsTab);
+                    break;
+                case FirstDay.SecurityIncident:
+                    if (Campaign.ActiveCrime is RegionalCrimeCase crime)
+                        SetDestination(crime.position + Vector3.back * 1.8f);
+                    break;
+                case FirstDay.ExploreExpansion:
+                    PropertyTravelManager.ReturnToCounty();
                     break;
             }
         }

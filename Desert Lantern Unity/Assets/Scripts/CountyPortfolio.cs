@@ -151,6 +151,7 @@ namespace DesertLantern
         public int LastVisited => Math.Max(0, Array.FindIndex(Offers, offer => offer.Id == save.lastVisitedProperty));
         public PropertyId LastVisitedProperty => save.lastVisitedProperty;
         public bool Started => save.started;
+        public bool TutorialInProgress => Motel.GuidedFirstDay;
         public IReadOnlyList<UpdateNote> Inbox => save.inbox;
         public string WaypointId => save.waypointId;
         public int UnreadUpdates => Math.Min(save.inbox.Count, save.nextNote - save.readThrough);
@@ -346,7 +347,7 @@ namespace DesertLantern
 
         public bool Available(int property)
         {
-            if ((uint)property >= Offers.Length || Owned(property))
+            if (TutorialInProgress || (uint)property >= Offers.Length || Owned(property))
                 return false;
             if (Offers[property].Layout == PropertyLayout.Dashboard)
                 return false;
@@ -357,7 +358,7 @@ namespace DesertLantern
         }
         public bool BuyProperty(int property)
         {
-            if (!Available(property) || Funds < Offers[property].Price)
+            if (TutorialInProgress || !Available(property) || Funds < Offers[property].Price)
                 return false;
             PropertyOffer offer = Offers[property];
             Hotel hotel = Business(property);
@@ -395,7 +396,7 @@ namespace DesertLantern
         {
             int slot = MapSlot(property);
             guest = guest?.Trim();
-            if (slot < 0 || !HasPhysicalRooms(property) || !Owned(slot) || string.IsNullOrEmpty(guest) ||
+            if (TutorialInProgress || slot < 0 || !HasPhysicalRooms(property) || !Owned(slot) || string.IsNullOrEmpty(guest) ||
                 guest.Length > 48 || arrivalDay <= Day || arrivalDay > Day + 30 || rooms < 1 || category < 0 || category > RoomCategoryCount(property))
                 return false;
 
@@ -425,7 +426,7 @@ namespace DesertLantern
         public bool CancelHotelReservation(PropertyId property, HotelReservation booking)
         {
             int slot = MapSlot(property);
-            if (slot < 0 || !Owned(slot) || booking == null || booking.arrivalDay <= Day ||
+            if (TutorialInProgress || slot < 0 || !Owned(slot) || booking == null || booking.arrivalDay <= Day ||
                 Business(slot).reservations?.Remove(booking) != true)
                 return false;
             Save();
@@ -434,7 +435,7 @@ namespace DesertLantern
 
         public bool ToggleEmployee(int property, int role)
         {
-            if (!Owned(property) || role < 0 || role >= RoleCount(property) || !RoleAvailable(property, role))
+            if (TutorialInProgress || !Owned(property) || role < 0 || role >= RoleCount(property) || !RoleAvailable(property, role))
                 return false;
             bool employed = HasEmployee(property, role);
             if (!employed && Cash(property) < HireCost)
@@ -461,7 +462,7 @@ namespace DesertLantern
 
         public bool Transfer(int property, bool intoHotel)
         {
-            if (!Owned(property))
+            if (TutorialInProgress || !Owned(property))
                 return false;
             int amount = intoHotel ? Math.Min(Funds, 250) : Math.Min(250, Cash(property) - Reserve(property));
             if (amount <= 0)
@@ -819,7 +820,7 @@ namespace DesertLantern
 
         public bool RunHotelAction(int property, int action)
         {
-            if ((uint)property >= Offers.Length || property == MotelSlot || !Owned(property))
+            if (TutorialInProgress || (uint)property >= Offers.Length || property == MotelSlot || !Owned(property))
                 return false;
             Hotel hotel = Business(property);
             if (action == 20)

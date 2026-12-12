@@ -16,7 +16,7 @@ namespace DesertLantern
         public string title, itemName, outcome;
         public PropertyId property;
         public Vector3 position;
-        public bool evidenceAvailable, footageReviewed, playerComplicit, officerArrived;
+        public bool evidenceAvailable, footageReviewed, playerComplicit, officerArrived, tutorialCase;
     }
 
     internal enum CrimeResponse : byte { Confront, Report, Ignore, ReviewFootage, CoverUp }
@@ -57,6 +57,7 @@ namespace DesertLantern
 
         public bool UpgradeSecurity(PropertyId property)
         {
+            if (TutorialInProgress) return false;
             int slot = MapSlot(property);
             if (slot < 0 || !Owned(slot)) return false;
             Hotel hotel = Business(property);
@@ -77,6 +78,7 @@ namespace DesertLantern
 
         public bool ToggleBusinessInsurance(PropertyId property)
         {
+            if (TutorialInProgress) return false;
             int slot = MapSlot(property);
             if (slot < 0 || !Owned(slot)) return false;
             if (slot == MotelSlot)
@@ -102,6 +104,33 @@ namespace DesertLantern
             RegionalCrimeCase crime = save.crimeCases.FirstOrDefault(item => item != null && item.id == id);
             if (crime == null || crime.status != (int)RegionalCrimeStatus.Open)
                 return false;
+            if (TutorialInProgress)
+            {
+                if (!crime.tutorialCase || response == CrimeResponse.ReviewFootage || response == CrimeResponse.CoverUp)
+                    return false;
+                if (response == CrimeResponse.Report)
+                {
+                    crime.status = (int)RegionalCrimeStatus.PoliceEnRoute;
+                    crime.responseMinute = ClockMinute + Mathf.Clamp(15 + (int)Vector3.Distance(PoliceStation, crime.position) / 65, 15, 42);
+                    crime.outcome = $"Practice incident documented. County patrol is responding; estimated arrival in {crime.responseMinute - ClockMinute} game minutes.";
+                    MotelService motel = Motel;
+                    motel.TutorialCrimeReported(crime.responseMinute);
+                    Business(PropertyId.RoadsideMotel).Detailed = motel;
+                }
+                else
+                {
+                    crime.status = (int)RegionalCrimeStatus.Closed;
+                    crime.outcome = response == CrimeResponse.Confront
+                        ? "The suspect returned the practice item. No inventory or reputation changes were made."
+                        : "The practice incident was recorded and dismissed. No inventory or reputation changes were made.";
+                    MotelService motel = Motel;
+                    motel.FirstDayCrimeAddressed();
+                    Business(PropertyId.RoadsideMotel).Detailed = motel;
+                }
+                TrimCrimeHistory();
+                Save();
+                return true;
+            }
             int cameras = SecurityTier(crime.property) > 0 ? 1 : 0;
             bool guard = HasSecurityGuard(crime.property);
             switch (response)
@@ -168,6 +197,38 @@ namespace DesertLantern
         private void AdvanceRegionalCrime(int minute, PropertyId foreground)
         {
             RegionalCrimeCase active = ActiveCrime;
+            if (TutorialInProgress)
+            {
+                if (active != null)
+                {
+                    if (active.tutorialCase && active.status == (int)RegionalCrimeStatus.PoliceEnRoute && active.officerArrived)
+                        ResolvePoliceResponse(active);
+                    return;
+                }
+                int dayStart = minute / MotelService.MinutesPerDay * MotelService.MinutesPerDay;
+                if (Motel.FirstDayStep == FirstDay.SecurityIncident && minute >= dayStart + 15 * 60)
+                {
+                    var practice = new RegionalCrimeCase
+                    {
+                        id = save.nextCrimeId++,
+                        kind = (int)RegionalCrimeKind.Shoplifting,
+                        status = (int)RegionalCrimeStatus.Open,
+                        openedMinute = minute,
+                        item = 1,
+                        quantity = 1,
+                        loss = 0,
+                        property = PropertyId.RoadsideMotel,
+                        propertySlot = MotelSlot,
+                        title = "Shoplifting · practice incident",
+                        itemName = "towel",
+                        position = CrimeScenePosition(PropertyId.RoadsideMotel),
+                        tutorialCase = true
+                    };
+                    save.crimeCases.Add(practice);
+                    Save();
+                }
+                return;
+            }
             if (active != null)
             {
                 if (active.status == (int)RegionalCrimeStatus.PoliceEnRoute && active.officerArrived)
@@ -304,6 +365,15 @@ namespace DesertLantern
         private void ResolvePoliceResponse(RegionalCrimeCase crime)
         {
             crime.status = (int)RegionalCrimeStatus.Closed;
+            if (crime.tutorialCase)
+            {
+                crime.outcome = "County officers arrived and completed the practice report. No losses, fines, or criminal records were applied.";
+                MotelService motel = Motel;
+                motel.FirstDayCrimeAddressed();
+                Business(PropertyId.RoadsideMotel).Detailed = motel;
+                Save();
+                return;
+            }
             if (crime.playerComplicit)
             {
                 int fine = Math.Max(60, crime.loss * 2);

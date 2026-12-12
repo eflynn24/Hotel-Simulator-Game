@@ -101,7 +101,7 @@ namespace DesertLantern
                 service.ResolveGuestIssue(room, (GuestIssue)(int)data.z);
             else if (operation == 9 && AtRack(room, position))
                 service.CollectForgottenItem(room);
-            else if (operation == 11 && MotelWorld.InteriorRoom(position) == 0 &&
+            else if (operation == 11 && MotelWorld.InteriorRoom(position) == room &&
                 service.CompleteStarterRoomPreparation(room, worker))
             {
                 service.ParkHousekeepingCart(worker, position);
@@ -264,10 +264,14 @@ namespace DesertLantern
             DrawDeskSummary(new Rect(x, y + 180 * scale, width, 27 * scale), scale,
                 $"Profit / loss   {profit:+$0;-$0;$0}");
             float half = width / 2;
-            if (DrawButton(new Rect(x, y + 211 * scale, half - 3 * scale, 29 * scale), "Parts ×3 · $18"))
+            GUI.enabled = !service.GuidedFirstDay;
+            if (DrawButton(new Rect(x, y + 211 * scale, half - 3 * scale, 29 * scale),
+                service.GuidedFirstDay ? "Unavailable During Tutorial" : "Parts ×3 · $18"))
                 RequestPropertyCare(3);
-            if (DrawButton(new Rect(x + half, y + 211 * scale, half, 29 * scale), "Disinfectant ×4 · $12"))
+            if (DrawButton(new Rect(x + half, y + 211 * scale, half, 29 * scale),
+                service.GuidedFirstDay ? "Unavailable During Tutorial" : "Disinfectant ×4 · $12"))
                 RequestPropertyCare(4);
+            GUI.enabled = true;
             float loanWidth = width / MotelService.LoanOffers.Length;
             for (int offer = 0; offer < MotelService.LoanOffers.Length; offer++)
             {
@@ -279,14 +283,17 @@ namespace DesertLantern
             if (BookingButton(new Rect(x, y + 276 * scale, half - 3 * scale, 29 * scale),
                 service.LoanBalance > 0 ? "Loan active" : $"Borrow ${MotelService.LoanOffers[loanOfferSelection]}", DeskPriority))
                 RequestPropertyCare(5, loanOfferSelection);
-            GUI.enabled = service.LoanBalance > 0 && service.Cash > 0;
+            GUI.enabled = !service.GuidedFirstDay && service.LoanBalance > 0 && service.Cash > 0;
             if (DrawButton(new Rect(x + half, y + 276 * scale, half, 29 * scale),
-                service.LoanBalance > 0 ? $"Repay ${Mathf.Min(service.Cash, service.LoanBalance)}" : "No loan to repay"))
+                service.GuidedFirstDay ? "Repayment after tutorial" :
+                    service.LoanBalance > 0 ? $"Repay ${Mathf.Min(service.Cash, service.LoanBalance)}" : "No loan to repay"))
                 RequestPropertyCare(5, 3);
-            GUI.enabled = true;
+            GUI.enabled = !service.GuidedFirstDay;
             if (DrawButton(new Rect(x, y + 307 * scale, half - 3 * scale, 29 * scale),
-                service.Insured ? "Cancel insurance" : "Insure · $6/day"))
+                service.GuidedFirstDay ? "Unavailable During Tutorial" :
+                    service.Insured ? "Cancel insurance" : "Insure · $6/day"))
                 RequestPropertyCare(6);
+            GUI.enabled = true;
             if (DrawButton(new Rect(x + half, y + 307 * scale, half, 29 * scale), "Inspect router"))
             {
                 SetComputerVisible(false);

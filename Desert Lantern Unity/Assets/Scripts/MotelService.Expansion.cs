@@ -60,7 +60,7 @@ namespace DesertLantern
         public bool RoomMealPending(int room) => (pendingMeals & (1 << room)) != 0;
         public bool ConferenceRoom(int room) => (conferenceRooms & (1 << room)) != 0;
 
-        public bool CanExpand(Expansion project) => !HasExpansion(project) && completedStays >= ExpansionMinimumStays &&
+        public bool CanExpand(Expansion project) => !GuidedFirstDay && !HasExpansion(project) && completedStays >= ExpansionMinimumStays &&
             Cash >= Expansions[(int)project].Investment && (project != Expansion.Annex || OwnsAnnexLand) &&
             (project != Expansion.UpperAnnex || HasExpansion(Expansion.Annex));
 
@@ -91,6 +91,8 @@ namespace DesertLantern
 
         public bool ManageExpansion(Expansion project, ExpansionAction action, int option)
         {
+            if (GuidedFirstDay)
+                return false;
             if (action == ExpansionAction.Build)
                 return BuildExpansion(project);
             if (!HasExpansion(project))

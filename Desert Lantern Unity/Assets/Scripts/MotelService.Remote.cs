@@ -15,7 +15,11 @@ namespace DesertLantern
             }
         }
 
-        public void TransferOperatingCash(int amount) => Post(Account.Financing, amount);
+        public void TransferOperatingCash(int amount)
+        {
+            if (!GuidedFirstDay)
+                Post(Account.Financing, amount);
+        }
 
         public void WorkMotelShift(bool remote)
         {

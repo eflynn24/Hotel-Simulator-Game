@@ -163,10 +163,13 @@ namespace DesertLantern
             GUI.Label(new Rect(x, panel.y + 60 * scale, width, 34 * scale),
                 $"Four stories · 72 rooms · Restaurant, bar, pool, spa and events · ${offer.Price:N0}", detail);
             GUI.Label(new Rect(x, panel.y + 99 * scale, width, 34 * scale),
-                $"Group funds ${Campaign.Funds:N0}. Existing hotel departments and room records are shared.", label);
+                Campaign.TutorialInProgress
+                    ? $"Group funds ${Campaign.Funds:N0}. Unavailable During Tutorial."
+                    : $"Group funds ${Campaign.Funds:N0}. Existing hotel departments and room records are shared.", label);
             bool before = GUI.enabled;
             GUI.enabled &= Campaign.Available(UpscaleSlot) && Campaign.Funds >= offer.Price;
-            if (DrawButton(new Rect(x, panel.y + 143 * scale, width, 34 * scale), "Acquire hotel") && Campaign.BuyProperty(UpscaleSlot))
+            if (DrawButton(new Rect(x, panel.y + 143 * scale, width, 34 * scale),
+                Campaign.TutorialInProgress ? "Unavailable During Tutorial" : "Acquire hotel") && Campaign.BuyProperty(UpscaleSlot))
             {
                 Campaign.Visit(UpscaleSlot);
                 upscaleFeedback = "Acquired · Reception now opens hotel operations.";

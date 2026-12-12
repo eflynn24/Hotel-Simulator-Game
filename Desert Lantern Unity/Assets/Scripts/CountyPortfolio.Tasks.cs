@@ -27,6 +27,8 @@ namespace DesertLantern
     {
         public bool CompleteTask(PropertyTask task, bool assignedEmployee)
         {
+            if (TutorialInProgress)
+                return false;
             int slot = MapSlot(task.Property);
             if (slot < 0 || slot == MotelSlot || !Owned(slot) || (assignedEmployee && !HotelEmployeeOnDuty(slot, task.StaffRole)))
                 return false;

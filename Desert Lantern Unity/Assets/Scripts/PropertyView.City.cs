@@ -73,10 +73,13 @@ namespace DesertLantern
                 $"{business.Classification} · {CityBusinessLayout.DistrictName(business.District)}", detail);
             GUI.Label(new Rect(x, panel.y + 85 * scale, width, 52 * scale), business.Description, label);
             GUI.Label(new Rect(x, panel.y + 140 * scale, width, 44 * scale),
-                $"Purchase price ${business.Price:N0} · Group funds ${Campaign.Funds:N0}\nDevelopment status: building shell only", label);
+                Campaign.TutorialInProgress
+                    ? $"Purchase price ${business.Price:N0} · Group funds ${Campaign.Funds:N0}\nUnavailable after the tutorial · building shell only"
+                    : $"Purchase price ${business.Price:N0} · Group funds ${Campaign.Funds:N0}\nDevelopment status: building shell only", label);
             bool before = GUI.enabled;
             GUI.enabled &= Campaign.CanAcquireCityBusiness(business.Id);
-            if (DrawButton(new Rect(x, panel.y + 188 * scale, width, 34 * scale), "Acquire site") && Campaign.AcquireCityBusiness(business.Id))
+            if (DrawButton(new Rect(x, panel.y + 188 * scale, width, 34 * scale),
+                Campaign.TutorialInProgress ? "Unavailable During Tutorial" : "Acquire site") && Campaign.AcquireCityBusiness(business.Id))
             {
                 cityAcquisitionId = null;
                 SetActorPause(false);

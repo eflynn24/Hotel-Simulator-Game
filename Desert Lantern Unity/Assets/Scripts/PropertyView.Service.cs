@@ -460,9 +460,22 @@ namespace DesertLantern
             if (!service.GuidedFirstDay || Modal || Driving || manualWalking ||
                 walkRoute.Count > 0 || caretaker == null)
                 return 1;
+            int today = service.ClockMinute / MotelService.MinutesPerDay * MotelService.MinutesPerDay;
+            if (service.FirstDayStep == FirstDay.OpenBusiness && service.ClockMinute < today + 9 * 60)
+                return 12;
             if (service.FirstDayStep == FirstDay.CheckIn)
             {
                 if (service.UpcomingReservation(0) && !GuestWaiting && service.ClockMinute < service.BookingStart(0))
+                    return 12;
+            }
+            if (service.FirstDayStep == FirstDay.ServeGuest && !service.RequestDue(0) && service.ClockMinute < today + 12 * 60)
+                return 12;
+            if (service.FirstDayStep == FirstDay.SecurityIncident)
+            {
+                RegionalCrimeCase crime = Campaign.ActiveCrime;
+                if (crime == null && service.ClockMinute < today + 15 * 60)
+                    return 12;
+                if (crime != null && crime.tutorialCase && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
                     return 12;
             }
             if (service.FirstDayStep == FirstDay.CheckOut && service.DepartureMinute(0) > service.ClockMinute &&
@@ -471,9 +484,13 @@ namespace DesertLantern
             if (service.FirstDayStep == FirstDay.ReceiveDelivery && service.PendingOrderCount > 0 &&
                 service.Delivery == SupplyDelivery.InTransit)
                 return 12;
+            if (service.FirstDayStep == FirstDay.HireHousekeeper && service.ClockMinute < today + 19 * 60)
+                return 12;
             if (service.FirstDayStep == FirstDay.TurnOver && service.StaffHired(StaffRole.Housekeeper) &&
                 service.RoomDirty(0))
                 return 4;
+            if (service.FirstDayStep == FirstDay.TurnOver && !service.RoomDirty(0) && service.ClockMinute < today + 20 * 60)
+                return 12;
             return 1;
         }
 

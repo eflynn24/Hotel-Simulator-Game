@@ -38,6 +38,8 @@ namespace DesertLantern
         {
             if (LanSession.Active != null || showPause || showSettings || lanMenu || !Campaign.Started)
                 return;
+            if (Campaign.TutorialInProgress)
+                return;
             countyClockFraction += delta * countySpeed;
             int elapsed = (int)countyClockFraction;
             if (elapsed == 0)
@@ -117,6 +119,35 @@ namespace DesertLantern
             }
             else
                 DrawCountyManagement(map, scale);
+
+            if (Campaign.TutorialInProgress)
+            {
+                MotelService motel = Campaign.Motel;
+                if (motel.FirstDayStep == FirstDay.ExploreExpansion)
+                    DrawTutorialExpansionComplete(screen, scale);
+            }
+        }
+
+        private void DrawTutorialExpansionComplete(Rect screen, float scale)
+        {
+            float width = Mathf.Min(470 * scale, screen.width - 24 * scale);
+            float height = 104 * scale;
+            var panel = new Rect((screen.width - width) * .5f, screen.height - height - 15 * scale, width, height);
+            DrawCountyPanel(panel, scale);
+            float x = panel.x + 12 * scale;
+            GUI.Label(new Rect(x, panel.y + 7 * scale, panel.width - 24 * scale, 27 * scale),
+                "First day complete · your earnings and new housekeeper are saved.", countyBodyStyle);
+            GUI.Label(new Rect(x, panel.y + 33 * scale, panel.width - 24 * scale, 25 * scale),
+                "Business acquisitions and optional purchases unlock when you begin managing.", countyStatusStyle);
+            if (DrawButton(new Rect(x, panel.y + 63 * scale, panel.width - 24 * scale, 31 * scale), "Begin managing"))
+            {
+                MotelService motel = Campaign.Motel;
+                if (motel.CompleteFirstDayTutorial())
+                {
+                    Campaign.Motel = motel;
+                    Campaign.Save();
+                }
+            }
         }
 
         private void SwitchCountyTab(int tab)
@@ -502,14 +533,16 @@ namespace DesertLantern
                 else
                 {
                     bool available = Campaign.Available(property);
-                    string status = available ? $"Purchase ${offer.Price:N0} · Group funds ${Campaign.Funds:N0}"
+                    string status = Campaign.TutorialInProgress ? "Unavailable after tutorial · visit and tour are still available."
+                        : available ? $"Purchase ${offer.Price:N0} · Group funds ${Campaign.Funds:N0}"
                         : offer.Layout == PropertyLayout.Dashboard ? "Physical hotel site is planned for a future development phase."
                         : offer.Requires == PropertyId.None ? $"Group funds ${Campaign.Funds:N0}"
                         : $"Staff all ten roles at {CountyPortfolio.PropertyName(offer.Requires)} to unlock.";
                     GUI.Label(new Rect(x, y + 105 * scale, width, 37 * scale), status, countyBodyStyle);
                     bool before = GUI.enabled;
                     GUI.enabled &= available && Campaign.Funds >= offer.Price && offer.Layout != PropertyLayout.Dashboard;
-                    if (DrawButton(new Rect(x, y + 153 * scale, width, 36 * scale), "Acquire property"))
+                    if (DrawButton(new Rect(x, y + 153 * scale, width, 36 * scale),
+                        Campaign.TutorialInProgress ? "Unavailable During Tutorial" : "Acquire property"))
                         Campaign.BuyProperty(property);
                     GUI.enabled = before;
                     if (CountyPortfolio.HasPhysicalRooms(offer.Id) &&
@@ -637,12 +670,14 @@ namespace DesertLantern
             {
                 float y = role * rowHeight;
                 bool employed = Campaign.HasEmployee(countyProperty, role);
-                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale), CountyPortfolio.RoleName(role, countyProperty), detail);
+                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale),
+                    Campaign.TutorialInProgress ? CountyPortfolio.RoleName(role, countyProperty) + " · Unavailable During Tutorial" :
+                        CountyPortfolio.RoleName(role, countyProperty), detail);
                 GUI.Label(new Rect(0, y + 21 * scale, width - 110 * scale, 24 * scale), CountyPortfolio.RoleDuty(role), countyBodyStyle);
                 bool before = GUI.enabled;
-                GUI.enabled &= employed || Campaign.Cash(countyProperty) >= CountyPortfolio.HireCost;
+                GUI.enabled &= !Campaign.TutorialInProgress && (employed || Campaign.Cash(countyProperty) >= CountyPortfolio.HireCost);
                 if (DrawButton(new Rect(width - 108 * scale, y + 5 * scale, 108 * scale, 32 * scale),
-                    employed ? "Dismiss" : $"Hire ${CountyPortfolio.HireCost}"))
+                    Campaign.TutorialInProgress ? "Unavailable" : employed ? "Dismiss" : $"Hire ${CountyPortfolio.HireCost}"))
                     Campaign.ToggleEmployee(countyProperty, role);
                 GUI.enabled = before;
                 if (schedules && employed)
@@ -653,8 +688,10 @@ namespace DesertLantern
                         CountyPortfolio.HotelShift.Evening => "14:00–22:00",
                         _ => "All day"
                     };
+                    GUI.enabled = !Campaign.TutorialInProgress;
                     if (DrawButton(new Rect(0, y + 43 * scale, 147 * scale, 20 * scale), $"Shift · {shift}"))
                         Campaign.ChangeShift(countyProperty, role);
+                    GUI.enabled = true;
                 }
             }
             GUI.EndScrollView();

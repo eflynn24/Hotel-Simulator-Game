@@ -270,7 +270,7 @@ namespace DesertLantern
 
         private bool BookAtRate(int room, int start, int end, BookingChannel channel, BookingPreference preference, int rate, bool pending = false)
         {
-            if (channel == BookingChannel.Telephone || GuidedFirstDay &&
+            if (channel == BookingChannel.Telephone || GuidedFirstDay && TutorialUsesRevisedFlow && !tutorialBookingRequest || GuidedFirstDay &&
                 !(firstDay == FirstDay.OpenBusiness && channel == BookingChannel.WalkIn && room == 0) ||
                 reservations.Length + 4 > reservations.Capacity || start < ClockMinute ||
                 end > ClockMinute + 14 * MinutesPerDay || !RoomAvailable(room, start, end))
@@ -284,6 +284,8 @@ namespace DesertLantern
 
         public bool ModifyBooking(int index, int operation)
         {
+            if (GuidedFirstDay && TutorialUsesRevisedFlow)
+                return false;
             if (index < 0 || index >= ReservationCount)
                 return false;
             if (ReservationChannel(index) == BookingChannel.Conference && ReservationStart(index) == ConferenceStart)
@@ -331,6 +333,8 @@ namespace DesertLantern
 
         private bool TryExtendStay(int room)
         {
+            if (GuidedFirstDay)
+                return false;
             if ((ActiveRooms & (1 << room)) == 0)
                 return false;
             int departure = checkoutMinutes[room];
@@ -376,6 +380,7 @@ namespace DesertLantern
                     AdvanceOperations(previous);
                     AdvanceGuestLife(previous);
                 }
+                AdvanceFirstDayMilestones();
                 return;
             }
             if (now <= previous)
@@ -532,6 +537,8 @@ namespace DesertLantern
             MarkRoomDirty(room);
             OpenDoors &= (ushort)~bit;
             Reviews |= (ushort)bit;
+            if (tutorialStay && TutorialUsesRevisedFlow)
+                cleaningTasks[room] = (byte)(TaskBit(CleaningTask.MakeBeds) | TaskBit(CleaningTask.Bathroom));
             if (!assisted)
                 MissedCheckouts |= (ushort)bit;
             if (Bag != LuggageStatus.None && BagRoom == room)
@@ -641,6 +648,8 @@ namespace DesertLantern
 
         public void SellUpgrade(int room, bool meal)
         {
+            if (GuidedFirstDay)
+                return;
             int bit = 1 << room;
             if ((ActiveRooms & bit) == 0 || (!meal && IsBroken(room, Fixture.Television)) ||
                 ((meal ? MealOrders : TvPackages) & bit) != 0)
@@ -697,8 +706,8 @@ namespace DesertLantern
             {
                 firstDay = FirstDay.ServeGuest;
                 requestKinds[room] = (byte)GuestRequestKind.Towel;
-                requestMinutes[room] = ClockMinute;
-                AcknowledgeRequest(room);
+                int dayStart = ClockMinute / MinutesPerDay * MinutesPerDay;
+                requestMinutes[room] = Math.Max(ClockMinute, dayStart + 12 * 60);
             }
             else if (Bag == LuggageStatus.None)
             {
@@ -821,10 +830,14 @@ namespace DesertLantern
 
         private bool OrderCartPriced(int cart, int price, int minutes)
         {
+            if (GuidedFirstDay && TutorialUsesRevisedFlow &&
+                (firstDay != FirstDay.ReviewInventory || cart != TutorialRestockCart ||
+                    price != CartCost(TutorialRestockCart) || PendingOrderCount != 0))
+                return false;
             if (cart == 0 || PendingOrderCount >= 9 || price > Cash ||
                 firstDay == FirstDay.OrderSupplies && !CanStockStarterCart(cart) ||
                 UsesStarterWorkflow && (CartQuantity(cart, 4) != 0 || CartQuantity(cart, 6) != 0) ||
-                GuidedFirstDay && firstDay is not (FirstDay.OrderSupplies or FirstDay.ReceiveDelivery or FirstDay.PrepareRoom or FirstDay.TurnOver))
+                GuidedFirstDay && firstDay is not (FirstDay.OrderSupplies or FirstDay.ReceiveDelivery or FirstDay.PrepareRoom or FirstDay.TurnOver or FirstDay.ReviewInventory))
                 return false;
             for (int item = 0; item < Catalog.Length; item++)
                 if (CartQuantity(cart, item) > MaxCartQuantity)
@@ -839,6 +852,8 @@ namespace DesertLantern
             queuedOrderIds.Add(orderSequence);
             queuedDue.Add(ClockMinute + (GuidedFirstDay ? StarterDeliveryMinutes : minutes));
             if (firstDay == FirstDay.OrderSupplies)
+                firstDay = FirstDay.ReceiveDelivery;
+            else if (firstDay == FirstDay.ReviewInventory)
                 firstDay = FirstDay.ReceiveDelivery;
             LoadNextDelivery();
             return true;
@@ -860,6 +875,17 @@ namespace DesertLantern
         {
             if (Delivery == SupplyDelivery.InTransit && ClockMinute >= DeliveryDue)
             {
+                if (GuidedFirstDay && TutorialUsesRevisedFlow && firstDay == FirstDay.ReceiveDelivery)
+                {
+                    StockSupplyOrder(activeOrderNumber, deliveryCart);
+                    Delivery = SupplyDelivery.None;
+                    deliveryCart = 0;
+                    SupplyCarrier = 0;
+                    DeliveryDue = 0;
+                    firstDay = FirstDay.SecurityIncident;
+                    LoadNextDelivery();
+                    return;
+                }
                 Delivery = SupplyDelivery.AtBay;
                 ClockSpeed = 1;
             }

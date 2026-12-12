@@ -229,7 +229,8 @@ namespace DesertLantern
             {
                 float width = Mathf.Min(320 * scale, screen.width - margin * 2);
                 float top = margin + (lan == null ? 53 : 89) * scale;
-                bool starterRoom = service.GuidedFirstDay && service.FirstDayStep == FirstDay.PrepareRoom && inside == 0;
+                bool starterRoom = service.GuidedFirstDay && service.FirstDayStep == FirstDay.PrepareRoom &&
+                    inside == service.FirstDayRoomToPrepare;
                 float height = (starterRoom ? 224 : 126 + ChecklistOrder.Length * 25) * scale;
                 housekeepingPanel = new Rect(screen.xMax - margin - width, top, width, height);
                 DeskFrame(housekeepingPanel, DeskShell, DeskTrim, 7 * scale, 1);
@@ -260,7 +261,7 @@ namespace DesertLantern
                     Rect finish = new Rect(content.x, content.y + 151 * scale, content.width, 31 * scale);
                     bool canFinish = service.CanCompleteStarterRoomPreparation(inside, LocalWorker);
                     GUI.enabled = canFinish;
-                    if (BookingButton(finish, canFinish ? "Finish room prep with cart" : "Bring the stocked cart into Room 101",
+                    if (BookingButton(finish, canFinish ? "Finish room prep with cart" : $"Bring the stocked cart into Room {inside + 101}",
                         canFinish ? DeskPriority : DeskSurface))
                         RequestPropertyCare(11, inside);
                     GUI.enabled = true;

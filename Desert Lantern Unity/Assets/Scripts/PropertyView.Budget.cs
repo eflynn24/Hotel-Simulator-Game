@@ -69,9 +69,11 @@ namespace DesertLantern
                 $"{offer.Rooms} rooms  ·  Asking price ${offer.Price:N0}", detail);
             bool available = Campaign.Available(slot);
             GUI.Label(new Rect(x, panel.y + 91 * scale, width, 29 * scale),
-                available ? $"Group funds ${Campaign.Funds:N0}" : $"Staff {CountyPortfolio.PropertyName(offer.Requires)} to unlock.", label);
+                Campaign.TutorialInProgress ? "Unavailable During Tutorial · tour the property freely." :
+                    available ? $"Group funds ${Campaign.Funds:N0}" : $"Staff {CountyPortfolio.PropertyName(offer.Requires)} to unlock.", label);
             GUI.enabled = available && Campaign.Funds >= offer.Price;
-            if (DrawButton(new Rect(x, panel.y + 127 * scale, width, 34 * scale), "Purchase property") &&
+            if (DrawButton(new Rect(x, panel.y + 127 * scale, width, 34 * scale),
+                Campaign.TutorialInProgress ? "Unavailable During Tutorial" : "Purchase property") &&
                 Campaign.BuyProperty(slot))
             {
                 Campaign.Visit(slot);

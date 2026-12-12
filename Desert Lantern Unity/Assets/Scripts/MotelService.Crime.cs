@@ -43,7 +43,7 @@ namespace DesertLantern
 
         public bool PurchaseSecurity(int cost)
         {
-            if (cost <= 0 || Cash < cost)
+            if (GuidedFirstDay || cost <= 0 || Cash < cost)
                 return false;
             Post(Account.Maintenance, -cost);
             return true;
@@ -51,7 +51,7 @@ namespace DesertLantern
 
         public void RecordCrimeLoss(int amount)
         {
-            if (amount > 0)
+            if (!GuidedFirstDay && amount > 0)
                 Post(Account.Adjustments, -amount);
         }
 

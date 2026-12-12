@@ -188,6 +188,8 @@ namespace DesertLantern
 
         public bool ManageProperty(ManagementAction action, int location, int option)
         {
+            if (GuidedFirstDay)
+                return false;
             switch (action)
             {
                 case ManagementAction.AdjustRate:

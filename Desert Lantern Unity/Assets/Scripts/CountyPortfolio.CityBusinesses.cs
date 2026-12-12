@@ -23,11 +23,11 @@ namespace DesertLantern
         }
 
         public bool CanAcquireCityBusiness(string id) =>
-            CityBusinessLayout.TryGet(id, out CityBusinessSite site) && !site.PublicFacility && !CityOwned(id) && Funds >= site.Price;
+            !TutorialInProgress && CityBusinessLayout.TryGet(id, out CityBusinessSite site) && !site.PublicFacility && !CityOwned(id) && Funds >= site.Price;
 
         public bool AcquireCityBusiness(string id)
         {
-            if (!CityBusinessLayout.TryGet(id, out CityBusinessSite site) || site.PublicFacility || CityOwned(id) || Funds < site.Price)
+            if (TutorialInProgress || !CityBusinessLayout.TryGet(id, out CityBusinessSite site) || site.PublicFacility || CityOwned(id) || Funds < site.Price)
                 return false;
             save.cityBusinesses ??= new List<CityBusinessOwnership>();
             PostCompany(-site.Price, site.Name + " acquisition");
