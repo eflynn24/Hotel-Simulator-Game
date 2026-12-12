@@ -466,7 +466,7 @@ namespace DesertLantern
                 OpenOverviewBookings(ReservationView.Calendar);
             if (DesktopMenuItem(ref menuX, y, 99, "Inventory"))
                 OpenComputer(SuppliesTab);
-            if (DesktopMenuItem(ref menuX, y, 88, "Reports") && !Service.GuidedFirstDay)
+            if (DesktopMenuItem(ref menuX, y, 88, "Reports"))
                 OpenComputer(ReportsTab);
             if (DesktopMenuItem(ref menuX, y, 59, "Help"))
                 desktopHelp = true;
@@ -558,7 +558,13 @@ namespace DesertLantern
             return clicked;
         }
 
-        private bool DesktopAppAvailable(int app) => !Service.GuidedFirstDay || app <= SuppliesTab;
+        private bool DesktopAppAvailable(int app)
+        {
+            MotelService service = Service;
+            if (!service.GuidedFirstDay || app <= SuppliesTab || app == ReportsTab)
+                return true;
+            return app == StaffTab && (service.FirstDayStep is FirstDay.HireHousekeeper or FirstDay.TurnOver);
+        }
 
         private void DrawDesktopHelp(Rect help)
         {

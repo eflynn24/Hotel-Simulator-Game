@@ -978,12 +978,14 @@ namespace DesertLantern
             bool shortage = !reservations.GuidedFirstDay && reservations.LowStock(1) && reservations.IncomingStock(1) == 0;
             if (shortage && MotelHudButton(lowStock, $"Low stock · {reservations.Towels} clean towels remaining · Order supplies", scale, HudIcon.Warning))
                 GoToComputer(SuppliesTab);
+            DrawTutorialGuideIfActive(screen, margin, scale);
             if ((!shortage || !lowStock.Contains(Event.current.mousePosition)) &&
                 (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) &&
                 !speed.Contains(Event.current.mousePosition) && !hudActionPrompt.Contains(Event.current.mousePosition) &&
                 !contextPrompt.Contains(Event.current.mousePosition) &&
                 !navigationPanel.Contains(Event.current.mousePosition) &&
-                !housekeepingPanel.Contains(Event.current.mousePosition))
+                !housekeepingPanel.Contains(Event.current.mousePosition) &&
+                !tutorialGuidePanel.Contains(Event.current.mousePosition))
                 HandleWorldClick();
         }
 

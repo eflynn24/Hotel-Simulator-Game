@@ -263,13 +263,14 @@ namespace DesertLantern
                 bool hired = service.StaffHired(role);
                 DeskFrame(new Rect(x, y, width, 51 * scale), DeskSurface, DeskTrim, 4 * scale, scale);
                 DrawFittedText(new Rect(x + 8 * scale, y, width - 280 * scale, 28 * scale), StaffNames[role], detail);
-                string assignment = hired ? "Available for work" : "";
+                string assignment = CountyPortfolio.Duties[role];
                 foreach (OperationTask task in employeeTasks)
                     if ((int?)task.Role == role)
                     {
                         assignment = $"{task.Title} · {OperationStatusLabel(task.Status)}";
                         break;
                     }
+                assignment += $" · Hire ${MotelService.BellhopCost} · ${MotelService.StaffWage}/day";
                 DrawFittedText(new Rect(x + 8 * scale, y + 27 * scale, width - 280 * scale, 20 * scale), assignment, label);
                 DrawFittedText(new Rect(x + width - 272 * scale, y, 92 * scale, 34 * scale),
                     hired ? "On staff" : "Vacancy", label);

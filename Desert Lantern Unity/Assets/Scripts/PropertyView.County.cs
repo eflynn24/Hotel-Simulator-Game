@@ -38,7 +38,7 @@ namespace DesertLantern
         {
             if (LanSession.Active != null || showPause || showSettings || lanMenu || !Campaign.Started)
                 return;
-            countyClockFraction += delta * 6f * countySpeed;
+            countyClockFraction += delta * countySpeed;
             int elapsed = (int)countyClockFraction;
             if (elapsed == 0)
                 return;

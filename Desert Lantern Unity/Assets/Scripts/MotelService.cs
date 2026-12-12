@@ -371,6 +371,11 @@ namespace DesertLantern
             {
                 ClockMinute = FirstDayClockLimit(now);
                 AdvanceDelivery();
+                if (ClockMinute > previous)
+                {
+                    AdvanceOperations(previous);
+                    AdvanceGuestLife(previous);
+                }
                 return;
             }
             if (now <= previous)
@@ -510,10 +515,14 @@ namespace DesertLantern
             int bit = 1 << room;
             if ((ActiveRooms & bit) == 0)
                 return;
+            bool tutorialStay = room == 0 && firstDay == FirstDay.CheckOut;
             FinishOperation(OperationKind.Checkout, room, GuestId(room), !assisted);
             completedStays++;
-            if (room == 0 && firstDay == FirstDay.CheckOut)
-                firstDay = FirstDay.TurnOver;
+            if (tutorialStay)
+            {
+                Post(Account.RoomRevenue, StayRate(room) * StayNights(StayStart(room), DepartureMinute(room)));
+                firstDay = FirstDay.HireHousekeeper;
+            }
             RoomServiceCheckout(room);
             RecordReview(room, assisted);
             SettleGuest(room);
@@ -696,7 +705,8 @@ namespace DesertLantern
                 BagRoom = (byte)room;
                 Bag = LuggageStatus.InCar;
             }
-            Post(Account.RoomRevenue, rate * StayNights(priceStarts, departure));
+            if (!(room == 0 && firstDay == FirstDay.ServeGuest))
+                Post(Account.RoomRevenue, rate * StayNights(priceStarts, departure));
             Post(Account.Financing, 20);
             return true;
         }

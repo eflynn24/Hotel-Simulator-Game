@@ -101,6 +101,8 @@ namespace DesertLantern
                 int role = (int)data.x;
                 bool hired = service.StaffHired(role);
                 service.UpdateEmployee(new PropertyEmployee(service.Property, role), data.y == 1);
+                if (role == (int)StaffRole.Housekeeper && !hired && service.StaffHired(role))
+                    service.FirstDayHousekeeperHired();
                 if (lan == null && hired != service.StaffHired(role))
                 {
                     Service = service;

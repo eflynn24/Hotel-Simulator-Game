@@ -22,6 +22,8 @@ namespace DesertLantern
         private int visitorRoom = NoRoom;
         private Vector3 bellhopTarget, bellhopProgress;
         private float bellhopStall;
+        private bool tutorialAutoAdvancePaused;
+        private bool tutorialTimeAccelerating;
 
         private void UpdateServiceActors(float delta)
         {
@@ -429,7 +431,10 @@ namespace DesertLantern
 
         private void AdvanceMotelClock(float delta)
         {
-            clockFraction += delta * 6f * Mathf.Max(1, (int)Service.ClockSpeed);
+            MotelService current = Service;
+            int tutorialRate = TutorialAutoAdvanceRate(current);
+            tutorialTimeAccelerating = tutorialRate > 1 && !tutorialAutoAdvancePaused;
+            clockFraction += delta * (tutorialTimeAccelerating ? tutorialRate : 1f) * Mathf.Max(1, (int)current.ClockSpeed);
             int minutes = (int)clockFraction;
             if (minutes == 0)
                 return;
@@ -440,6 +445,50 @@ namespace DesertLantern
             service.AdvanceDelivery();
             if (lan != null && previous.ClockMinute / 30 != service.ClockMinute / 30)
                 service.WorkMotelShift(false);
+            Service = service;
+            if (lan == null)
+                Campaign.Advance(service.ClockMinute, service.Property, previous);
+        }
+
+        private int TutorialAutoAdvanceRate(MotelService service)
+        {
+            return tutorialAutoAdvancePaused ? 1 : TutorialEventRate(service);
+        }
+
+        private int TutorialEventRate(MotelService service)
+        {
+            if (!service.GuidedFirstDay || Modal || Driving || manualWalking ||
+                walkRoute.Count > 0 || caretaker == null)
+                return 1;
+            if (service.FirstDayStep == FirstDay.CheckIn)
+            {
+                if (service.UpcomingReservation(0) && !GuestWaiting && service.ClockMinute < service.BookingStart(0))
+                    return 12;
+            }
+            if (service.FirstDayStep == FirstDay.CheckOut && service.DepartureMinute(0) > service.ClockMinute &&
+                service.CheckoutWaiting() < 0 && !CheckoutVisitor)
+                return 12;
+            if (service.FirstDayStep == FirstDay.ReceiveDelivery && service.PendingOrderCount > 0 &&
+                service.Delivery == SupplyDelivery.InTransit)
+                return 12;
+            if (service.FirstDayStep == FirstDay.TurnOver && service.StaffHired(StaffRole.Housekeeper) &&
+                service.RoomDirty(0))
+                return 4;
+            return 1;
+        }
+
+        private bool TutorialWaitingForEvent(MotelService service) =>
+            lan == null && TutorialEventRate(service) > 1;
+
+        private void SkipToTutorialEvent()
+        {
+            MotelService previous = Service;
+            int target = previous.FirstDayNextEventMinute;
+            if (target <= previous.ClockMinute || !TutorialWaitingForEvent(previous))
+                return;
+            MotelService service = previous;
+            service.AdvanceClock(target, true);
+            service.AdvanceDelivery();
             Service = service;
             if (lan == null)
                 Campaign.Advance(service.ClockMinute, service.Property, previous);

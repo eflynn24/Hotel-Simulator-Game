@@ -173,13 +173,20 @@ namespace DesertLantern
             MotelWorld.InsideUtility(position) && MotelWalker.Distance(position, MotelWorld.CartStation) < .85f;
 
         private static Vector3 HousekeepingCartTarget(MotelService service) =>
-            service.CartParked ? service.ParkedCartPosition : MotelWorld.CartStation;
+            service.CartParked ? service.ParkedCartPosition + Vector3.left * .72f :
+                MotelWorld.UtilityApproach;
 
         private bool AtHousekeepingCart(Vector3 position)
         {
             MotelService service = Service;
             if (!service.CartParked)
-                return AtCartStation(position);
+            {
+                bool atUtilityEntrance = MotelWorld.NearFloor(position, MotelWorld.UtilityThreshold) &&
+                    MotelWalker.Distance(position, MotelWorld.UtilityThreshold) < 1.8f &&
+                    MotelWalker.Distance(position, MotelWorld.CartStation) < 3.7f;
+                return MotelWorld.InsideUtility(position) && MotelWalker.Distance(position, MotelWorld.CartStation) < 2.6f ||
+                    atUtilityEntrance;
+            }
             return MotelWorld.NearFloor(position, service.ParkedCartPosition) &&
                 MotelWalker.Distance(position, service.ParkedCartPosition) < 1.15f;
         }
@@ -190,8 +197,8 @@ namespace DesertLantern
                 return;
             MotelService service = Service;
             string caption = service.CartInUse && service.CartCarrier == LocalWorker ? "R  ·  Park housekeeping cart" :
-                !service.CartInUse && service.CartParked && AtHousekeepingCart(caretaker.Position) ?
-                    "E  ·  Pick up housekeeping cart" : null;
+                !service.CartInUse && AtHousekeepingCart(caretaker.Position) ?
+                    service.CartParked ? "E  ·  Pick up the parked cart" : "E  ·  Load housekeeping cart" : null;
             if (caption != null && MotelHudButton(new Rect(screen.center.x - 120 * scale, screen.yMax - 102 * scale,
                 240 * scale, 27 * scale), caption, scale))
                 RequestPropertyCare(service.CartInUse ? 10 : 7);
@@ -222,7 +229,8 @@ namespace DesertLantern
             {
                 float width = Mathf.Min(320 * scale, screen.width - margin * 2);
                 float top = margin + (lan == null ? 53 : 89) * scale;
-                float height = (126 + ChecklistOrder.Length * 25) * scale;
+                bool starterRoom = service.GuidedFirstDay && service.FirstDayStep == FirstDay.PrepareRoom && inside == 0;
+                float height = (starterRoom ? 224 : 126 + ChecklistOrder.Length * 25) * scale;
                 housekeepingPanel = new Rect(screen.xMax - margin - width, top, width, height);
                 DeskFrame(housekeepingPanel, DeskShell, DeskTrim, 7 * scale, 1);
                 Rect content = InsetDesk(housekeepingPanel, 10 * scale);
@@ -239,6 +247,28 @@ namespace DesertLantern
                 bar.width *= cleanliness / 100f;
                 if (bar.width > 0)
                     DeskRound(bar, DeskPriority, 2 * scale, 0);
+                if (starterRoom)
+                {
+                    CleaningTask[] starterTasks = { CleaningTask.MakeBeds, CleaningTask.Bathroom, CleaningTask.Restock };
+                    for (int index = 0; index < starterTasks.Length; index++)
+                    {
+                        CleaningTask task = starterTasks[index];
+                        Rect row = new Rect(content.x, content.y + (77 + index * 24) * scale, content.width, 22 * scale);
+                        DrawChecklistRow(row, CleaningLabels[(int)task], !service.TaskPending(inside, task), scale);
+                    }
+
+                    Rect finish = new Rect(content.x, content.y + 151 * scale, content.width, 31 * scale);
+                    bool canFinish = service.CanCompleteStarterRoomPreparation(inside, LocalWorker);
+                    GUI.enabled = canFinish;
+                    if (BookingButton(finish, canFinish ? "Finish room prep with cart" : "Bring the stocked cart into Room 101",
+                        canFinish ? DeskPriority : DeskSurface))
+                        RequestPropertyCare(11, inside);
+                    GUI.enabled = true;
+                    string starterStatus = canFinish ? "Linens · bathroom · towels and toiletries" :
+                        service.CartInUse ? "Cart or essential supplies are missing" : "The loaded cart is waiting in Housekeeping";
+                    DrawFittedText(new Rect(content.x, content.y + 184 * scale, content.width, 22 * scale), starterStatus, label);
+                    return;
+                }
                 for (int index = 0; index < ChecklistOrder.Length; index++)
                 {
                     CleaningTask task = ChecklistOrder[index];

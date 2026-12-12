@@ -223,7 +223,14 @@ namespace DesertLantern
                 record.Detailed = DecodeMotel(record.operationalState, record.propertyId);
             }
             if (motel.Detailed.Property == PropertyId.None)
+            {
                 motel.Detailed = MotelService.NewGuided();
+                if (!save.started)
+                {
+                    save.minute = motel.Detailed.ClockMinute;
+                    lastSavedMinute = save.minute;
+                }
+            }
             if (!registry.ContainsKey(save.lastVisitedProperty))
                 save.lastVisitedProperty = PropertyId.RoadsideMotel;
             RelocateRiversideVehicleRecords();

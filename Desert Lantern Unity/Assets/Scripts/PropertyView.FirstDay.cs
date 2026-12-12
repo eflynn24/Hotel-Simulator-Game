@@ -5,6 +5,79 @@ namespace DesertLantern
     public sealed partial class PropertyView
     {
         private const byte OpeningDayAction = 36;
+        private Rect tutorialGuidePanel;
+
+        private void DrawFirstDayGuide(Rect screen, float margin, float scale)
+        {
+            tutorialGuidePanel = default;
+            MotelService service = Service;
+            if (!service.GuidedFirstDay || lan != null || isMap || Modal || AtBudgetHotel || AtEvergreen || AtUpscaleHotel)
+                return;
+
+            float width = Mathf.Min(328 * scale, screen.width - margin * 2);
+            float height = 150 * scale;
+            tutorialGuidePanel = new Rect(screen.xMax - margin - width,
+                screen.height - margin - height - 41 * scale, width, height);
+            DeskFrame(tutorialGuidePanel, DeskShell, DeskTrim, 7 * scale, 1);
+            Rect body = InsetDesk(tutorialGuidePanel, 9 * scale);
+            DrawFittedText(new Rect(body.x, body.y, body.width, 21 * scale),
+                $"FIRST DAY  ·  {FirstDayObjective(service.FirstDayStep)}", detail);
+            DrawFittedText(new Rect(body.x, body.y + 23 * scale, body.width, 34 * scale),
+                FirstDayInstruction(service), label);
+
+            int eventRate = TutorialEventRate(service);
+            string status = tutorialAutoAdvancePaused && eventRate > 1 ? "Auto-time paused · normal time continues" :
+                tutorialTimeAccelerating ? $"Time accelerating ×{eventRate} · waiting for the next event" :
+                "Normal time · movement and interaction stay unhurried";
+            DrawFittedText(new Rect(body.x, body.y + 57 * scale, body.width, 19 * scale), status, label);
+
+            float buttonY = body.y + 83 * scale;
+            float gap = 4 * scale;
+            float firstWidth = body.width * .27f;
+            float secondWidth = body.width * .37f;
+            float thirdWidth = body.width - firstWidth - secondWidth - gap * 2;
+            string navigationAction = service.FirstDayStep == FirstDay.PrepareRoom && !service.CartInUse &&
+                AtHousekeepingCart(caretaker.Position) ? "Load cart" : "Navigate";
+            if (BookingButton(new Rect(body.x, buttonY, firstWidth, 30 * scale), navigationAction, DeskSurface))
+                FollowFirstDay(service.FirstDayStep, service);
+
+            Rect timeButton = new Rect(body.x + firstWidth + gap, buttonY, secondWidth, 30 * scale);
+            if (TutorialWaitingForEvent(service))
+            {
+                if (BookingButton(timeButton, "Skip to event", DeskPriority))
+                    SkipToTutorialEvent();
+            }
+            else if (tutorialAutoAdvancePaused && eventRate > 1)
+            {
+                if (BookingButton(timeButton, "Resume auto-time", DeskSurface))
+                    tutorialAutoAdvancePaused = false;
+            }
+            else if (tutorialTimeAccelerating)
+            {
+                if (BookingButton(timeButton, "Pause auto-time", DeskSurface))
+                    tutorialAutoAdvancePaused = true;
+            }
+            else
+                DrawFittedText(timeButton, "Time normal", label);
+
+            if (BookingButton(new Rect(timeButton.xMax + gap, buttonY, thirdWidth, 30 * scale),
+                "Skip tutorial", DeskSurface))
+                SkipFirstDayTutorial();
+        }
+
+        private void SkipFirstDayTutorial()
+        {
+            MotelService service = Service;
+            service.SkipTutorial();
+            Service = service;
+            Campaign.Save();
+            tutorialAutoAdvancePaused = false;
+        }
+
+        private void DrawTutorialGuideIfActive(Rect screen, float margin, float scale)
+        {
+            DrawFirstDayGuide(screen, margin, scale);
+        }
 
         private static string FirstDayObjective(FirstDay step) => step switch
         {
@@ -17,6 +90,7 @@ namespace DesertLantern
             FirstDay.CheckIn => "Welcome your first guest",
             FirstDay.ServeGuest => "Deliver an extra towel to Room 101",
             FirstDay.CheckOut => "Check out your first guest",
+            FirstDay.HireHousekeeper => "Hire a housekeeper",
             FirstDay.TurnOver => "Prepare Room 101 for its next guest",
             FirstDay.Upgrade => "Upgrade your motel",
             _ => ""
@@ -86,16 +160,19 @@ namespace DesertLantern
                 FirstDay.OrderSupplies => "Use the recommended starter order in Supplies.",
                 FirstDay.ReceiveDelivery => service.CarriedSupplyOrder(LocalWorker) != 0 ?
                     "Carry the crate to the shelves and press E." : "Collect the delivery crate at the bay with E.",
-                FirstDay.PrepareRoom or FirstDay.TurnOver => !service.CartInUse ?
-                    "Load the housekeeping cart with E." : "Use the Room 101 checklist to clean and restock.",
+                FirstDay.PrepareRoom => !service.CartInUse ?
+                    "Take the stocked cart from Housekeeping, then use it in Room 101." :
+                    "In Room 101, finish the starter clean from the cart panel.",
                 FirstDay.OpenBusiness => "Use Open for Business on the reception computer.",
                 FirstDay.CheckIn => deskCheckInApproved ?
                     "Pick up the key behind the desk and hand it to the guest." :
                     "Confirm check-in in Bookings once the guest reaches reception.",
-                FirstDay.ServeGuest => "Talk to the guest, then collect a clean towel in Housekeeping.",
+                FirstDay.ServeGuest => "Speak with your guest and resolve their request from the conversation panel.",
                 FirstDay.CheckOut => service.CheckoutWaiting() >= 0 ?
-                    "Open Bookings and check out the guest at reception." : "The guest will come to reception shortly.",
-                FirstDay.Upgrade => "Buy premium bedding from the reception computer.",
+                    "Open Bookings and settle the guest’s bill at reception." : "Your guest checks out this evening.",
+                FirstDay.HireHousekeeper => "Open Staff on the reception computer and hire a housekeeper. The candidate costs $55; wages are $25 per day.",
+                FirstDay.TurnOver => "Your housekeeper is preparing Room 101. Follow the room progress, or review the motel’s finances in Reports.",
+                FirstDay.Upgrade => "Buy the bedding upgrade from the reception computer. Reports also has selectable loans if you need working capital.",
                 _ => ""
             };
         }
@@ -120,7 +197,6 @@ namespace DesertLantern
                         SetDestination(service.CarriedSupplyOrder(LocalWorker) != 0 ? MotelWorld.SupplyStorage : MotelWorld.DeliveryBay);
                     break;
                 case FirstDay.PrepareRoom:
-                case FirstDay.TurnOver:
                     if (!service.CartInUse)
                     {
                         if (AtHousekeepingCart(caretaker.Position))
@@ -128,13 +204,15 @@ namespace DesertLantern
                         else
                             SetDestination(HousekeepingCartTarget(service));
                     }
-                    else if (MotelWorld.InteriorRoom(caretaker.Position) != 0)
+                    else if (MotelWorld.InteriorRoom(caretaker.Position) != NoRoom)
                     {
                         if ((service.OpenDoors & 1) != 0)
                             SetDestination(MotelWorld.CleaningPoint(0, CleaningTask.MakeBeds));
                         else
                             SelectDoor(0);
                     }
+                    else
+                        SetDestination(MotelWorld.RoomApproach(0));
                     break;
                 case FirstDay.CheckIn:
                     if (deskCheckInApproved && GuestWaiting)
@@ -164,6 +242,9 @@ namespace DesertLantern
                     break;
                 case FirstDay.CheckOut:
                     GoToComputer(ReservationsTab, ReservationView.Departures);
+                    break;
+                case FirstDay.HireHousekeeper:
+                    GoToComputer(StaffTab);
                     break;
             }
         }

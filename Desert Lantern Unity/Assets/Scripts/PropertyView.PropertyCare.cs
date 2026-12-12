@@ -8,6 +8,7 @@ namespace DesertLantern
         private int inspectionRoom;
         private Fixture inspectedFixture;
         private int reportPeriod;
+        private int loanOfferSelection;
         private static readonly string[] AccountNames =
             { "Room revenue", "Guest service & tips", "Payroll", "Supplies", "Maintenance & insurance", "Electricity", "Water", "Internet", "Guest adjustments", "Financing cash flow" };
 
@@ -72,7 +73,7 @@ namespace DesertLantern
 
         private void HandlePropertyCare(ulong worker, Vector3 data, Vector3 position)
         {
-            if (!(data.x >= 0 && data.x <= 10 && data.y >= 0 && data.y < Guests.Length &&
+            if (!(data.x >= 0 && data.x <= 11 && data.y >= 0 && data.y < Guests.Length &&
                 data.z >= 0 && data.z <= (int)Fixture.Router) ||
                 data.x != Mathf.Floor(data.x) || data.y != Mathf.Floor(data.y) || data.z != Mathf.Floor(data.z))
                 return;
@@ -88,8 +89,10 @@ namespace DesertLantern
                 service.ToggleRoomClosure(room);
             else if (AtComputer(position) && (operation == 3 || operation == 4))
                 service.BuyMaintenanceStock(operation == 4);
-            else if (AtComputer(position) && (operation == 5 || operation == 6))
-                service.ManageFinances(operation - 5);
+            else if (AtComputer(position) && operation == 5)
+                service.ManageFinances(room switch { 0 => 0, 1 => 2, 2 => 3, _ => 4 });
+            else if (AtComputer(position) && operation == 6)
+                service.ManageFinances(1);
             else if (operation == 7 && (service.CartInUse ? AtCartStation(position) : AtHousekeepingCart(position)))
                 service.ToggleHousekeepingCart(worker);
             else if (operation == 10)
@@ -98,6 +101,15 @@ namespace DesertLantern
                 service.ResolveGuestIssue(room, (GuestIssue)(int)data.z);
             else if (operation == 9 && AtRack(room, position))
                 service.CollectForgottenItem(room);
+            else if (operation == 11 && MotelWorld.InteriorRoom(position) == 0 &&
+                service.CompleteStarterRoomPreparation(room, worker))
+            {
+                service.ParkHousekeepingCart(worker, position);
+                caretaker.ReachFor(MotelWorld.CleaningPoint(room, CleaningTask.MakeBeds) + Vector3.up * .9f,
+                    .8f, .05f, HandPose.Reach);
+                lastCleanedRoom = room;
+                checklistVisibleUntil = Time.unscaledTime + 6f;
+            }
             Service = service;
         }
 
@@ -232,7 +244,7 @@ namespace DesertLantern
                     ReportPeriods[period], reportPeriod == period ? DeskPriority : DeskSurface))
                     reportPeriod = period;
             DrawDeskSummary(new Rect(x + 3 * periodWidth + 4 * scale, y, width - 3 * periodWidth - 4 * scale, 28 * scale), scale,
-                $"Cash ${service.Cash}    ·    Loan ${service.LoanBalance}");
+                $"Cash ${service.Cash} · Loan ${service.LoanBalance} · Daily ${service.LoanDailyPayment}");
             int profit = 0;
             int rows = (AccountNames.Length + 1) / 2;
             float column = (width - 10 * scale) / 2;
@@ -256,17 +268,31 @@ namespace DesertLantern
                 RequestPropertyCare(3);
             if (DrawButton(new Rect(x + half, y + 211 * scale, half, 29 * scale), "Disinfectant ×4 · $12"))
                 RequestPropertyCare(4);
-            if (DrawButton(new Rect(x, y + 245 * scale, half - 3 * scale, 29 * scale), "Borrow $180"))
-                RequestPropertyCare(5);
-            if (DrawButton(new Rect(x + half, y + 245 * scale, half, 29 * scale),
+            float loanWidth = width / MotelService.LoanOffers.Length;
+            for (int offer = 0; offer < MotelService.LoanOffers.Length; offer++)
+            {
+                if (BookingButton(new Rect(x + offer * loanWidth, y + 245 * scale, loanWidth - 3 * scale, 28 * scale),
+                    $"${MotelService.LoanOffers[offer]}", loanOfferSelection == offer ? DeskPriority : DeskSurface))
+                    loanOfferSelection = offer;
+            }
+            GUI.enabled = service.LoanBalance == 0;
+            if (BookingButton(new Rect(x, y + 276 * scale, half - 3 * scale, 29 * scale),
+                service.LoanBalance > 0 ? "Loan active" : $"Borrow ${MotelService.LoanOffers[loanOfferSelection]}", DeskPriority))
+                RequestPropertyCare(5, loanOfferSelection);
+            GUI.enabled = service.LoanBalance > 0 && service.Cash > 0;
+            if (DrawButton(new Rect(x + half, y + 276 * scale, half, 29 * scale),
+                service.LoanBalance > 0 ? $"Repay ${Mathf.Min(service.Cash, service.LoanBalance)}" : "No loan to repay"))
+                RequestPropertyCare(5, 3);
+            GUI.enabled = true;
+            if (DrawButton(new Rect(x, y + 307 * scale, half - 3 * scale, 29 * scale),
                 service.Insured ? "Cancel insurance" : "Insure · $6/day"))
                 RequestPropertyCare(6);
-            if (DrawButton(new Rect(x, y + 279 * scale, lan == null ? half - 3 * scale : width, 29 * scale), "Inspect router"))
+            if (DrawButton(new Rect(x + half, y + 307 * scale, half, 29 * scale), "Inspect router"))
             {
                 SetComputerVisible(false);
                 InspectFixture(0, Fixture.Router);
             }
-            if (lan == null && DrawButton(new Rect(x + half, y + 279 * scale, half, 29 * scale), "County statements"))
+            if (lan == null && DrawButton(new Rect(x, y + 338 * scale, width, 29 * scale), "County statements"))
             {
                 SetComputerVisible(false);
                 SetReceptionPanel(ReceptionPanel.Portfolio);

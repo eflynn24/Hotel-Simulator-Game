@@ -9,6 +9,7 @@ namespace DesertLantern
 
     internal partial struct MotelService
     {
+        public static readonly int[] LoanOffers = { 180, 400, 800 };
         public const int RoomFixtureCount = 8;
         private const int FixtureCount = RoomCount * RoomFixtureCount + 2;
         private const int AccountCount = 10;
@@ -22,6 +23,10 @@ namespace DesertLantern
         public int RepairParts;
         public int LoanBalance;
         public bool Insured;
+        public int LoanDailyPrincipal => LoanBalance <= 180 ? Math.Min(18, LoanBalance) :
+            LoanBalance <= 400 ? Math.Min(40, LoanBalance) : Math.Min(80, LoanBalance);
+        public int LoanDailyInterest => LoanBalance <= 180 ? (LoanBalance > 0 ? 2 : 0) : LoanBalance <= 400 ? 5 : 8;
+        public int LoanDailyPayment => LoanDailyPrincipal + LoanDailyInterest;
 
         private static int FixtureIndex(int room, Fixture fixture) => fixture >= Fixture.Washer
             ? RoomCount * RoomFixtureCount + fixture - Fixture.Washer : room * RoomFixtureCount + (int)fixture;
@@ -267,21 +272,29 @@ namespace DesertLantern
                 Post(Account.Maintenance, -6);
             if (LoanBalance > 0)
             {
-                int principal = Math.Min(18, LoanBalance);
+                int principal = LoanDailyPrincipal;
+                int interest = LoanDailyInterest;
                 LoanBalance -= principal;
-                Post(Account.Financing, -(principal + 2));
+                Post(Account.Financing, -(principal + interest));
             }
         }
 
         public void ManageFinances(int action)
         {
-            if (action == 0 && LoanBalance == 0)
+            int offer = action switch { 0 => 0, 2 => 1, 3 => 2, _ => -1 };
+            if (offer >= 0 && LoanBalance == 0)
             {
-                LoanBalance = 180;
-                Post(Account.Financing, 180);
+                LoanBalance = LoanOffers[offer];
+                Post(Account.Financing, LoanBalance);
             }
             else if (action == 1)
                 Insured = !Insured;
+            else if (action == 4 && LoanBalance > 0 && Cash > 0)
+            {
+                int payment = Math.Min(Cash, LoanBalance);
+                LoanBalance -= payment;
+                Post(Account.Financing, -payment);
+            }
         }
 
         private void SerializePropertyCare<T>(BufferSerializer<T> serializer) where T : IReaderWriter
