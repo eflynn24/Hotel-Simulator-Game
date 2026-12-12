@@ -245,6 +245,13 @@ namespace DesertLantern
                         else
                             SelectDoor(roomToPrepare);
                     }
+                    else if (NearRoom() == roomToPrepare)
+                    {
+                        if ((service.OpenDoors & (1 << roomToPrepare)) != 0)
+                            SetDestination(MotelWorld.CleaningPoint(roomToPrepare, CleaningTask.MakeBeds));
+                        else
+                            RequestDoor(roomToPrepare);
+                    }
                     else
                         SetDestination(MotelWorld.RoomApproach(roomToPrepare));
                     break;
