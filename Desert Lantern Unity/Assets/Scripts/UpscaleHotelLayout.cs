@@ -9,9 +9,9 @@ namespace DesertLantern
         public const int RoomCount = 72;
         public const int FloorCount = 4;
         public const float FloorHeight = 3.65f;
-        public static readonly Vector3 Origin = new(1350, 1.45f, 66);
+        public static readonly Vector3 Origin = new(875, 1.45f, 394);
         public static readonly Vector3 Spawn = new(0, 0, -15.6f);
-        public static readonly Vector3 DriveApproach = new(1350, 0, 5);
+        public static readonly Vector3 DriveApproach = new(872, 0, 365);
         public static readonly Vector3 Reception = new(-9.2f, 0, -22f);
         public static readonly Vector3 Elevator = new(18.8f, 0, 1.6f);
         public const float West = -25.2f, East = 25.2f, Front = -28f, Rear = 13.5f;

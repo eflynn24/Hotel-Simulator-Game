@@ -71,7 +71,9 @@ namespace DesertLantern
             Quaternion orbit = Quaternion.Euler(InsideCamera ? firstPersonPitch : pitch, yaw, 0);
             Vector3 focus = Driving
                 ? playerCar.Position + Vector3.up * 1.36f
-                : caretaker.ViewPosition + Vector3.up * (caretaker.UpperBodyHeight - caretaker.SeatBlend * .40f);
+                // The rendered body mesh follows pelvis and shoulder animation. Track the
+                // controller root so gait sway never feeds back into the orbit camera.
+                : caretaker.Position + Vector3.up * (caretaker.UpperBodyHeight - caretaker.SeatBlend * .40f);
             Vector3 desired = InsideCamera
                 ? caretaker.EyePosition
                 : ConstrainCamera(focus, focus + orbit * Vector3.back * (orbitDistance + (Driving ? 1.5f : 0)));

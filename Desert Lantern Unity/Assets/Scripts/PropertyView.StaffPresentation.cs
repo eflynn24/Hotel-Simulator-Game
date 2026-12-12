@@ -10,7 +10,7 @@ namespace DesertLantern
         private MotelWalker receptionist, housekeeper;
         private int staffCleaningRoom = NoRoom;
         private CleaningTask staffCleaningTask;
-        private float nextDeskGesture, nextCleaningGesture, staffCleaningToolUntil;
+        private float nextDeskGesture, nextCleaningGesture, staffCleaningToolUntil, staffCleaningCompleteAt;
 
         private void UpdateStaffPresentation(MotelService service, float delta)
         {
@@ -45,6 +45,7 @@ namespace DesertLantern
                 housekeeper = null;
                 staffCleaningRoom = NoRoom;
                 housekeeperRoute.Clear();
+                staffCleaningCompleteAt = 0;
                 return;
             }
 
@@ -58,6 +59,7 @@ namespace DesertLantern
             if (room != staffCleaningRoom || task != staffCleaningTask)
             {
                 staffCleaningToolUntil = 0;
+                staffCleaningCompleteAt = 0;
                 staffCleaningRoom = room;
                 staffCleaningTask = task;
                 Vector3 destination = room == NoRoom ? MotelWorld.CartStation + Vector3.right * .55f :
@@ -75,10 +77,21 @@ namespace DesertLantern
                 Service = service;
             }
             Drive(housekeeper, housekeeperRoute, Vector3.zero, false, delta);
-            if (room != NoRoom && housekeeperRoute.Count == 0 && Time.time >= nextCleaningGesture)
+            if (room != NoRoom && housekeeperRoute.Count == 0 && staffCleaningCompleteAt > 0 &&
+                Time.time >= staffCleaningCompleteAt)
+            {
+                service = Service;
+                service.Clean(room, task);
+                Service = service;
+                staffCleaningCompleteAt = 0;
+                nextCleaningGesture = Time.time + .18f;
+            }
+            else if (room != NoRoom && housekeeperRoute.Count == 0 && staffCleaningCompleteAt <= 0 &&
+                Time.time >= nextCleaningGesture)
             {
                 nextCleaningGesture = Time.time + 1.35f;
                 staffCleaningToolUntil = Time.time + .97f;
+                staffCleaningCompleteAt = Time.time + .95f;
                 housekeeper.ReachFor(housekeeper.Position + housekeeper.Orientation * new Vector3(.22f, .84f, .42f),
                     1.1f, .19f);
             }

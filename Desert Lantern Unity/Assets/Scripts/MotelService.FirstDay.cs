@@ -7,7 +7,7 @@ namespace DesertLantern
     {
         None, FindReception, OpenComputer, OrderSupplies, ReceiveDelivery, PrepareRoom,
         OpenBusiness, CheckIn, ServeGuest, CheckOut, TurnOver, Upgrade, Complete, HireHousekeeper,
-        ReviewInventory, SecurityIncident, ReviewPerformance, ExploreExpansion
+        ReviewInventory, SecurityIncident, ReviewPerformance, ExploreExpansion, HireBellhop, ObserveBellhop
     }
 
     internal partial struct MotelService
@@ -173,9 +173,17 @@ namespace DesertLantern
         private void FirstDayRoomReady(int room)
         {
             if (firstDay == FirstDay.PrepareRoom && FirstDayRoomToPrepare < 0)
-                firstDay = FirstDay.OpenBusiness;
+                firstDay = TutorialUsesRevisedFlow ? FirstDay.HireBellhop : FirstDay.OpenBusiness;
+            else if (firstDay == FirstDay.TurnOver && TutorialUsesRevisedFlow && !RoomDirty(0))
+                firstDay = FirstDay.ExploreExpansion;
             else if (firstDay == FirstDay.TurnOver && !TutorialUsesRevisedFlow)
                 firstDay = FirstDay.ReviewPerformance;
+        }
+
+        public void FirstDayBellhopHired()
+        {
+            if (firstDay == FirstDay.HireBellhop && StaffHired(StaffRole.Bellhop))
+                firstDay = FirstDay.OpenBusiness;
         }
 
         private void FirstDayGuestService(int room)
@@ -238,7 +246,7 @@ namespace DesertLantern
         public void TutorialReviewedPerformance()
         {
             if (firstDay == FirstDay.ReviewPerformance)
-                firstDay = FirstDay.ExploreExpansion;
+                firstDay = TutorialUsesRevisedFlow ? FirstDay.HireHousekeeper : FirstDay.ExploreExpansion;
         }
 
         public bool CompleteFirstDayTutorial()
@@ -254,7 +262,9 @@ namespace DesertLantern
 
         private void AdvanceFirstDayMilestones()
         {
-            if (firstDay == FirstDay.TurnOver && ClockMinute >=
+            if (firstDay == FirstDay.TurnOver && TutorialUsesRevisedFlow && !RoomDirty(0))
+                firstDay = FirstDay.ExploreExpansion;
+            else if (firstDay == FirstDay.TurnOver && ClockMinute >=
                 ClockMinute / MinutesPerDay * MinutesPerDay + 20 * 60 && !RoomDirty(0))
                 firstDay = FirstDay.ReviewPerformance;
         }

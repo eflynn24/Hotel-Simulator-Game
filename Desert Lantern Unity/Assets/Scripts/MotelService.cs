@@ -526,7 +526,7 @@ namespace DesertLantern
             if (tutorialStay)
             {
                 Post(Account.RoomRevenue, StayRate(room) * StayNights(StayStart(room), DepartureMinute(room)));
-                firstDay = FirstDay.HireHousekeeper;
+                firstDay = TutorialUsesRevisedFlow ? FirstDay.ReviewPerformance : FirstDay.HireHousekeeper;
             }
             RoomServiceCheckout(room);
             RecordReview(room, assisted);
@@ -704,17 +704,23 @@ namespace DesertLantern
             OpenDoors |= (ushort)bit;
             if (firstDay == FirstDay.CheckIn && room == 0)
             {
-                firstDay = FirstDay.ServeGuest;
+                bool tutorialBellhop = TutorialUsesRevisedFlow && StaffHired(StaffRole.Bellhop);
+                firstDay = tutorialBellhop ? FirstDay.ObserveBellhop : FirstDay.ServeGuest;
                 requestKinds[room] = (byte)GuestRequestKind.Towel;
                 int dayStart = ClockMinute / MinutesPerDay * MinutesPerDay;
                 requestMinutes[room] = Math.Max(ClockMinute, dayStart + 12 * 60);
+                if (tutorialBellhop)
+                {
+                    BagRoom = (byte)room;
+                    Bag = LuggageStatus.InCar;
+                }
             }
             else if (Bag == LuggageStatus.None)
             {
                 BagRoom = (byte)room;
                 Bag = LuggageStatus.InCar;
             }
-            if (!(room == 0 && firstDay == FirstDay.ServeGuest))
+            if (!(room == 0 && (firstDay is FirstDay.ServeGuest or FirstDay.ObserveBellhop)))
                 Post(Account.RoomRevenue, rate * StayNights(priceStarts, departure));
             Post(Account.Financing, 20);
             return true;
@@ -733,11 +739,15 @@ namespace DesertLantern
         {
             if (Bag != LuggageStatus.Carried || Carrier != player)
                 return false;
+            bool tutorialBellhopDelivery = firstDay == FirstDay.ObserveBellhop &&
+                player == BellhopId && BagRoom == 0;
             FinishOperation(OperationKind.Luggage, BagRoom, GuestId(BagRoom));
             DeliveredBags |= (ushort)(1 << BagRoom);
             Post(Account.ServiceRevenue, LuggageTip);
             Bag = LuggageStatus.None;
             Carrier = 0;
+            if (tutorialBellhopDelivery)
+                firstDay = FirstDay.ServeGuest;
             return true;
         }
 

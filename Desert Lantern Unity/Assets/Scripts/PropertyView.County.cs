@@ -514,8 +514,11 @@ namespace DesertLantern
             DrawPanelFill(new Rect(lakeRect.x, lakeRect.y, shore, lakeRect.height), shoreTint);
             DrawPanelFill(new Rect(lakeRect.xMax - shore, lakeRect.y, shore, lakeRect.height), shoreTint);
 
-            Vector3 mallLot = new(1720, 0, 91);
-            DrawPanelFill(CountyWorldRect(map, mallLot, new Vector2(280, 84)), new Color32(21, 30, 29, 130));
+            if (CityBusinessLayout.TryGet("evergreen-mall", out CityBusinessSite mall))
+            {
+                Vector3 mallLot = mall.Position + Vector3.back * (mall.Footprint.y * .5f + 25);
+                DrawPanelFill(CountyWorldRect(map, mallLot, new Vector2(280, 50)), new Color32(21, 30, 29, 130));
+            }
 
             foreach (RegionalLocation location in RegionalWorldLocations.All())
             {

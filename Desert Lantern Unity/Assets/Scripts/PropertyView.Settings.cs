@@ -27,7 +27,7 @@ namespace DesertLantern
         private Vector2 settingsScroll;
         private string settingsDropdown;
         private float cameraSensitivity, cameraFieldOfView, hudScale, minimapSize, masterVolume, ambienceVolume, effectsVolume;
-        private bool muteAudio, interactionHints, shadows, antiAliasing, ambientOcclusion, highContrast;
+        private bool muteAudio, interactionHints, shadows, antiAliasing, ambientOcclusion, highContrast, minimapHeadingUp;
         private bool showPause, confirmExit;
         private string pauseStatus;
         private float pauseOpenedAt;
@@ -71,6 +71,7 @@ namespace DesertLantern
             antiAliasing = Choice("graphics.aa", 1) != 0;
             ambientOcclusion = Choice("graphics.ao", 1) != 0;
             highContrast = Choice("display.contrast", 0) != 0;
+            minimapHeadingUp = Choice("display.minimapHeadingUp", 0) != 0;
             AudioListener.volume = muteAudio ? 0 : masterVolume;
             for (int i = 0; i < bindings.Length; i++)
             {
@@ -231,6 +232,7 @@ namespace DesertLantern
                     SettingSlider(ref row, "HUD scale", "display.hudScale", ref hudScale, .8f, 1.25f, scale);
                     SettingSlider(ref row, "Mini-map size", "display.minimapSize", ref minimapSize, .8f, 1.35f, scale, "×");
                     SettingSlider(ref row, "Mini-map zoom", "display.minimapZoom", ref minimapZoom, .7f, 1.6f, scale, "×");
+                    EditToggle(ref row, "Rotate mini-map with player", "display.minimapHeadingUp", ref minimapHeadingUp, scale);
                     break;
             }
             if (dropdown.width > 0)

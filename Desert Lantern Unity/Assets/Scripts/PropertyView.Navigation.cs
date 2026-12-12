@@ -168,12 +168,12 @@ namespace DesertLantern
             for (int i = 1; i < waypointDisplayRoute.Count; i++)
             {
                 Vector2 next = MinimapPoint(map, center, waypointDisplayRoute[i]);
-                DrawHudLine(previous, next, map, 6.2f * scale, new Color32(14, 35, 37, 220));
-                DrawHudLine(previous, next, map, 3.5f * scale, new Color32(86, 221, 231, 255));
+                DrawHudLine(previous, next, map, 6.2f * scale, new Color32(14, 35, 37, 220), true);
+                DrawHudLine(previous, next, map, 3.5f * scale, new Color32(86, 221, 231, 255), true);
                 previous = next;
             }
             Vector2 destination = MinimapPoint(map, center, WaypointTarget(location));
-            if (map.Contains(destination))
+            if (InsideMinimapCircle(map, destination, 10 * scale))
             {
                 DrawPanelFill(new Rect(destination.x - 9.5f * scale, destination.y - 9.5f * scale,
                     19f * scale, 19f * scale), new Color32(235, 189, 102, 70));
@@ -196,14 +196,14 @@ namespace DesertLantern
             return new Vector2(x, y);
         }
 
-        private static void DrawHudLine(Vector2 from, Vector2 to, Rect clip, float width, Color color)
+        private static void DrawHudLine(Vector2 from, Vector2 to, Rect clip, float width, Color color, bool circular = false)
         {
             float span = Vector2.Distance(from, to);
             int steps = Mathf.Max(1, Mathf.CeilToInt(span));
             for (int i = 0; i <= steps; i++)
             {
                 Vector2 point = Vector2.Lerp(from, to, i / (float)steps);
-                if (clip.Contains(point))
+                if (!circular || InsideMinimapCircle(clip, point, width * .55f))
                     DrawPanelFill(new Rect(point.x - width * .5f, point.y - width * .5f, width, width), color);
             }
         }

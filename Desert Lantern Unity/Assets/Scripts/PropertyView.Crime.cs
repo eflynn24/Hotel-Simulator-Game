@@ -23,13 +23,13 @@ namespace DesertLantern
         private MotelWalker policeOfficer;
         private float policeOfficerReleaseAt, policeOfficerElapsed;
 
-        private bool PoliceWorldAnchor(out float x)
+        private bool PoliceWorldAnchor(out Vector3 position)
         {
             RegionalCrimeCase crime = Campaign.ActiveCrime;
             bool needsPatrol = crime != null && (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute ||
                 crime.status == (int)RegionalCrimeStatus.ResponseInProgress) || policeDispatchId != 0;
-            if (!needsPatrol) { x = 0; return false; }
-            x = policeCruiser != null ? policeCruiser.Position.x : CountyPortfolio.PoliceStation.x;
+            if (!needsPatrol) { position = default; return false; }
+            position = policeCruiser != null ? policeCruiser.Position : CountyPortfolio.PoliceStation;
             return true;
         }
 
@@ -211,60 +211,8 @@ namespace DesertLantern
 
         private List<Vector3> BuildPoliceRoute(PropertyId property)
         {
-            var route = new List<Vector3>();
-            Add(CountyPortfolio.PoliceStation + new Vector3(-22, 0, -17));
-            Add(new Vector3(1430, 0, 78));
-            Add(new Vector3(1430, 0, 27));
-            if (property == PropertyId.LuxuryHotel)
-            {
-                Add(new Vector3(1350, 0, 27));
-                Add(CountyPortfolio.PoliceArrivalPosition(property));
-            }
-            else if (property == PropertyId.BusinessHotel)
-            {
-                Add(new Vector3(1250, 0, 27));
-                Add(new Vector3(1250, 0, -1));
-                Add(new Vector3(1170, 0, 0));
-                Add(new Vector3(1010, 0, 2));
-                Add(new Vector3(850, 0, 3));
-                Add(new Vector3(850, 0, 28));
-                Add(new Vector3(850, 0, 58));
-                Add(new Vector3(849, 0, 50));
-                Add(CountyPortfolio.PoliceArrivalPosition(property));
-            }
-            else
-            {
-                Add(new Vector3(1420, 0, -29));
-                Add(new Vector3(1430, 0, -1));
-                int highwayPoint = 17;
-                int lastHighwayPoint = property == PropertyId.BudgetHotel ? 8 : 0;
-                for (int index = highwayPoint - 1; index >= lastHighwayPoint; index--)
-                    Add(ForestRegion.Highway[index]);
-                if (property == PropertyId.BudgetHotel)
-                {
-                    Add(new Vector3(526, 0, -51));
-                    Add(new Vector3(529, 0, -45));
-                    Add(new Vector3(532, 0, -37));
-                    Add(CountyPortfolio.PoliceArrivalPosition(property));
-                }
-                else
-                {
-                    for (int index = ForestLayout.Road.Length - 2; index >= 6; index--)
-                        Add(ForestLayout.Road[index]);
-                    Add(new Vector3(9, 0, -39));
-                    Add(new Vector3(13, 0, -34));
-                    Add(new Vector3(16, 0, -28));
-                    Add(new Vector3(12.7f, 0, -21));
-                    Add(CountyPortfolio.PoliceArrivalPosition(property));
-                }
-            }
-            return route;
-
-            void Add(Vector3 point)
-            {
-                if (route.Count == 0 || Vector2.Distance(new Vector2(route[^1].x, route[^1].z), new Vector2(point.x, point.z)) > .3f)
-                    route.Add(point);
-            }
+            Vector3 start = policeCruiser != null ? policeCruiser.Position : CountyPortfolio.PoliceStation;
+            return RegionalWorldLocations.BuildRoadRoute(start, CountyPortfolio.PoliceArrivalPosition(property));
         }
 
         private void UpdateRespondingOfficer(float delta)

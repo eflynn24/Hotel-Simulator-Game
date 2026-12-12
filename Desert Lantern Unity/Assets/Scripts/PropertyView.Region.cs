@@ -14,15 +14,15 @@ namespace DesertLantern
         private Renderer hotelFacade;
         private int shownRenovation = -1;
         private MaterialPropertyBlock facadeProperties;
-        private Terrain regionalTerrain => regionTiles[ForestRegion.TileAt(ForestRegion.Hotel.x)];
+        private Terrain regionalTerrain => regionTiles[ForestRegion.TileAt(ForestRegion.Hotel)];
 
         private void UpdateRegionalTravel()
         {
             if (lan != null || playerCar == null || caretaker == null)
                 return;
 
-            float x = arriveAtOpenWorldPosition?.x ?? (arriveAtUpscaleHotel ? UpscaleHotelLayout.Origin.x : arriveAtEvergreen ? EvergreenLayout.Origin.x :
-                arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x);
+            Vector3 travelPoint = arriveAtOpenWorldPosition ?? (arriveAtUpscaleHotel ? UpscaleHotelLayout.Origin : arriveAtEvergreen ? EvergreenLayout.Origin :
+                arriveAtBudgetHotel ? ForestRegion.Hotel : caretaker.Position);
             if (regionalLoad != null)
             {
                 if (!regionalLoad.isDone)
@@ -64,7 +64,7 @@ namespace DesertLantern
             }
             if (arriveAtOpenWorldPosition is Vector3 openWorldPosition)
             {
-                int tile = ForestRegion.TileAt(openWorldPosition.x);
+                int tile = ForestRegion.TileAt(openWorldPosition);
                 if (openWorldPosition.x <= ForestRegion.Seam || regionTiles[tile] != null)
                 {
                     arriveAtOpenWorldPosition = null;
@@ -85,17 +85,16 @@ namespace DesertLantern
                 Campaign.Visit(BudgetSlot);
             if (nearUpscale && lastVisited != PropertyId.LuxuryHotel && Campaign.Owned(UpscaleSlot))
                 Campaign.Visit(UpscaleSlot);
-            else if (lastVisited is PropertyId.BudgetHotel or PropertyId.BusinessHotel && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
+            else if (lastVisited is PropertyId.BudgetHotel or PropertyId.BusinessHotel && Mathf.Abs(caretaker.Position.x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
                 Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             wasAtRegionalProperty = nearHotel;
             UpdateHotelFacade();
 
             for (int index = 0; index < regionTiles.Length; index++)
             {
-                float start = ForestRegion.TileStart(index);
-                bool nearPlayer = x >= start - 180 && x <= start + ForestRegion.TileWidth + 180;
-                bool needsPoliceWorld = PoliceWorldAnchor(out float policeX) &&
-                    policeX >= start - 180 && policeX <= start + ForestRegion.TileWidth + 180;
+                bool nearPlayer = ForestRegion.DistanceToTile(index, travelPoint) <= 180;
+                bool needsPoliceWorld = PoliceWorldAnchor(out Vector3 policePosition) &&
+                    ForestRegion.DistanceToTile(index, policePosition) <= 180;
                 if (regionTiles[index] == null && (nearPlayer || needsPoliceWorld))
                 {
                     loadingTile = index;
@@ -105,10 +104,9 @@ namespace DesertLantern
             }
             for (int index = 0; index < regionTiles.Length; index++)
             {
-                float start = ForestRegion.TileStart(index);
-                bool nearPlayer = x >= start - 240 && x <= start + ForestRegion.TileWidth + 240;
-                bool nearPolice = PoliceWorldAnchor(out float policeX) &&
-                    policeX >= start - 240 && policeX <= start + ForestRegion.TileWidth + 240;
+                bool nearPlayer = ForestRegion.DistanceToTile(index, travelPoint) <= 240;
+                bool nearPolice = PoliceWorldAnchor(out Vector3 policePosition) &&
+                    ForestRegion.DistanceToTile(index, policePosition) <= 240;
                 if (regionTiles[index] == null || nearPlayer || nearPolice)
                     continue;
                 if (regionTiles[index] == regionalTerrain)
@@ -137,15 +135,18 @@ namespace DesertLantern
             Terrain terrain = regionTiles[index];
             if (terrain == null)
                 throw new System.InvalidOperationException($"{region.name} needs a terrain tile.");
+            Transform tileRoot = terrain.transform.parent;
+            Vector3 shift = ForestRegion.TilePosition(index) - terrain.transform.position;
+            tileRoot.position += shift;
             ConnectRegionalTiles();
             world.BuildRegionalRoadNetwork(terrain);
             world.BuildRegionalCity(terrain);
             cityEntrances.AddRange(terrain.GetComponentsInChildren<CityBusinessEntrance>(true));
             if (policeCruiser == null && CityBusinessLayout.TryGet("regional-police", out CityBusinessSite policeSite) &&
-                policeSite.Position.x >= terrain.transform.position.x &&
-                policeSite.Position.x < terrain.transform.position.x + terrain.terrainData.size.x)
+                ForestRegion.TileBounds(index).Contains(policeSite.Position))
             {
-                Vector3 patrol = new(1512, terrain.SampleHeight(new Vector3(1512, 0, 95)) + terrain.transform.position.y, 95);
+                Vector3 patrol = CountyPortfolio.PoliceStation;
+                patrol.y = terrain.SampleHeight(patrol) + terrain.transform.position.y;
                 policeCruiser = world.CreateRegionalVehicle(patrol, Quaternion.Euler(0, 180, 0),
                     "Evergreen County patrol cruiser", new Color32(34, 58, 78, 255));
                 AddFleetVehicle("county-patrol-cruiser", policeCruiser, PropertyId.None);
@@ -191,9 +192,13 @@ namespace DesertLantern
             {
                 if (regionTiles[index] == null)
                     continue;
-                Terrain west = index == 0 ? forestGround.terrain : regionTiles[index - 1];
-                Terrain east = index + 1 < regionTiles.Length ? regionTiles[index + 1] : null;
-                regionTiles[index].SetNeighbors(west, null, east, null);
+                int column = index % ForestRegion.Columns;
+                int row = index / ForestRegion.Columns;
+                Terrain west = column > 0 ? regionTiles[index - 1] : index == 0 ? forestGround.terrain : null;
+                Terrain east = column + 1 < ForestRegion.Columns ? regionTiles[index + 1] : null;
+                Terrain north = row + 1 < ForestRegion.Rows ? regionTiles[index + ForestRegion.Columns] : null;
+                Terrain south = row > 0 ? regionTiles[index - ForestRegion.Columns] : null;
+                regionTiles[index].SetNeighbors(west, north, east, south);
             }
         }
 
@@ -201,28 +206,32 @@ namespace DesertLantern
         {
             Transform parent = terrain.transform.parent;
             Color letters = new Color32(248, 225, 171, 255);
-            Place("RIVERSIDE HOTEL   LEFT", 485, -43, 5.5f, 89f);
-            Place("RIVERSIDE HOTEL   RIGHT", 565, -57, 5.7f, -89f);
-            Place("RIVERSIDE SCENIC ROUTE", 811, -23, 6.3f, 75f);
-            Place("DESERT LANTERN MOTEL  ↑", 1489, -26, 7, -89);
+            Place("RIVERSIDE HOTEL   LEFT", 380, -47, 5.5f, 89f);
+            Place("RIVERSIDE HOTEL   RIGHT", 425, -64, 5.7f, -89f);
+            Place("RIVERSIDE SCENIC ROUTE", 810, -27, 6.3f, 75f);
             Place("DESERT LANTERN MOTEL  ↑", 178, -40, 7.0f, -89f);
-            Place("CEDAR OVERLOOK  →", 270, -69, 5.0f, 91f);
+            Place("CEDAR OVERLOOK  →", 252, -92, 5.0f, 91f);
             Place("RIVERSIDE HOTEL", ForestRegion.Hotel.x - 8.2f, ForestRegion.Hotel.z - 34.7f, 5.6f, 0);
-            Place("EVERGREEN LODGE   LEFT", 825, 12, 5.6f, 88f);
-            Place("EVERGREEN LODGE   RIGHT", 889, 18, 5.6f, -88f);
-            Place("EVERGREEN LODGE", 869, 48, 5.6f, 0);
-            Place("CEDAR OVERLOOK", 254, -117.5f, 4.7f, 0);
-            Place("RIVERSIDE SCENIC ROUTE", 2057, -83, 6.3f, 83f);
-            Place("RURAL OUTSKIRTS", 287, -57, 7.8f, 90f);
-            Place("SUBURBAN DISTRICT", 620, -65, 8.4f, 90f);
-            Place("MAIN STREET", 1018, -23, 7.3f, 90f);
-            Place("CITY CENTER", 1402, -34, 7.0f, 90f);
-            Place("COMMERCIAL PARK", 1760, -39, 8.1f, 90f);
-            Place("LAKESIDE DISTRICT", 1970, -35, 8.0f, 90f);
+            Place("EVERGREEN LODGE   LEFT", 637, 203, 5.6f, 88f);
+            Place("EVERGREEN LODGE   RIGHT", 672, 203, 5.6f, -88f);
+            Place("EVERGREEN LODGE", 655, 259, 5.6f, 0);
+            Place("GRAND EVERGREEN HOTEL", 875, 354, 6.2f, 0);
+            Place("CEDAR OVERLOOK", 236, -136, 4.7f, 0);
+            Place("RIVERSIDE SCENIC ROUTE", 1070, -36, 6.3f, 83f);
+            Place("RURAL OUTSKIRTS", 270, -90, 7.8f, 90f);
+            Place("SUBURBAN DISTRICT", 425, 0, 8.4f, 90f);
+            Place("MAIN STREET", 570, 10, 7.3f, 90f);
+            Place("CITY CENTER", 720, 145, 7.0f, 90f);
+            Place("COMMERCIAL PARK", 270, 208, 8.1f, 90f);
+            Place("REAL ESTATE DISTRICT", 405, 198, 8.1f, 90f);
+            Place("SHOPPING DISTRICT", 920, 242, 8.1f, 90f);
+            Place("LAKESIDE DISTRICT", 1005, 44, 8.0f, 90f);
 
             void Place(string caption, float x, float z, float width, float yaw)
             {
-                if (x < terrain.transform.position.x || x >= terrain.transform.position.x + ForestRegion.TileWidth)
+                Vector3 worldPoint = new(x, 0, z);
+                if (!ForestRegion.TileBounds(ForestRegion.TileAt(worldPoint)).Contains(worldPoint) ||
+                    ForestRegion.TileAt(worldPoint) != ForestRegion.TileAt(terrain.transform.position))
                     return;
                 var post = new GameObject(caption + " sign").transform;
                 post.SetParent(parent, false);

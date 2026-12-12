@@ -8,7 +8,7 @@ namespace DesertLantern
     {
         private static int EvergreenSlot => CountyPortfolio.MapSlot(PropertyId.BusinessHotel);
         private bool arriveAtEvergreen;
-        private Terrain evergreenTerrain => regionTiles[ForestRegion.TileAt(Origin.x)];
+        private Terrain evergreenTerrain => regionTiles[ForestRegion.TileAt(Origin)];
         private bool IsAtEvergreenSite => evergreenBuilding != null && caretaker != null && Contains(caretaker.Position);
         private bool AtEvergreen => IsAtEvergreenSite && !Driving;
         private Transform evergreenBuilding, evergreenLift, evergreenLeft, evergreenRight;

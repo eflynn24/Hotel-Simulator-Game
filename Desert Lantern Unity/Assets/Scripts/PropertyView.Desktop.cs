@@ -563,7 +563,7 @@ namespace DesertLantern
             MotelService service = Service;
             if (!service.GuidedFirstDay || app <= SuppliesTab || app == ReportsTab)
                 return true;
-            return app == StaffTab && (service.FirstDayStep is FirstDay.HireHousekeeper or FirstDay.TurnOver);
+            return app == StaffTab && (service.FirstDayStep is FirstDay.HireBellhop or FirstDay.HireHousekeeper or FirstDay.TurnOver);
         }
 
         private void DrawDesktopHelp(Rect help)

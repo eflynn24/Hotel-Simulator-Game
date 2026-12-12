@@ -69,10 +69,15 @@ namespace DesertLantern
 
         public void ManageStaff(int role, bool priority)
         {
-            if (GuidedFirstDay && (firstDay != FirstDay.HireHousekeeper ||
-                role != (int)StaffRole.Housekeeper || priority || StaffHired(role) ||
-                ClockMinute < ClockMinute / MinutesPerDay * MinutesPerDay + 19 * 60))
-                return;
+            if (GuidedFirstDay)
+            {
+                bool bellhopWindow = firstDay == FirstDay.HireBellhop && role == (int)StaffRole.Bellhop;
+                bool housekeeperWindow = firstDay == FirstDay.HireHousekeeper &&
+                    role == (int)StaffRole.Housekeeper &&
+                    ClockMinute >= ClockMinute / MinutesPerDay * MinutesPerDay + 19 * 60;
+                if ((!bellhopWindow && !housekeeperWindow) || priority || StaffHired(role))
+                    return;
+            }
             if (priority)
                 urgentOnly ^= (ushort)(1 << role);
             else if (StaffHired(role))
@@ -88,7 +93,10 @@ namespace DesertLantern
             else if (Cash >= BellhopCost)
             {
                 if (role == 0)
+                {
                     HireBellhop();
+                    FirstDayBellhopHired();
+                }
                 else
                 {
                     Post(Account.Payroll, -BellhopCost);
@@ -142,7 +150,7 @@ namespace DesertLantern
                 StoreSupply(stocker);
             }
             WorkAttendant();
-            if (StaffHired(StaffRole.Housekeeper))
+            if (StaffHired(StaffRole.Housekeeper) && !(TutorialUsesRevisedFlow && firstDay == FirstDay.TurnOver))
                 WorkHousekeeping(1);
         }
 

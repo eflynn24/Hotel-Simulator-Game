@@ -5,7 +5,7 @@ namespace DesertLantern
     public sealed partial class PropertyView
     {
         private static int UpscaleSlot => CountyPortfolio.MapSlot(PropertyId.LuxuryHotel);
-        private Terrain upscaleTerrain => regionTiles[ForestRegion.TileAt(UpscaleHotelLayout.Origin.x)];
+        private Terrain upscaleTerrain => regionTiles[ForestRegion.TileAt(UpscaleHotelLayout.Origin)];
         private Transform upscaleBuilding, upscaleLift, upscaleLeft, upscaleRight;
         private readonly Transform[] upscaleDoors = new Transform[UpscaleHotelLayout.RoomCount];
         private readonly GameObject[] upscaleFurnishings = new GameObject[UpscaleHotelLayout.RoomCount];

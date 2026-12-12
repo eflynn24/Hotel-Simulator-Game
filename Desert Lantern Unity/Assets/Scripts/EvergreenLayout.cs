@@ -7,8 +7,8 @@ namespace DesertLantern
         public const string Name = "Evergreen Lodge & Suites";
         public const int RoomCount = 44;
         public const float FloorHeight = 3.35f, West = -27, East = 27, Front = -13, Rear = 14, Hall = 3.65f;
-        public static readonly Vector3 Origin = new(858, 1.35f, 82);
-        public static readonly Vector3[] Drive = { new(849, 0, 13), new(856, 0, 25), new(858, 0, 36), new(858, 0, 48) };
+        public static readonly Vector3 Origin = new(655, 1.35f, 225);
+        public static readonly Vector3[] Drive = { new(640, 0, 146), new(646, 0, 168), new(654, 0, 190), new(655, 0, 209.8f) };
         public static readonly Vector3 Spawn = new(0, 0, -10.8f);
         internal static readonly Vector3 Desk = new(4.8f, 0, -5.7f), Lift = new(29, 0, 3.65f);
         internal static float StairCenter(int flight) => flight == 0 ? -29.96f : -28.03f;

@@ -16,8 +16,7 @@ namespace DesertLantern
             PrepareCityFinishes();
             foreach (CityBusinessSite business in CityBusinessLayout.Sites)
             {
-                if (business.Position.x < terrain.transform.position.x ||
-                    business.Position.x >= terrain.transform.position.x + terrain.terrainData.size.x)
+                if (!OwnsRoadSegment(terrain, business.Position))
                     continue;
                 var position = business.Position;
                 position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
@@ -26,8 +25,7 @@ namespace DesertLantern
             }
             BuildShoppingCenterParking(terrain, parent);
             BuildDistrictWayfinding(terrain, parent);
-            if (ForestRegion.LakeCenter.x - 94 >= terrain.transform.position.x &&
-                ForestRegion.LakeCenter.x + 94 < terrain.transform.position.x + terrain.terrainData.size.x)
+            if (ForestRegion.TileAt(ForestRegion.LakeCenter) == ForestRegion.TileAt(terrain.transform.position))
             {
                 cityLake ??= Surface(new Color32(75, 137, 151, 224), .02f, 8, .84f, .04f);
                 var center = ForestRegion.LakeCenter;
@@ -260,22 +258,20 @@ namespace DesertLantern
 
         private void BuildShoppingCenterParking(Terrain terrain, Transform parent)
         {
-            float tileStart = terrain.transform.position.x;
-            float tileEnd = tileStart + terrain.terrainData.size.x;
-            float start = Mathf.Max(1580, tileStart), end = Mathf.Min(1860, tileEnd);
-            if (end <= start) return;
+            if (!CityBusinessLayout.TryGet("evergreen-mall", out CityBusinessSite mall) ||
+                ForestRegion.TileAt(mall.Position + Vector3.back * 50) != ForestRegion.TileAt(terrain.transform.position)) return;
             cityAsphalt ??= Surface(new Color32(67, 73, 69, 255), .16f, 18, .12f);
-            float centerX = (start + end) * .5f;
-            float ground = terrain.SampleHeight(new Vector3(centerX, 0, 91)) + terrain.transform.position.y;
-            RiversideBox(parent, "Galleria shared parking field", centerX, ground + .035f, 91, end - start, .07f, 84, cityAsphalt, GroundLayer);
-            for (float x = start + 3; x < end - 2; x += 6)
+            float centerX = mall.Position.x;
+            float centerZ = mall.Position.z - mall.Footprint.y * .5f - 25;
+            float ground = terrain.SampleHeight(new Vector3(centerX, 0, centerZ)) + terrain.transform.position.y;
+            RiversideBox(parent, "Galleria shared parking field", centerX, ground + .035f, centerZ,
+                280, .07f, 50, cityAsphalt, GroundLayer);
+            for (float x = centerX - 135; x < centerX + 135; x += 6)
             {
-                bool mallBay = x >= 1665 && x <= 1755;
-                bool westStoreBay = x >= 1614 && x <= 1642;
-                bool eastStoreBay = x >= 1798 && x <= 1826;
-                if (mallBay || westStoreBay || eastStoreBay) continue;
-                RiversideBox(parent, "Galleria parking stall line", x, ground + .085f, 53, .065f, .025f, 4.4f, cityGold);
-                RiversideBox(parent, "Galleria parking stall line", x, ground + .085f, 124, .065f, .025f, 4.4f, cityGold);
+                RiversideBox(parent, "Galleria parking stall line", x, ground + .085f, centerZ - 13,
+                    .065f, .025f, 4.4f, cityGold);
+                RiversideBox(parent, "Galleria parking stall line", x, ground + .085f, centerZ + 13,
+                    .065f, .025f, 4.4f, cityGold);
             }
         }
 
@@ -283,14 +279,13 @@ namespace DesertLantern
         {
             (string name, Vector3 position, float width)[] signs =
             {
-                ("REAL ESTATE DISTRICT", new Vector3(1084, 0, -56), 14f),
-                ("COMMERCIAL PARK", new Vector3(1638, 0, -59), 13f),
-                ("SHOPPING DISTRICT", new Vector3(1590, 0, 39), 13f)
+                ("REAL ESTATE DISTRICT", new Vector3(405, 0, 185), 14f),
+                ("COMMERCIAL PARK", new Vector3(270, 0, 190), 13f),
+                ("SHOPPING DISTRICT", new Vector3(920, 0, 245), 13f)
             };
             foreach (var sign in signs)
             {
-                if (sign.position.x < terrain.transform.position.x ||
-                    sign.position.x >= terrain.transform.position.x + terrain.terrainData.size.x) continue;
+                if (!OwnsRoadSegment(terrain, sign.position)) continue;
                 Vector3 position = sign.position;
                 float ground = terrain.SampleHeight(position) + terrain.transform.position.y;
                 position.y = ground + 2.3f;

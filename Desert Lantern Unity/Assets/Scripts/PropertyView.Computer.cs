@@ -261,9 +261,11 @@ namespace DesertLantern
                 $"Cash ${service.Cash}    ·    ${MotelService.StaffWage}/day per employee");
             if (service.GuidedFirstDay)
                 DrawFittedText(new Rect(x, panel.y + 137 * scale, width, 24 * scale),
-                    service.FirstDayStep == FirstDay.HireHousekeeper
-                        ? "Tutorial mode · housekeeper hiring opens at 7:00 PM."
-                        : "Unavailable During Tutorial · hiring opens at 7:00 PM.", label);
+                    service.FirstDayStep == FirstDay.HireBellhop
+                        ? "Tutorial mode · hire the bellhop before opening for guests."
+                        : service.FirstDayStep == FirstDay.HireHousekeeper
+                            ? "Tutorial mode · housekeeper hiring opens at 7:00 PM."
+                            : "Unavailable During Tutorial · the required role unlocks with its objective.", label);
             var viewport = new Rect(x, panel.y + (service.GuidedFirstDay ? 166 : 145) * scale, width,
                 (service.GuidedFirstDay ? 249 : 270) * scale);
             float rowWidth = width - 29 * scale;
@@ -274,6 +276,8 @@ namespace DesertLantern
             {
                 float y = role * 56 * scale;
                 bool hired = service.StaffHired(role);
+                bool tutorialBellhop = service.GuidedFirstDay && role == (int)StaffRole.Bellhop &&
+                    service.FirstDayStep == FirstDay.HireBellhop;
                 DeskFrame(new Rect(x, y, width, 51 * scale), DeskSurface, DeskTrim, 4 * scale, scale);
                 DrawFittedText(new Rect(x + 8 * scale, y, width - 280 * scale, 28 * scale), StaffNames[role], detail);
                 string assignment = CountyPortfolio.Duties[role];
@@ -286,19 +290,22 @@ namespace DesertLantern
                 assignment += $" · Hire ${MotelService.BellhopCost} · ${MotelService.StaffWage}/day";
                 DrawFittedText(new Rect(x + 8 * scale, y + 27 * scale, width - 280 * scale, 20 * scale), assignment, label);
                 DrawFittedText(new Rect(x + width - 272 * scale, y, 92 * scale, 34 * scale),
-                    service.GuidedFirstDay && !(role == (int)StaffRole.Housekeeper && service.FirstDayStep == FirstDay.HireHousekeeper)
+                    service.GuidedFirstDay && !tutorialBellhop &&
+                    !(role == (int)StaffRole.Housekeeper && service.FirstDayStep == FirstDay.HireHousekeeper)
                         ? "Unavailable" : hired ? "On staff" : "Vacancy", label);
                 bool canConfigure = !service.GuidedFirstDay;
                 bool canHireTutorialHousekeeper = service.GuidedFirstDay &&
                     service.FirstDayStep == FirstDay.HireHousekeeper && role == (int)StaffRole.Housekeeper && !hired &&
                     service.ClockMinute >= service.ClockMinute / MotelService.MinutesPerDay * MotelService.MinutesPerDay + 19 * 60;
+                bool canHireTutorialBellhop = tutorialBellhop && !hired;
                 GUI.enabled = canConfigure && hired;
                 if (DrawButton(new Rect(x + width - 174 * scale, y, 84 * scale, 34 * scale),
                     service.StaffUrgentOnly(role) ? "Urgent only" : "All tasks"))
                     RequestOperations(StaffAction, new Vector3(role, 1, 0));
-                GUI.enabled = canConfigure && (hired || service.Cash >= MotelService.BellhopCost) || canHireTutorialHousekeeper;
+                GUI.enabled = canConfigure && (hired || service.Cash >= MotelService.BellhopCost) ||
+                    canHireTutorialHousekeeper || canHireTutorialBellhop;
                 if (BookingButton(new Rect(x + width - 84 * scale, y, 81 * scale, 34 * scale),
-                    canHireTutorialHousekeeper ? "Hire $55" : service.GuidedFirstDay && service.FirstDayStep == FirstDay.HireHousekeeper && role == (int)StaffRole.Housekeeper
+                    canHireTutorialHousekeeper || canHireTutorialBellhop ? "Hire $55" : service.GuidedFirstDay && service.FirstDayStep == FirstDay.HireHousekeeper && role == (int)StaffRole.Housekeeper
                         ? "Available at 7 PM" : service.GuidedFirstDay ? "Unavailable" :
                         hired ? "Dismiss" : $"Hire ${MotelService.BellhopCost}", hired ? DeskDanger : DeskPriority))
                     RequestOperations(StaffAction, new Vector3(role, 0, 0));

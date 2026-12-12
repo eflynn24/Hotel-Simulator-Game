@@ -425,7 +425,15 @@ namespace DesertLantern
             Save();
         }
 
-        internal static readonly Vector3 PoliceStation = new(1512, 0, 95);
+        internal static Vector3 PoliceStation
+        {
+            get
+            {
+                if (!CityBusinessLayout.TryGet("regional-police", out CityBusinessSite site))
+                    return new Vector3(700, 0, 291.3f);
+                return site.Position + Vector3.back * (site.Footprint.y * .5f + 2.2f);
+            }
+        }
 
         private static int PoliceEtaMinutes(Vector3 incident) =>
             Mathf.Clamp(15 + Mathf.CeilToInt(Vector3.Distance(PoliceStation, incident) / 10f), 15, 240);
@@ -465,13 +473,9 @@ namespace DesertLantern
             ResolvePoliceResponse(crime);
         }
 
-        public static Vector3 PoliceArrivalPosition(PropertyId property) => property switch
-        {
-            PropertyId.BudgetHotel => new Vector3(532, 0, -28),
-            PropertyId.BusinessHotel => new Vector3(858, 0, 48),
-            PropertyId.LuxuryHotel => new Vector3(1350, 0, 38),
-            _ => new Vector3(8.4f, 0, -13.5f)
-        };
+        public static Vector3 PoliceArrivalPosition(PropertyId property) =>
+            RegionalWorldLocations.TryGetProperty(property, out RegionalLocation location)
+                ? location.AccessPoint : new Vector3(8.4f, 0, -13.5f);
 
         private static Vector3 CrimeScenePosition(PropertyId property) => property switch
         {

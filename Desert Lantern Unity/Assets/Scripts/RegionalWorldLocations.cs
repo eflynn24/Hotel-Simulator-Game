@@ -45,8 +45,8 @@ namespace DesertLantern
 
         // These are the traversable regional bounds used by ForestRegion.Clamp and the road tiles.
         // Keep the county map in the same X/Z orientation as the live minimap (X east, Z north).
-        public static readonly Vector2 CountyWorldMinimum = new(-160f, -151f);
-        public static readonly Vector2 CountyWorldMaximum = new(ForestRegion.End, 160f);
+        public static readonly Vector2 CountyWorldMinimum = new(-160f, ForestRegion.MinZ);
+        public static readonly Vector2 CountyWorldMaximum = new(ForestRegion.End, ForestRegion.MaxZ);
 
         public static IReadOnlyList<CityDistrict> Districts => districts;
         public static IReadOnlyList<IReadOnlyList<Vector3>> RoadRoutes => roadRoutes;

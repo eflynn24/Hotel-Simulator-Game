@@ -95,7 +95,7 @@ namespace DesertLantern
             for (int index = 1; index < route.Count; index += 2)
             {
                 var point = route[index] + RoadSide(route, index) * 8.5f;
-                if (!OwnsRoadSegment(terrain, point.x) || ForestRegion.NearJunction(point))
+                if (!OwnsRoadSegment(terrain, point) || ForestRegion.NearJunction(point))
                     continue;
                 Place("PowerPole", point, Vector3.one * .84f, 0);
             }
@@ -104,12 +104,12 @@ namespace DesertLantern
             for (int index = 1; index < boulevard.Count; index += 3)
             {
                 Vector3 point = boulevard[index] + RoadSide(boulevard, index) * 6.5f;
-                if (!OwnsRoadSegment(terrain, point.x) || ForestRegion.NearJunction(point))
+                if (!OwnsRoadSegment(terrain, point) || ForestRegion.NearJunction(point))
                     continue;
                 Place("ParkingLight", point, new Vector3(.62f, .58f, .62f), 0);
             }
 
-            if (!OwnsRoadSegment(terrain, ForestRegion.Hotel.x))
+            if (!OwnsRoadSegment(terrain, ForestRegion.Hotel))
                 return;
             for (int side = -1; side <= 1; side += 2)
                 for (int row = 0; row < 2; row++)
@@ -135,8 +135,14 @@ namespace DesertLantern
             }
         }
 
-        private static bool OwnsRoadSegment(Terrain terrain, float x) => terrain == null ||
-            x >= terrain.transform.position.x && x < terrain.transform.position.x + terrain.terrainData.size.x;
+        private static bool OwnsRoadSegment(Terrain terrain, Vector3 point)
+        {
+            if (terrain == null) return true;
+            Vector3 minimum = terrain.transform.position;
+            Vector3 size = terrain.terrainData.size;
+            return point.x >= minimum.x && point.x < minimum.x + size.x &&
+                point.z >= minimum.z && point.z < minimum.z + size.z;
+        }
 
         private void BuildTiledRoad(string name, IReadOnlyList<Vector3> controls, float width,
             Material material, bool addCollider, Terrain terrain = null, Transform parent = null)
@@ -154,7 +160,7 @@ namespace DesertLantern
                 Vector3 start = samples[i], end = samples[i+1];
                 Vector3 a = RoadSide(samples, i) * (width * .5f);
                 Vector3 b = RoadSide(samples, i+1) * (width * .5f);
-                if (OwnsRoadSegment(terrain, (start.x + end.x) * .5f))
+                if (OwnsRoadSegment(terrain, (start + end) * .5f))
                     AddRoadQuad(Tile(tiles, (start + end) * .5f), RoadPoint(start+a,lift,terrain),
                     RoadPoint(start-a,lift,terrain), RoadPoint(end+b,lift,terrain), RoadPoint(end-b,lift,terrain), distance, parent);
                 distance += Vector3.Distance(start,end);
@@ -176,7 +182,7 @@ namespace DesertLantern
                 Vector3 mid = (a + b) * .5f;
                 bool junction = terrain != null ? ForestRegion.NearJunction(mid) :
                     nativeForestWorld && ForestLayout.DriveDistance(mid.x, mid.z) < 6f;
-                if (OwnsRoadSegment(terrain, mid.x) && (!junction || offset < 0))
+                if (OwnsRoadSegment(terrain, mid) && (!junction || offset < 0))
                 {
                     if (continuous)
                         AddLine(a,b,left,right,offset,distance);

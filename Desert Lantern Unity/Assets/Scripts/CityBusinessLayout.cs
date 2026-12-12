@@ -35,50 +35,50 @@ namespace DesertLantern
         private static readonly Color Property = new Color32(80, 111, 92, 255);
         public static readonly CityBusinessSite[] Sites =
         {
-            Site("rural-diner", "Roadside Diner", "Restaurant", CityDistrict.RuralOutskirts, 262, 18, 14, 12, 940, Restaurant),
-            Site("rural-fuel", "Pine Ridge Fuel", "Fuel station", CityDistrict.RuralOutskirts, 330, 17, 15, 13, 1260, Fuel),
-            Site("corner-store", "Corner Store", "Retail", CityDistrict.RuralOutskirts, 263, 53, 13, 12, 720, Retail),
-            Site("local-tavern", "Local Tavern", "Bar", CityDistrict.RuralOutskirts, 334, 52, 13, 12, 980, Bar),
+            Site("rural-diner", "Roadside Diner", "Restaurant", CityDistrict.RuralOutskirts, 220, -112, 14, 12, 940, Restaurant),
+            Site("rural-fuel", "Pine Ridge Fuel", "Fuel station", CityDistrict.RuralOutskirts, 305, -112, 15, 13, 1260, Fuel),
+            Site("corner-store", "Corner Store", "Retail", CityDistrict.RuralOutskirts, 220, -68, 13, 12, 720, Retail),
+            Site("local-tavern", "Local Tavern", "Bar", CityDistrict.RuralOutskirts, 305, -68, 13, 12, 980, Bar),
 
-            Site("family-diner", "Family Diner", "Restaurant", CityDistrict.Suburban, 576, 60, 16, 14, 1680, Restaurant),
-            Site("suburban-market", "Gas & Mini Mart", "Fuel and convenience", CityDistrict.Suburban, 680, 60, 18, 14, 2180, Fuel),
-            Site("grocery-store", "Grocery Store", "Retail", CityDistrict.Suburban, 576, 104, 18, 14, 2360, Retail),
-            Site("neighborhood-bar", "Neighborhood Bar", "Bar", CityDistrict.Suburban, 681, 104, 15, 13, 1870, Bar),
+            Site("family-diner", "Family Diner", "Restaurant", CityDistrict.Suburban, 378, 18, 16, 14, 1680, Restaurant),
+            Site("suburban-market", "Gas & Mini Mart", "Fuel and convenience", CityDistrict.Suburban, 475, 18, 18, 14, 2180, Fuel),
+            Site("grocery-store", "Grocery Store", "Retail", CityDistrict.Suburban, 378, 62, 18, 14, 2360, Retail),
+            Site("neighborhood-bar", "Neighborhood Bar", "Bar", CityDistrict.Suburban, 475, 62, 15, 13, 1870, Bar),
 
-            Site("real-estate-office", "Evergreen Realty", "Real estate office", CityDistrict.RealEstate, 1085, -11, 18, 14, 3450, Property),
-            Site("commercial-brokerage", "Commercial Property Group", "Commercial brokerage office", CityDistrict.RealEstate, 1130, -11, 20, 14, 4720, Property),
-            Site("property-management-office", "Evergreen Property Management", "Property management office", CityDistrict.RealEstate, 1175, -11, 21, 14, 3980, Property),
-            Site("investment-office", "Northwood Investment Partners", "Investment office", CityDistrict.RealEstate, 1220, -11, 19, 14, 5190, Property),
+            Site("real-estate-office", "Evergreen Realty", "Real estate office", CityDistrict.RealEstate, 355, 225, 18, 14, 3450, Property),
+            Site("commercial-brokerage", "Commercial Property Group", "Commercial brokerage office", CityDistrict.RealEstate, 415, 225, 20, 14, 4720, Property),
+            Site("property-management-office", "Evergreen Property Management", "Property management office", CityDistrict.RealEstate, 475, 225, 21, 14, 3980, Property),
+            Site("investment-office", "Northwood Investment Partners", "Investment office", CityDistrict.RealEstate, 355, 280, 19, 14, 5190, Property),
 
-            Site("evergreen-bistro", "Bistro & Café", "Restaurant", CityDistrict.MainStreet, 925, 34, 15, 12, 2250, Restaurant),
-            Site("main-retail", "Main Street Shops", "Retail", CityDistrict.MainStreet, 1006, 35, 18, 12, 2860, Retail),
-            Site("sports-bar", "Sports Bar", "Bar", CityDistrict.MainStreet, 925, 72, 16, 12, 2490, Bar),
-            Site("evergreen-bakery", "Evergreen Bakery", "Restaurant", CityDistrict.MainStreet, 1008, 73, 14, 12, 2110, Restaurant),
+            Site("evergreen-bistro", "Bistro & Café", "Restaurant", CityDistrict.MainStreet, 535, 25, 15, 12, 2250, Restaurant),
+            Site("main-retail", "Main Street Shops", "Retail", CityDistrict.MainStreet, 605, 25, 18, 12, 2860, Retail),
+            Site("sports-bar", "Sports Bar", "Bar", CityDistrict.MainStreet, 535, 70, 16, 12, 2490, Bar),
+            Site("evergreen-bakery", "Evergreen Bakery", "Restaurant", CityDistrict.MainStreet, 605, 70, 14, 12, 2110, Restaurant),
 
-            Site("fine-dining", "Fine Dining", "Restaurant", CityDistrict.CityCenter, 1460, 43, 17, 14, 6850, Restaurant),
-            Site("cocktail-lounge", "Cocktail Lounge", "Bar", CityDistrict.CityCenter, 1550, 44, 17, 14, 6380, Bar),
-            Site("department-store", "Department Store", "Retail", CityDistrict.CityCenter, 1460, 94, 23, 16, 9200, Retail),
-            Site("office-complex", "Office Complex", "Commercial services", CityDistrict.CityCenter, 1553, 96, 23, 16, 8450, Service),
+            Site("fine-dining", "Fine Dining", "Restaurant", CityDistrict.CityCenter, 680, 175, 17, 14, 6850, Restaurant),
+            Site("cocktail-lounge", "Cocktail Lounge", "Bar", CityDistrict.CityCenter, 760, 175, 17, 14, 6380, Bar),
+            Site("department-store", "Department Store", "Retail", CityDistrict.CityCenter, 680, 230, 23, 16, 9200, Retail),
+            Site("office-complex", "Office Complex", "Commercial services", CityDistrict.CityCenter, 760, 230, 23, 16, 8450, Service),
 
-            Site("travel-center", "Highway Travel Center", "Fuel and convenience", CityDistrict.CommercialPark, 1645, -22, 22, 16, 7800, Fuel),
-            Site("warehouse", "Distribution Warehouse", "Commercial services", CityDistrict.CommercialPark, 1705, -22, 25, 18, 8800, Service),
-            Site("supermarket", "Evergreen Supermarket", "Retail", CityDistrict.CommercialPark, 1645, 28, 25, 18, 11400, Retail),
-            Site("auto-service", "Auto Service & Wash", "Automotive", CityDistrict.CommercialPark, 1705, 28, 22, 17, 10200, Service),
+            Site("travel-center", "Highway Travel Center", "Fuel and convenience", CityDistrict.CommercialPark, 220, 230, 22, 16, 7800, Fuel),
+            Site("warehouse", "Distribution Warehouse", "Commercial services", CityDistrict.CommercialPark, 320, 230, 25, 18, 8800, Service),
+            Site("supermarket", "Evergreen Supermarket", "Retail", CityDistrict.CommercialPark, 220, 295, 25, 18, 11400, Retail),
+            Site("auto-service", "Auto Service & Wash", "Automotive", CityDistrict.CommercialPark, 320, 295, 22, 17, 10200, Service),
 
-            Site("clothing-store", "Evergreen Outfitters", "Retail", CityDistrict.Shopping, 1628, 73, 23, 17, 5800, Retail),
-            Site("evergreen-mall", "Evergreen Galleria", "Shopping mall", CityDistrict.Shopping, 1710, 85, 84, 50, 38400, Property),
-            Site("electronics-store", "Northwood Electronics", "Retail", CityDistrict.Shopping, 1628, 114, 23, 17, 7450, Retail),
-            Site("home-goods-store", "Evergreen Home & Living", "Retail", CityDistrict.Shopping, 1812, 73, 24, 18, 6950, Retail),
-            Site("food-court-grill", "Galleria Food Court", "Restaurant", CityDistrict.Shopping, 1812, 114, 24, 18, 4320, Restaurant),
+            Site("clothing-store", "Evergreen Outfitters", "Retail", CityDistrict.Shopping, 850, 275, 23, 17, 5800, Retail),
+            Site("evergreen-mall", "Evergreen Galleria", "Shopping mall", CityDistrict.Shopping, 960, 310, 84, 50, 38400, Property),
+            Site("electronics-store", "Northwood Electronics", "Retail", CityDistrict.Shopping, 850, 345, 23, 17, 7450, Retail),
+            Site("home-goods-store", "Evergreen Home & Living", "Retail", CityDistrict.Shopping, 1070, 275, 24, 18, 6950, Retail),
+            Site("food-court-grill", "Galleria Food Court", "Restaurant", CityDistrict.Shopping, 1070, 345, 24, 18, 4320, Restaurant),
 
-            Site("regional-police", "Evergreen County Police Station", "Public safety", CityDistrict.CityCenter, 1512, 112, 23, 19, 0, Service, true),
-            Site("security-operations", "County Security Operations Center", "Security operations", CityDistrict.Shopping, 1812, 134, 25, 16, 0, Property, true),
-            Site("county-courthouse", "County Courthouse & Municipal Offices", "Civic offices", CityDistrict.CityCenter, 1462, -18, 22, 17, 0, Service, true),
-            Site("county-insurance", "Pine & County Insurance", "Insurance agency", CityDistrict.RealEstate, 1152, -11, 20, 16, 0, Property, true),
+            Site("regional-police", "Evergreen County Police Station", "Public safety", CityDistrict.CityCenter, 700, 303, 23, 19, 0, Service, true),
+            Site("security-operations", "County Security Operations Center", "Security operations", CityDistrict.Shopping, 1070, 390, 25, 16, 0, Property, true),
+            Site("county-courthouse", "County Courthouse & Municipal Offices", "Civic offices", CityDistrict.CityCenter, 770, 303, 22, 17, 0, Service, true),
+            Site("county-insurance", "Pine & County Insurance", "Insurance agency", CityDistrict.RealEstate, 415, 280, 20, 16, 0, Property, true),
 
-            Site("premium-dining", "Premium Dining", "Restaurant", CityDistrict.Lakeside, 1940, 37, 19, 15, 11600, Restaurant),
-            Site("lakeside-boutique", "Lakeside Boutique", "Retail", CityDistrict.Lakeside, 2015, 43, 17, 14, 10800, Retail),
-            Site("resort-spa", "Resort & Spa", "Wellness and leisure", CityDistrict.Lakeside, 1950, 96, 24, 18, 16800, Service)
+            Site("premium-dining", "Premium Dining", "Restaurant", CityDistrict.Lakeside, 960, 75, 19, 15, 11600, Restaurant),
+            Site("lakeside-boutique", "Lakeside Boutique", "Retail", CityDistrict.Lakeside, 1050, 75, 17, 14, 10800, Retail),
+            Site("resort-spa", "Resort & Spa", "Wellness and leisure", CityDistrict.Lakeside, 990, 225, 24, 18, 16800, Service)
         };
 
         private static CityBusinessSite Site(string id, string name, string type, CityDistrict district,
@@ -113,6 +113,6 @@ namespace DesertLantern
         }
 
         public static float ShoppingLotEdge(float x, float z) =>
-            Mathf.Max(Mathf.Abs(x - 1720f) - 140f, Mathf.Abs(z - 91f) - 42f);
+            Mathf.Max(Mathf.Abs(x - 960f) - 140f, Mathf.Abs(z - 260f) - 43f);
     }
 }
