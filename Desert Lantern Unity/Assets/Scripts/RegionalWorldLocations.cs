@@ -7,19 +7,22 @@ namespace DesertLantern
     internal readonly struct RegionalLocation
     {
         public readonly string Id, Name, Classification;
-        public readonly Vector3 Position, AccessPoint;
+        public readonly Vector3 Position, AccessPoint, EntrancePoint, ParkingPoint;
         public readonly Vector2 Footprint;
         public readonly CityDistrict District;
         public readonly bool Hotel, PublicFacility;
 
         public RegionalLocation(string id, string name, string classification, Vector3 position,
-            Vector3 accessPoint, Vector2 footprint, CityDistrict district, bool hotel, bool publicFacility)
+            Vector3 accessPoint, Vector2 footprint, CityDistrict district, bool hotel, bool publicFacility,
+            Vector3? entrancePoint = null, Vector3? parkingPoint = null)
         {
             Id = id;
             Name = name;
             Classification = classification;
             Position = position;
             AccessPoint = accessPoint;
+            EntrancePoint = entrancePoint ?? accessPoint;
+            ParkingPoint = parkingPoint ?? accessPoint;
             Footprint = footprint;
             District = district;
             Hotel = hotel;
@@ -39,6 +42,11 @@ namespace DesertLantern
         private static List<RouteNode> roadGraph;
         private static readonly CityDistrict[] districts = (CityDistrict[])Enum.GetValues(typeof(CityDistrict));
         private static readonly IReadOnlyList<IReadOnlyList<Vector3>> roadRoutes = BuildRoadRoutes();
+
+        // These are the traversable regional bounds used by ForestRegion.Clamp and the road tiles.
+        // Keep the county map in the same X/Z orientation as the live minimap (X east, Z north).
+        public static readonly Vector2 CountyWorldMinimum = new(-160f, -151f);
+        public static readonly Vector2 CountyWorldMaximum = new(ForestRegion.End, 160f);
 
         public static IReadOnlyList<CityDistrict> Districts => districts;
         public static IReadOnlyList<IReadOnlyList<Vector3>> RoadRoutes => roadRoutes;
@@ -99,9 +107,11 @@ namespace DesertLantern
                 return false;
             }
 
+            Vector3 entrance = site.Position + Vector3.back * (site.Footprint.y * .5f + .12f);
+            Vector3 parking = site.Position + Vector3.back * (site.Footprint.y * .5f + 7f);
             Vector3 access = site.Position + Vector3.back * (site.Footprint.y * .5f + 2.2f);
             location = new RegionalLocation(site.Id, site.Name, site.Classification, site.Position,
-                access, site.Footprint, site.District, false, site.PublicFacility);
+                access, site.Footprint, site.District, false, site.PublicFacility, entrance, parking);
             return true;
         }
 
@@ -147,39 +157,64 @@ namespace DesertLantern
             foreach (CityBusinessSite site in CityBusinessLayout.Sites)
             {
                 if (site.District != district) continue;
-                Vector2 half = site.Footprint * .5f;
+                Vector2 half = site.Footprint * .5f + Vector2.one * 13f;
                 minimum = Vector2.Min(minimum, new Vector2(site.Position.x - half.x, site.Position.z - half.y));
                 maximum = Vector2.Max(maximum, new Vector2(site.Position.x + half.x, site.Position.z + half.y));
+                found = true;
+            }
+            foreach (CountyPortfolio.PropertyOffer offer in CountyPortfolio.Offers)
+            {
+                if (!TryGetProperty(offer.Id, out RegionalLocation property) || property.District != district)
+                    continue;
+                Vector2 half = property.Footprint * .5f + Vector2.one * 13f;
+                minimum = Vector2.Min(minimum, new Vector2(property.Position.x - half.x, property.Position.z - half.y));
+                maximum = Vector2.Max(maximum, new Vector2(property.Position.x + half.x, property.Position.z + half.y));
                 found = true;
             }
             return found;
         }
 
-        public static Vector2 CountyPoint(Vector3 world) => new(
-            .28f + (world.z + 160f) / 350f * .45f,
-            .90f - (world.x + 160f) / 2400f * .80f);
+        public static Vector2 CountyPoint(Vector3 world)
+        {
+            float x = Mathf.InverseLerp(CountyWorldMinimum.x, CountyWorldMaximum.x, world.x);
+            float z = Mathf.InverseLerp(CountyWorldMinimum.y, CountyWorldMaximum.y, world.z);
+            return new Vector2(x, 1f - z);
+        }
 
         public static bool MatchesFilter(RegionalLocation location, int filter, CountyPortfolio portfolio)
         {
             if (filter == 0) return true;
             if (filter == 1) return location.Hotel;
-            if (filter == 2) return location.Classification.IndexOf("retail", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("mall", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("shopping", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (filter == 3) return location.Classification.IndexOf("restaurant", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            if (filter == 2) return location.Classification.IndexOf("restaurant", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 location.Classification.IndexOf("bar", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("cafe", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (filter == 4) return location.PublicFacility || location.Classification.IndexOf("service", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("cafe", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("dining", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (filter == 3) return location.Classification.IndexOf("fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("gas", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (filter == 4) return location.Classification.IndexOf("retail", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("mall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("shopping", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("supermarket", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("grocery", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (filter == 5) return location.PublicFacility || location.Classification.IndexOf("service", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 location.Classification.IndexOf("automotive", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("real estate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                location.Classification.IndexOf("office", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (location.Hotel)
+                location.Classification.IndexOf("warehouse", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (filter == 6) return location.Classification.IndexOf("real estate", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("property", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("insurance", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("office", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("brokerage", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                location.Classification.IndexOf("investment", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (filter == 7)
             {
-                int slot = CountyPortfolio.MapSlot(Enum.Parse<PropertyId>(location.Id.Substring("property:".Length)));
-                return slot >= 0 && portfolio.Owned(slot);
+                if (location.Hotel)
+                {
+                    int slot = CountyPortfolio.MapSlot(Enum.Parse<PropertyId>(location.Id.Substring("property:".Length)));
+                    return slot >= 0 && portfolio.Owned(slot);
+                }
+                return portfolio.CityOwned(location.Id);
             }
-            return portfolio.CityOwned(location.Id);
+            return false;
         }
 
         public static List<Vector3> BuildRoadRoute(Vector3 start, Vector3 destination)

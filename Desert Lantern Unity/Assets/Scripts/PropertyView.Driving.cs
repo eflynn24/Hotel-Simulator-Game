@@ -546,19 +546,21 @@ namespace DesertLantern
             float nearestDistance = 55f * 55f;
             foreach (RegionalLocation location in RegionalWorldLocations.All())
             {
-                float distance = (location.AccessPoint - center).sqrMagnitude;
+                Vector3 access = Driving ? location.ParkingPoint : location.EntrancePoint;
+                float distance = (access - center).sqrMagnitude;
                 if (distance >= nearestDistance) continue;
                 nearest = location;
                 nearestDistance = distance;
             }
             foreach (RegionalLocation location in RegionalWorldLocations.All())
             {
-                if ((location.AccessPoint - center).sqrMagnitude > 105 * 105) continue;
+                Vector3 access = Driving ? location.ParkingPoint : location.EntrancePoint;
+                if ((access - center).sqrMagnitude > 105 * 105) continue;
                 Color tint = location.Hotel ? new Color32(231, 191, 109, 255) : location.PublicFacility
                     ? new Color32(115, 176, 210, 255) : Campaign.CityOwned(location.Id)
                         ? new Color32(106, 181, 118, 255) : CityBusinessLayout.TryGet(location.Id, out CityBusinessSite site)
                             ? site.SignColor : new Color32(178, 203, 168, 255);
-                DrawRegionalMapMarker(map, scale, location.AccessPoint, location.Name, tint,
+                DrawRegionalMapMarker(map, scale, access, location.Name, tint,
                     location.Id == nearest.Id && nearestDistance < 55f * 55f);
             }
         }

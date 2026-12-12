@@ -10,6 +10,7 @@ namespace DesertLantern
         private Vector3 lastWaypointRouteOrigin;
         private float waypointStallTime;
         private bool waypointNeedsRepath;
+        private bool waypointRouteDriving;
 
         private bool HasWaypoint => !string.IsNullOrEmpty(Campaign.WaypointId);
 
@@ -25,7 +26,8 @@ namespace DesertLantern
 
             activeWaypointId = location.Id;
             waypointDisplayRoute.Clear();
-            waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(caretaker.Position, location.AccessPoint));
+            waypointRouteDriving = Driving;
+            waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(caretaker.Position, WaypointTarget(location)));
             lastWaypointRouteOrigin = caretaker.Position;
             waypointNeedsRepath = false;
             waypointStallTime = 0;
@@ -54,8 +56,10 @@ namespace DesertLantern
             }
             if (activeWaypointId != location.Id)
                 StartWaypointRoute();
+            else if (waypointRouteDriving != Driving)
+                StartWaypointRoute();
 
-            float distance = MotelWalker.Distance(caretaker.Position, location.AccessPoint);
+            float distance = MotelWalker.Distance(caretaker.Position, WaypointTarget(location));
             if (distance <= 7.5f)
             {
                 Campaign.ClearWaypoint();
@@ -85,7 +89,7 @@ namespace DesertLantern
                 if (Driving)
                 {
                     waypointDisplayRoute.Clear();
-                    waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(caretaker.Position, location.AccessPoint));
+                    waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(caretaker.Position, WaypointTarget(location)));
                     lastWaypointRouteOrigin = caretaker.Position;
                     waypointStallTime = 0;
                     return;
@@ -108,7 +112,7 @@ namespace DesertLantern
             if (!HasWaypoint || !RegionalWorldLocations.TryGet(Campaign.WaypointId, out RegionalLocation location))
                 return 0;
             if (waypointDisplayRoute.Count < 2)
-                return MotelWalker.Distance(caretaker.Position, location.AccessPoint);
+                return MotelWalker.Distance(caretaker.Position, WaypointTarget(location));
             Vector2 player = new(caretaker.Position.x, caretaker.Position.z);
             int segment = 1;
             Vector3 nearest = waypointDisplayRoute[0];
@@ -155,7 +159,8 @@ namespace DesertLantern
                 MotelWalker.Distance(center, lastWaypointRouteOrigin) > 24f)
             {
                 waypointDisplayRoute.Clear();
-                waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(center, location.AccessPoint));
+                waypointRouteDriving = Driving;
+                waypointDisplayRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(center, WaypointTarget(location)));
                 lastWaypointRouteOrigin = center;
             }
 
@@ -167,7 +172,7 @@ namespace DesertLantern
                 DrawHudLine(previous, next, map, 3.5f * scale, new Color32(86, 221, 231, 255));
                 previous = next;
             }
-            Vector2 destination = MinimapPoint(map, center, location.AccessPoint);
+            Vector2 destination = MinimapPoint(map, center, WaypointTarget(location));
             if (map.Contains(destination))
             {
                 DrawPanelFill(new Rect(destination.x - 9.5f * scale, destination.y - 9.5f * scale,
@@ -181,6 +186,8 @@ namespace DesertLantern
                     78 * scale, 15 * scale), location.Name, navigationSectionStyle);
             }
         }
+
+        private Vector3 WaypointTarget(RegionalLocation location) => Driving ? location.ParkingPoint : location.EntrancePoint;
 
         private Vector2 MinimapPoint(Rect map, Vector3 center, Vector3 world)
         {

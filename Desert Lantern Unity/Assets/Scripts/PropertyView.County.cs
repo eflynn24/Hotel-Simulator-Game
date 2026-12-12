@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,30 +10,65 @@ namespace DesertLantern
         private static CountyPortfolio Campaign => campaign ??= CountyPortfolio.Load();
 
         private static readonly Color CountyGold = new Color32(227, 190, 119, 255);
-        private static readonly Color CountyInk = new Color32(20, 28, 30, 244);
-        private static readonly Color CountyPaper = new Color32(245, 228, 194, 255);
-        private static readonly Color CountyGreen = new Color32(36, 125, 72, 255);
-        private static readonly Color CountyBlue = new Color32(40, 89, 198, 255);
-        private static readonly Color CountyGray = new Color32(82, 83, 82, 255);
+        private static readonly Color CountyInk = new Color32(18, 29, 28, 247);
+        private static readonly Color CountyPaper = new Color32(232, 228, 207, 255);
+        private static readonly Color CountyGreen = new Color32(86, 153, 112, 255);
+        private static readonly Color CountyBlue = new Color32(87, 177, 193, 255);
+        private static readonly Color CountyGray = new Color32(111, 120, 116, 255);
+        private static readonly Color CountyUnderDevelopment = new Color32(157, 133, 190, 255);
+        private static readonly Color CountyGround = new Color32(29, 48, 40, 255);
+        private static readonly Color CountyWater = new Color32(52, 111, 127, 255);
         private static readonly string[] CountyTabs = { "County Map", "My Properties", "City Businesses", "Finances", "Staff", "Upgrades", "Security" };
         private static readonly string[] LuxuryDepartments = { "Restaurant and bar", "Concierge and villas", "Pool and recreation", "Spa", "Entertainment", "VIP lounge" };
-        private Texture2D countyBackdrop;
         private int countyTab;
         private int countySelection = -1;
         private string countyCitySelection;
         private int countyProperty = CountyPortfolio.MapSlot(PropertyId.RoadsideMotel);
         private int countySpeed = 1;
         private int countyMapFilter;
+        private int countyOwnershipFilter;
+        private int countyDistrictFilter = -1;
+        private bool countyDistrictDropdownOpen;
+        private string countyMapSearch = string.Empty;
         private float countyClockFraction;
         private float countyMapZoom = 1f;
         private Vector2 countyMapPan;
         private bool countyMapDragging;
+        private bool countyMapPendingPan;
+        private bool countyLegendExpanded = true;
         private Vector2 countyMapDragPosition;
+        private readonly List<Vector3> countyMapWaypointRoute = new();
+        private string countyMapWaypointId;
+        private Vector3 countyMapRouteOrigin;
         private Vector2 countyScroll;
         private Vector2 inboxScroll;
         private GUIStyle countyNameStyle, countyStatusStyle, countyTitleStyle, countyPinStyle, countyBodyStyle, countyDistrictStyle;
+        private GUIStyle countyHoverStyle, countyPlayerStyle, countyDistrictButtonStyle;
         private static Texture2D countyPinDisc;
-        private static readonly string[] CountyMapFilters = { "All", "Hotels", "Retail", "Food", "Services", "Owned" };
+        private Texture2D countyGroundMap;
+        private static readonly string[] CountyMapFilters =
+            { "All", "Hotels", "Dining", "Fuel", "Retail", "Services", "Property", "Owned" };
+        private static readonly string[] CountyOwnershipFilters = { "All status", "Owned", "Available", "Locked", "In development" };
+
+        private readonly struct CountyMapMarker
+        {
+            public readonly RegionalLocation Location;
+            public readonly int PropertySlot;
+            public readonly Vector2 Point;
+            public readonly Color Status, Category;
+            public readonly string Glyph;
+
+            public CountyMapMarker(RegionalLocation location, int propertySlot, Vector2 point,
+                Color status, Color category, string glyph)
+            {
+                Location = location;
+                PropertySlot = propertySlot;
+                Point = point;
+                Status = status;
+                Category = category;
+                Glyph = glyph;
+            }
+        }
 
         private void TickCounty(float delta, PropertyId foreground = PropertyId.None)
         {
@@ -73,6 +109,32 @@ namespace DesertLantern
                 fontStyle = FontStyle.Bold,
                 clipping = TextClipping.Clip
             };
+            countyHoverStyle ??= new GUIStyle(countyStatusStyle)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                fontStyle = FontStyle.Bold,
+                clipping = TextClipping.Clip
+            };
+            countyPlayerStyle ??= new GUIStyle(countyPinStyle)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+            countyDistrictButtonStyle ??= new GUIStyle(GUI.skin.button)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                clipping = TextClipping.Clip,
+                padding = new RectOffset(4, 2, 0, 0),
+                border = new RectOffset(0, 0, 0, 0)
+            };
+            countyDistrictButtonStyle.normal.background = null;
+            countyDistrictButtonStyle.hover.background = null;
+            countyDistrictButtonStyle.active.background = null;
+            countyDistrictButtonStyle.focused.background = null;
+            countyDistrictButtonStyle.normal.textColor = CountyPaper;
+            countyDistrictButtonStyle.hover.textColor = CountyGold;
+            countyDistrictButtonStyle.active.textColor = Color.white;
+            countyDistrictButtonStyle.fontSize = Mathf.RoundToInt(11 * scale);
             countyDistrictStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(10 * scale));
         }
 
@@ -81,7 +143,6 @@ namespace DesertLantern
             PrepareCountyStyles(scale);
             button.fontSize = Mathf.RoundToInt(13 * scale);
             float toolbarHeight = 57 * scale;
-            DrawCountyBackdrop(screen, toolbarHeight);
             Fill(screen, new Color(0, 0, 0, 1 - brightness));
             Fill(new Rect(0, 0, screen.width, toolbarHeight), CountyInk);
             Fill(new Rect(0, toolbarHeight - 2 * scale, screen.width, 2 * scale), CountyGold);
@@ -108,9 +169,11 @@ namespace DesertLantern
             var map = new Rect(0, toolbarHeight, screen.width, screen.height - toolbarHeight);
             if (countyTab == 0)
             {
-                HandleCountyMapNavigation(screen, toolbarHeight, scale);
-                DrawCountyWorldLayer(screen, toolbarHeight, scale);
-                DrawCountyOverview(map, scale);
+                Rect worldMap = CountyWorldViewport(screen, toolbarHeight, scale);
+                HandleCountyMapNavigation(worldMap, screen, toolbarHeight, scale);
+                DrawCountyMapGround(map);
+                DrawCountyWorldLayer(worldMap, scale);
+                DrawCountyOverview(map, worldMap, scale);
                 DrawCountyMapControls(screen, toolbarHeight, scale);
                 if (countySelection >= 0)
                     DrawAcquisition(screen, scale);
@@ -160,64 +223,137 @@ namespace DesertLantern
             countyScroll = Vector2.zero;
         }
 
-        private void DrawCountyOverview(Rect map, float scale)
+        private static Rect CountyWorldViewport(Rect screen, float toolbarHeight, float scale)
+        {
+            // Reserve the left overlay for search, filters and districts so that western
+            // locations stay visible instead of being hidden beneath the control panel.
+            float left = 244 * scale;
+            return new Rect(left, toolbarHeight, Mathf.Max(150 * scale, screen.width - left - 14 * scale),
+                screen.height - toolbarHeight);
+        }
+
+        private void DrawCountyOverview(Rect map, Rect worldMap, float scale)
         {
             float x = 14 * scale;
             float y = map.y + 14 * scale;
-            var overview = new Rect(x, y, 204 * scale, 345 * scale);
+            float panelHeight = Mathf.Min(500 * scale, map.height - 24 * scale);
+            var overview = new Rect(x, y, 218 * scale, panelHeight);
             DrawCountyPanel(overview, scale);
-            GUI.Label(new Rect(x + 10 * scale, y + 7 * scale, 183 * scale, 40 * scale), "Evergreen County", countyTitleStyle);
-            GUI.Label(new Rect(x + 12 * scale, y + 43 * scale, 182 * scale, 22 * scale), "Eight connected districts", countyBodyStyle);
-
-            int owned = 0;
-            int automated = 0;
-            for (int property = 0; property < CountyPortfolio.Offers.Length; property++)
+            GUI.Label(new Rect(x + 10 * scale, y + 7 * scale, 195 * scale, 26 * scale), "Evergreen County", countyTitleStyle);
+            GUI.Label(new Rect(x + 12 * scale, y + 32 * scale, 190 * scale, 20 * scale),
+                $"World map · {CityBusinessLayout.Sites.Length} business sites", countyBodyStyle);
+            countyMapSearch = GUI.TextField(new Rect(x + 10 * scale, y + 57 * scale, 198 * scale, 24 * scale), countyMapSearch ?? string.Empty);
+            if (string.IsNullOrEmpty(countyMapSearch))
+                GUI.Label(new Rect(x + 17 * scale, y + 59 * scale, 185 * scale, 20 * scale), "Search locations", countyStatusStyle);
+            if (DrawButton(new Rect(x + 10 * scale, y + 86 * scale, 198 * scale, 25 * scale),
+                $"Category · {CountyMapFilters[countyMapFilter]}  ▾"))
+                countyMapFilter = (countyMapFilter + 1) % CountyMapFilters.Length;
+            if (DrawButton(new Rect(x + 10 * scale, y + 114 * scale, 198 * scale, 25 * scale),
+                $"Ownership · {CountyOwnershipFilters[countyOwnershipFilter]}  ▾"))
+                countyOwnershipFilter = (countyOwnershipFilter + 1) % CountyOwnershipFilters.Length;
+            string districtName = countyDistrictFilter < 0 ? "All districts" :
+                CityBusinessLayout.DistrictName((CityDistrict)countyDistrictFilter);
+            if (DrawButton(new Rect(x + 10 * scale, y + 143 * scale, 198 * scale, 25 * scale),
+                $"District · {districtName}  ▾"))
+                countyDistrictDropdownOpen = !countyDistrictDropdownOpen;
+            if (countyDistrictDropdownOpen)
             {
-                if (Campaign.Owned(property))
-                    owned++;
-                if (Campaign.Staffed(property))
-                    automated++;
+                // Keep the full district list inside the map viewport. Expanding below
+                // the filter overlaps the fixed time, centering and legend controls.
+                float dropdownX = overview.xMax + 6 * scale;
+                float dropdownWidth = Mathf.Min(198 * scale, map.width - dropdownX - 12 * scale);
+                Rect dropdown = new(dropdownX, y + 143 * scale, dropdownWidth, 181 * scale);
+                DrawCountyPanel(dropdown, scale);
+                Rect allRow = new(dropdown.x + 3 * scale, dropdown.y + 3 * scale,
+                    dropdown.width - 6 * scale, 18 * scale);
+                if (GUI.Button(allRow, "All districts", countyDistrictButtonStyle))
+                {
+                    countyDistrictFilter = -1;
+                    countyDistrictDropdownOpen = false;
+                }
+                for (int index = 0; index < RegionalWorldLocations.Districts.Count; index++)
+                {
+                    CityDistrict district = RegionalWorldLocations.Districts[index];
+                    float rowY = dropdown.y + (23 + index * 19) * scale;
+                    Rect districtRow = new(dropdown.x + 3 * scale, rowY, dropdown.width - 6 * scale, 18 * scale);
+                    if ((int)district == countyDistrictFilter)
+                        Fill(districtRow, new Color32(63, 91, 76, 180));
+                    if (GUI.Button(districtRow, CityBusinessLayout.DistrictName(district), countyDistrictButtonStyle))
+                    {
+                        countyDistrictFilter = (int)district;
+                        FocusCountyDistrict(district, new Rect(0, 0, worldMap.width, worldMap.height), scale);
+                        countySelection = -1;
+                        countyCitySelection = null;
+                        countyDistrictDropdownOpen = false;
+                    }
+                }
             }
-            GUI.Label(new Rect(x + 12 * scale, y + 64 * scale, 182 * scale, 20 * scale),
-                $"Hotels {owned}/5 · Sites {CityBusinessLayout.Sites.Length}", countyBodyStyle);
-            GUI.Label(new Rect(x + 12 * scale, y + 85 * scale, 182 * scale, 18 * scale), "DISTRICTS", countyStatusStyle);
-            for (int index = 0; index < RegionalWorldLocations.Districts.Count; index++)
-            {
-                float rowY = y + (103 + index * 17) * scale;
-                CityDistrict district = RegionalWorldLocations.Districts[index];
-                Fill(new Rect(x + 13 * scale, rowY + 5 * scale, 7 * scale, 7 * scale),
-                    district is CityDistrict.RealEstate or CityDistrict.Shopping ? CountyGold : CountyGreen);
-                GUI.Label(new Rect(x + 27 * scale, rowY, 163 * scale, 17 * scale),
-                    $"{index + 1:00}  {CityBusinessLayout.DistrictName(district)}", countyStatusStyle);
-            }
-            if (DrawButton(new Rect(x + 10 * scale, y + 245 * scale, 86 * scale, 26 * scale), $"Time ×{countySpeed}"))
+            float footerY = y + panelHeight - 190 * scale;
+            if (DrawButton(new Rect(x + 10 * scale, footerY, 94 * scale, 25 * scale), $"Time ×{countySpeed}"))
                 countySpeed = countySpeed == 8 ? 1 : countySpeed * 2;
-            if (DrawButton(new Rect(x + 101 * scale, y + 245 * scale, 92 * scale, 26 * scale), quickJoinLan ? "Join LAN" : "LAN co-op"))
+            if (DrawButton(new Rect(x + 108 * scale, footerY, 100 * scale, 25 * scale), quickJoinLan ? "Join LAN" : "LAN co-op"))
             {
                 if (quickJoinLan)
                     JoinConfiguredLan();
                 else
                     lanMenu = true;
             }
-            if (DrawButton(new Rect(x + 10 * scale, y + 276 * scale, 183 * scale, 26 * scale),
-                $"Markers: {CountyMapFilters[countyMapFilter]}"))
-                countyMapFilter = (countyMapFilter + 1) % CountyMapFilters.Length;
-            if (regionalMapPosition.HasValue && DrawButton(new Rect(x + 10 * scale, y + 307 * scale, 183 * scale, 26 * scale),
-                "Return to last location"))
+            if (DrawButton(new Rect(x + 10 * scale, footerY + 29 * scale, 94 * scale, 25 * scale), "Center on player"))
+                CenterCountyMapOnPlayer(worldMap, scale);
+            if (regionalMapPosition.HasValue && DrawButton(new Rect(x + 108 * scale, footerY + 29 * scale, 100 * scale, 25 * scale),
+                "Return to location"))
                 ResumeOpenWorld();
 
-            var legend = new Rect(map.xMax - 331 * scale, map.yMax - 47 * scale, 318 * scale, 33 * scale);
-            DrawCountyPanel(legend, scale);
-            DrawCountyLegend(legend.x + 9 * scale, legend.y + 7 * scale, "Automated", CountyGreen, scale);
-            DrawCountyLegend(legend.x + 97 * scale, legend.y + 7 * scale, "Active", CountyBlue, scale);
-            DrawCountyLegend(legend.x + 165 * scale, legend.y + 7 * scale, "Available", CountyPaper, scale);
-            DrawCountyLegend(legend.x + 253 * scale, legend.y + 7 * scale, "Locked", CountyGray, scale);
+            if (DrawButton(new Rect(x + 10 * scale, footerY + 58 * scale, 198 * scale, 22 * scale),
+                countyLegendExpanded ? "Legend  ▾" : "Legend  ▸"))
+                countyLegendExpanded = !countyLegendExpanded;
+            if (countyLegendExpanded)
+            {
+                float row = footerY + 81 * scale;
+                DrawCountyLegend(x + 12 * scale, row, "Owned", CountyGreen, scale);
+                DrawCountyLegend(x + 105 * scale, row, "Available", CountyGold, scale);
+                DrawCountyLegend(x + 12 * scale, row + 18 * scale, "Locked", CountyGray, scale);
+                DrawCountyLegend(x + 105 * scale, row + 18 * scale, "Planned", CountyUnderDevelopment, scale);
+                DrawCountyCategoryLegend(x + 12 * scale, row + 38 * scale, "H", "Hotels", scale);
+                DrawCountyCategoryLegend(x + 105 * scale, row + 38 * scale, "D", "Dining", scale);
+                DrawCountyCategoryLegend(x + 12 * scale, row + 56 * scale, "F", "Fuel", scale);
+                DrawCountyCategoryLegend(x + 105 * scale, row + 56 * scale, "R", "Retail", scale);
+                DrawCountyCategoryLegend(x + 12 * scale, row + 74 * scale, "$", "Property", scale);
+                DrawCountyCategoryLegend(x + 105 * scale, row + 74 * scale, "P", "Services", scale);
+            }
+        }
+
+        private void FocusCountyDistrict(CityDistrict district, Rect map, float scale)
+        {
+            if (!RegionalWorldLocations.TryDistrictBounds(district, out Vector2 min, out Vector2 max)) return;
+            Vector3 center = new((min.x + max.x) * .5f, 0, (min.y + max.y) * .5f);
+            Vector2 point = ProjectCountyRoute(center, map, scale);
+            float areaWidth = Mathf.Max(1, (max.x - min.x) * CountyPixelsPerMeter(map));
+            float areaHeight = Mathf.Max(1, (max.y - min.y) * CountyPixelsPerMeter(map));
+            countyMapZoom = Mathf.Clamp(Mathf.Min(map.width * .68f / areaWidth, map.height * .62f / areaHeight), .72f, 8f);
+            countyMapPan = -(point - map.center) * countyMapZoom;
+        }
+
+        private void CenterCountyMapOnPlayer(Rect map, float scale)
+        {
+            if (regionalMapPosition is not Vector3 position) return;
+            Vector2 point = ProjectCountyRoute(position, new Rect(0, 0, map.width, map.height), scale);
+            countyMapPan = -(point - map.size * .5f) * countyMapZoom;
         }
 
         private void DrawCountyLegend(float x, float y, string text, Color color, float scale)
         {
-            Fill(new Rect(x, y + 4 * scale, 9 * scale, 9 * scale), color);
-            GUI.Label(new Rect(x + 13 * scale, y - 1 * scale, 76 * scale, 22 * scale), text, countyBodyStyle);
+            Fill(new Rect(x, y + 4 * scale, 8 * scale, 8 * scale), color);
+            GUI.Label(new Rect(x + 12 * scale, y - 2 * scale, 82 * scale, 18 * scale), text, countyStatusStyle);
+        }
+
+        private void DrawCountyCategoryLegend(float x, float y, string glyph, string text, float scale)
+        {
+            Rect icon = new(x, y, 13 * scale, 13 * scale);
+            DrawCountyBadge(icon, new Color32(91, 121, 102, 255));
+            countyPinStyle.fontSize = Mathf.Max(7, Mathf.RoundToInt(8 * scale));
+            GUI.Label(icon, glyph, countyPinStyle);
+            GUI.Label(new Rect(x + 17 * scale, y - 2 * scale, 76 * scale, 18 * scale), text, countyStatusStyle);
         }
 
         private static Vector3? regionalMapPosition;
@@ -226,90 +362,298 @@ namespace DesertLantern
 
         private Vector2 ProjectCountyRoute(Vector3 position, Rect screen, float scale)
         {
+            Vector2 minimum = RegionalWorldLocations.CountyWorldMinimum;
+            Vector2 maximum = RegionalWorldLocations.CountyWorldMaximum;
+            float pixelsPerMeter = CountyPixelsPerMeter(screen);
+            float worldWidth = maximum.x - minimum.x;
+            float worldHeight = maximum.y - minimum.y;
+            float mapWidth = worldWidth * pixelsPerMeter;
+            float mapHeight = worldHeight * pixelsPerMeter;
             Vector2 normalized = RegionalWorldLocations.CountyPoint(position);
-            return new Vector2(screen.x + normalized.x * screen.width, screen.y + normalized.y * screen.height);
+            return new Vector2(screen.center.x - mapWidth * .5f + normalized.x * mapWidth,
+                screen.center.y - mapHeight * .5f + normalized.y * mapHeight);
         }
 
-        private void DrawCountyBackdrop(Rect screen, float toolbarHeight)
+        private static float CountyPixelsPerMeter(Rect screen)
         {
-            if (countyBackdrop == null) return;
-            if (countyTab != 0)
+            Vector2 minimum = RegionalWorldLocations.CountyWorldMinimum;
+            Vector2 maximum = RegionalWorldLocations.CountyWorldMaximum;
+            return Mathf.Min(screen.width / (maximum.x - minimum.x), screen.height / (maximum.y - minimum.y));
+        }
+
+        private void DrawCountyMapGround(Rect map)
+        {
+            Fill(map, CountyGround);
+            Fill(new Rect(map.x, map.y, map.width, 1), new Color32(112, 142, 120, 210));
+            Fill(new Rect(map.x, map.yMax - 1, map.width, 1), new Color32(112, 142, 120, 210));
+        }
+
+        private void BuildCountyGroundMap()
+        {
+            const int width = 1024;
+            Vector2 minimum = RegionalWorldLocations.CountyWorldMinimum;
+            Vector2 maximum = RegionalWorldLocations.CountyWorldMaximum;
+            int height = Mathf.Max(64, Mathf.RoundToInt(width * (maximum.y - minimum.y) / (maximum.x - minimum.x)));
+            countyGroundMap = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
-                GUI.DrawTexture(screen, countyBackdrop, ScaleMode.StretchToFill);
-                return;
+                name = "Regional woodland map",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float worldX = Mathf.Lerp(minimum.x, maximum.x, x / (float)(width - 1));
+                float worldZ = Mathf.Lerp(minimum.y, maximum.y, y / (float)(height - 1));
+                float variation = Mathf.PerlinNoise((worldX + 370) * .042f, (worldZ + 250) * .042f);
+                Color32 color = variation > .53f
+                    ? new Color32(47, 66, 48, 255) : new Color32(39, 57, 42, 255);
+                if (ForestRegion.LakeSiteEdge(worldX, worldZ) < 0)
+                    color = new Color32(61, 111, 126, 255);
+                pixels[y * width + x] = color;
             }
-            Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = CountyWorldMatrix(screen, toolbarHeight) * previous;
-            GUI.DrawTexture(screen, countyBackdrop, ScaleMode.StretchToFill);
-            GUI.matrix = previous;
+            countyGroundMap.SetPixels32(pixels);
+            countyGroundMap.Apply(false, true);
         }
 
-        private Matrix4x4 CountyWorldMatrix(Rect screen, float toolbarHeight)
+        private Matrix4x4 CountyWorldMatrix(Rect map)
         {
-            Vector2 center = new(screen.center.x, (toolbarHeight + screen.height) * .5f);
+            Vector2 center = map.center;
             Vector3 translation = new(center.x + countyMapPan.x - center.x * countyMapZoom,
                 center.y + countyMapPan.y - center.y * countyMapZoom, 0);
             return Matrix4x4.TRS(translation, Quaternion.identity, new Vector3(countyMapZoom, countyMapZoom, 1));
         }
 
-        private void DrawCountyWorldLayer(Rect screen, float toolbarHeight, float scale)
+        private void DrawCountyWorldLayer(Rect map, float scale)
         {
+            GUI.BeginGroup(map);
+            Rect localMap = new(0, 0, map.width, map.height);
             Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = CountyWorldMatrix(screen, toolbarHeight) * previous;
-            DrawCountyDistrictBoundaries(screen, scale);
-            DrawConnectedCountyRoad(screen, scale);
-            DrawCountyPins(screen, scale);
-            DrawCityBusinessPins(screen, scale);
-            DrawCountyPlayerMarker(screen, scale);
+            GUI.matrix = CountyWorldMatrix(localMap) * previous;
+            if (countyGroundMap == null)
+                BuildCountyGroundMap();
+            Vector2 minimum = RegionalWorldLocations.CountyWorldMinimum;
+            Vector2 maximum = RegionalWorldLocations.CountyWorldMaximum;
+            Vector3 worldCenter = new((minimum.x + maximum.x) * .5f, 0, (minimum.y + maximum.y) * .5f);
+            GUI.DrawTexture(CountyWorldRect(localMap, worldCenter, maximum - minimum),
+                countyGroundMap, ScaleMode.StretchToFill, false);
+            DrawCountyLandmarks(localMap, scale);
+            DrawCountyDistrictBoundaries(localMap, scale);
+            DrawConnectedCountyRoad(localMap, scale);
+            DrawCountyWaypointRoute(localMap, scale);
+            DrawCountyPins(localMap, scale);
+            DrawCountyPlayerMarker(localMap, scale);
             GUI.matrix = previous;
+            GUI.EndGroup();
         }
 
-        private void DrawCountyDistrictBoundaries(Rect screen, float scale)
+        private void DrawCountyDistrictBoundaries(Rect map, float scale)
         {
             if (Event.current.type != EventType.Repaint) return;
             foreach (CityDistrict district in RegionalWorldLocations.Districts)
             {
                 if (!RegionalWorldLocations.TryDistrictBounds(district, out Vector2 min, out Vector2 max)) continue;
-                Vector2 topLeft = ProjectCountyRoute(new Vector3(max.x, 0, min.y), screen, scale);
-                Vector2 bottomRight = ProjectCountyRoute(new Vector3(min.x, 0, max.y), screen, scale);
+                Vector2 topLeft = ProjectCountyRoute(new Vector3(min.x, 0, max.y), map, scale);
+                Vector2 bottomRight = ProjectCountyRoute(new Vector3(max.x, 0, min.y), map, scale);
                 float x = Mathf.Min(topLeft.x, bottomRight.x), y = Mathf.Min(topLeft.y, bottomRight.y);
                 float width = Mathf.Abs(bottomRight.x - topLeft.x), height = Mathf.Abs(bottomRight.y - topLeft.y);
-                Color tint = district is CityDistrict.RealEstate or CityDistrict.Shopping
-                    ? new Color32(228, 195, 137, 96) : new Color32(149, 183, 151, 65);
-                float thickness = 1.1f * scale;
-                DrawPanelFill(new Rect(x, y, width, thickness), tint);
-                DrawPanelFill(new Rect(x, y + height - thickness, width, thickness), tint);
-                DrawPanelFill(new Rect(x, y, thickness, height), tint);
-                DrawPanelFill(new Rect(x + width - thickness, y, thickness, height), tint);
-                Rect labelRect = new(x + 2 * scale, y + 2 * scale, Mathf.Max(20 * scale, width - 4 * scale),
-                    17 * scale);
-                countyDistrictStyle.normal.textColor = tint;
-                GUI.Label(labelRect, CityBusinessLayout.DistrictName(district).ToUpperInvariant(), countyDistrictStyle);
+                Rect region = new(x, y, width, height);
+                Color border = district is CityDistrict.RealEstate or CityDistrict.Shopping
+                    ? new Color32(219, 188, 121, 192) : new Color32(133, 169, 142, 140);
+                Color fill = district is CityDistrict.RealEstate or CityDistrict.Shopping
+                    ? new Color32(175, 143, 90, 24) : new Color32(83, 132, 103, 21);
+                bool focused = countyDistrictFilter == (int)district;
+                if (focused)
+                {
+                    border = CountyGold;
+                    fill = new Color32(195, 157, 92, 38);
+                }
+                DrawPanelFill(region, fill);
+                float thickness = Mathf.Max(.6f, 1.2f * scale / countyMapZoom);
+                DrawPanelFill(new Rect(x, y, width, thickness), border);
+                DrawPanelFill(new Rect(x, region.yMax - thickness, width, thickness), border);
+                DrawPanelFill(new Rect(x, y, thickness, height), border);
+                DrawPanelFill(new Rect(region.xMax - thickness, y, thickness, height), border);
+                Rect labelRect = new(x + 2 * scale / countyMapZoom, y + 2 * scale / countyMapZoom,
+                    Mathf.Max(20 * scale / countyMapZoom, width - 4 * scale / countyMapZoom),
+                    Mathf.Min(18 * scale / countyMapZoom, Mathf.Max(12 * scale / countyMapZoom, height - 4 * scale / countyMapZoom)));
+                countyDistrictStyle.fontSize = Mathf.Max(7, Mathf.RoundToInt(10 * scale / countyMapZoom));
+                countyDistrictStyle.normal.textColor = CountyPaper;
+                GUI.Label(labelRect, CountyDistrictMapLabel(district).ToUpperInvariant(), countyDistrictStyle);
             }
         }
 
-        private void HandleCountyMapNavigation(Rect screen, float toolbarHeight, float scale)
+        private string CountyDistrictMapLabel(CityDistrict district)
         {
-            Rect viewport = new(0, toolbarHeight, screen.width, screen.height - toolbarHeight);
-            Rect overview = new(14 * scale, viewport.y + 14 * scale, 204 * scale, 345 * scale);
+            if (countyMapZoom >= 1.55f)
+                return CityBusinessLayout.DistrictName(district);
+            return district switch
+            {
+                CityDistrict.RuralOutskirts => "RURAL",
+                CityDistrict.Suburban => "SUB.",
+                CityDistrict.RealEstate => "REAL",
+                CityDistrict.MainStreet => "MAIN",
+                CityDistrict.CommercialPark => "COMM",
+                CityDistrict.CityCenter => "CITY",
+                CityDistrict.Shopping => "SHOP",
+                _ => "LAKE"
+            };
+        }
+
+        private void DrawCountyLandmarks(Rect map, float scale)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Vector3 lake = ForestRegion.LakeCenter;
+            Rect lakeRect = CountyWorldRect(map, lake, new Vector2(182, 48));
+            DrawPanelFill(lakeRect, CountyWater);
+            float shore = Mathf.Max(1, CountyPixelsPerMeter(map) * .7f);
+            Color shoreTint = new Color32(137, 187, 187, 205);
+            DrawPanelFill(new Rect(lakeRect.x, lakeRect.y, lakeRect.width, shore), shoreTint);
+            DrawPanelFill(new Rect(lakeRect.x, lakeRect.yMax - shore, lakeRect.width, shore), shoreTint);
+            DrawPanelFill(new Rect(lakeRect.x, lakeRect.y, shore, lakeRect.height), shoreTint);
+            DrawPanelFill(new Rect(lakeRect.xMax - shore, lakeRect.y, shore, lakeRect.height), shoreTint);
+
+            Vector3 mallLot = new(1720, 0, 91);
+            DrawPanelFill(CountyWorldRect(map, mallLot, new Vector2(280, 84)), new Color32(21, 30, 29, 130));
+
+            foreach (RegionalLocation location in RegionalWorldLocations.All())
+            {
+                if (!location.Hotel && CityBusinessLayout.TryGet(location.Id, out _))
+                {
+                    Rect parcel = CountyWorldRect(map, location.Position, location.Footprint + Vector2.one * 26f);
+                    Rect building = CountyWorldRect(map, location.Position, location.Footprint);
+                    DrawPanelFill(parcel, new Color32(21, 30, 29, 205));
+                    DrawPanelFill(building, new Color32(147, 154, 139, 255));
+                    DrawPanelFill(new Rect(building.x, building.y, building.width, Mathf.Max(1, scale)), CityBusinessColor(location.Id));
+                }
+                else if (location.Hotel)
+                {
+                    if (TryHotelGround(location, out Vector3 groundsCenter, out Vector2 groundsSize))
+                        DrawPanelFill(CountyWorldRect(map, groundsCenter, groundsSize), new Color32(21, 30, 29, 185));
+                    Rect building = CountyWorldRect(map, location.Position, location.Footprint);
+                    DrawPanelFill(building, new Color32(178, 183, 163, 255));
+                    DrawPanelFill(new Rect(building.x, building.y, building.width, Mathf.Max(1, scale)), CountyGold);
+                }
+            }
+
+        }
+
+        private static bool TryHotelGround(RegionalLocation location, out Vector3 center, out Vector2 size)
+        {
+            if (!location.Id.StartsWith("property:", StringComparison.Ordinal) ||
+                !Enum.TryParse(location.Id.Substring("property:".Length), out PropertyId property))
+            {
+                center = default;
+                size = default;
+                return false;
+            }
+            switch (property)
+            {
+                case PropertyId.RoadsideMotel:
+                    center = new Vector3(6, 0, 1);
+                    size = new Vector2(60, 36);
+                    return true;
+                case PropertyId.BudgetHotel:
+                    center = ForestRegion.Hotel + new Vector3(0, 0, 8);
+                    size = new Vector2(64, 92);
+                    return true;
+                case PropertyId.BusinessHotel:
+                    center = EvergreenLayout.Origin + new Vector3(0, 0, -11);
+                    size = new Vector2(84, 76);
+                    return true;
+                case PropertyId.LuxuryHotel:
+                    center = UpscaleHotelLayout.Origin;
+                    size = new Vector2(96, 94);
+                    return true;
+                default:
+                    center = default;
+                    size = default;
+                    return false;
+            }
+        }
+
+        private Rect CountyWorldRect(Rect map, Vector3 center, Vector2 size)
+        {
+            Vector2 point = ProjectCountyRoute(center, map, 1);
+            float meterScale = CountyPixelsPerMeter(map);
+            float width = size.x * meterScale;
+            float height = size.y * meterScale;
+            return new Rect(point.x - width * .5f, point.y - height * .5f, width, height);
+        }
+
+        private void DrawCountyWaypointRoute(Rect map, float scale)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            string id = Campaign.WaypointId;
+            if (!RegionalWorldLocations.TryGet(id, out RegionalLocation destination))
+            {
+                countyMapWaypointId = null;
+                countyMapWaypointRoute.Clear();
+                return;
+            }
+            Vector3 origin = regionalMapPosition ??
+                (RegionalWorldLocations.TryGetProperty(PropertyId.RoadsideMotel, out RegionalLocation motel)
+                    ? motel.AccessPoint : Vector3.zero);
+            if (countyMapWaypointId != id || countyMapWaypointRoute.Count < 2 ||
+                MotelWalker.Distance(origin, countyMapRouteOrigin) > 24f)
+            {
+                countyMapWaypointId = id;
+                countyMapRouteOrigin = origin;
+                countyMapWaypointRoute.Clear();
+                countyMapWaypointRoute.AddRange(RegionalWorldLocations.BuildRoadRoute(origin, destination.ParkingPoint));
+            }
+            for (int index = 1; index < countyMapWaypointRoute.Count; index++)
+            {
+                Vector2 from = ProjectCountyRoute(countyMapWaypointRoute[index - 1], map, scale);
+                Vector2 to = ProjectCountyRoute(countyMapWaypointRoute[index], map, scale);
+                DrawHudLine(from, to, map, 5.4f * scale / countyMapZoom, new Color32(26, 38, 34, 235));
+                DrawHudLine(from, to, map, 2.8f * scale / countyMapZoom, new Color32(99, 221, 225, 255));
+            }
+        }
+
+        private void HandleCountyMapNavigation(Rect mapViewport, Rect screen, float toolbarHeight, float scale)
+        {
+            Rect viewport = mapViewport;
+            Rect overview = new(14 * scale, viewport.y + 14 * scale, 218 * scale, Mathf.Min(500 * scale, viewport.height - 24 * scale));
+            Rect details = new(screen.width - 366 * scale, 103 * scale, 352 * scale, Mathf.Min(338 * scale, screen.height - 115 * scale));
+            bool hasDetails = countySelection >= 0 || !string.IsNullOrEmpty(countyCitySelection);
             Event input = Event.current;
             if (input.type == EventType.ScrollWheel && viewport.Contains(input.mousePosition) &&
-                !overview.Contains(input.mousePosition) && countySelection < 0 && string.IsNullOrEmpty(countyCitySelection))
+                !overview.Contains(input.mousePosition) && (!hasDetails || !details.Contains(input.mousePosition)))
             {
-                Vector2 center = new(screen.center.x, (toolbarHeight + screen.height) * .5f);
-                Vector2 offset = input.mousePosition - center - countyMapPan;
-                float oldZoom = countyMapZoom;
-                countyMapZoom = Mathf.Clamp(countyMapZoom * Mathf.Exp(-input.delta.y * .075f), .75f, 2.5f);
-                countyMapPan = input.mousePosition - center - offset * (countyMapZoom / oldZoom);
+                Vector2 pointer = input.mousePosition - viewport.position;
+                ZoomCountyMapAt(pointer, Mathf.Exp(-input.delta.y * .075f), viewport.size);
                 input.Use();
             }
 
-            if (input.type == EventType.MouseDown && input.button is 1 or 2 && viewport.Contains(input.mousePosition) &&
-                !overview.Contains(input.mousePosition))
+            bool overMap = viewport.Contains(input.mousePosition) && !overview.Contains(input.mousePosition) &&
+                (!hasDetails || !details.Contains(input.mousePosition));
+            if (input.type == EventType.MouseDown && input.button == 0 && overMap)
+            {
+                countyMapPendingPan = true;
+                countyMapDragging = false;
+                countyMapDragPosition = input.mousePosition;
+            }
+            else if (input.type == EventType.MouseDown && input.button is 1 or 2 && overMap)
             {
                 countyMapDragging = true;
+                countyMapPendingPan = false;
                 countyMapDragPosition = input.mousePosition;
                 input.Use();
+            }
+            else if (input.type == EventType.MouseDrag && countyMapPendingPan)
+            {
+                Vector2 movement = input.mousePosition - countyMapDragPosition;
+                if (!countyMapDragging && (input.mousePosition - countyMapDragPosition).sqrMagnitude > 30)
+                {
+                    countyMapDragging = true;
+                    GUIUtility.hotControl = 0;
+                }
+                if (countyMapDragging)
+                    countyMapPan += movement;
+                countyMapDragPosition = input.mousePosition;
+                if (countyMapDragging) input.Use();
             }
             else if (input.type == EventType.MouseDrag && countyMapDragging)
             {
@@ -320,8 +664,19 @@ namespace DesertLantern
             else if (input.type == EventType.MouseUp && countyMapDragging)
             {
                 countyMapDragging = false;
+                countyMapPendingPan = false;
                 input.Use();
             }
+            else if (input.type == EventType.MouseUp && countyMapPendingPan)
+                countyMapPendingPan = false;
+        }
+
+        private void ZoomCountyMapAt(Vector2 pointer, float multiplier, Vector2 mapSize)
+        {
+            Vector2 center = mapSize * .5f;
+            Vector2 worldPoint = center + (pointer - center - countyMapPan) / countyMapZoom;
+            countyMapZoom = Mathf.Clamp(countyMapZoom * multiplier, .72f, 8f);
+            countyMapPan = -(worldPoint - center) * countyMapZoom;
         }
 
         private void DrawCountyMapControls(Rect screen, float toolbarHeight, float scale)
@@ -338,12 +693,14 @@ namespace DesertLantern
                 countyMapPan = Vector2.zero;
             }
             GUI.Label(new Rect(right - 240 * scale, y + 2 * scale, 111 * scale, 23 * scale),
-                "Scroll zoom · right drag", countyStatusStyle);
+                "Pan · wheel zoom", countyStatusStyle);
         }
 
         private void ZoomCountyMap(float multiplier)
         {
-            countyMapZoom = Mathf.Clamp(countyMapZoom * multiplier, .75f, 2.5f);
+            float previousZoom = countyMapZoom;
+            countyMapZoom = Mathf.Clamp(countyMapZoom * multiplier, .72f, 8f);
+            countyMapPan *= countyMapZoom / previousZoom;
         }
 
         private void DrawConnectedCountyRoad(Rect screen, float scale)
@@ -353,20 +710,23 @@ namespace DesertLantern
                 countyRoadOverlay.height != (int)screen.height)
                 BuildCountyRouteOverlay(screen, scale);
 
-            GUI.DrawTexture(screen, countyRoadOverlay);
+            GUI.DrawTexture(new Rect(0, 0, screen.width, screen.height), countyRoadOverlay);
         }
 
         private void DrawCountyPlayerMarker(Rect screen, float scale)
         {
             if (regionalMapPosition is not Vector3 last) return;
             Vector2 point = ProjectCountyRoute(last, screen, scale);
-            float size = 17 * scale;
-            Matrix4x4 previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(-regionalMapHeading.eulerAngles.y, point);
+            float size = 21 * scale / countyMapZoom;
             DrawCountyBadge(new Rect(point.x - size * .5f, point.y - size * .5f, size, size), CountyBlue);
+            Matrix4x4 previous = GUI.matrix;
+            GUIUtility.RotateAroundPivot(regionalMapHeading.eulerAngles.y, point);
+            countyPlayerStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(14 * scale / countyMapZoom));
+            GUI.Label(new Rect(point.x - size * .5f, point.y - size * .5f, size, size), "▲", countyPlayerStyle);
             GUI.matrix = previous;
-            GUI.Label(new Rect(point.x + 8 * scale, point.y - 16 * scale, 94 * scale, 22 * scale),
-                "You are here", countyBodyStyle);
+            countyHoverStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(10 * scale / countyMapZoom));
+            GUI.Label(new Rect(point.x + 10 * scale / countyMapZoom, point.y - 16 * scale / countyMapZoom,
+                68 * scale / countyMapZoom, 19 * scale / countyMapZoom), "Player", countyHoverStyle);
         }
 
         private void BuildCountyRouteOverlay(Rect screen, float scale)
@@ -377,15 +737,20 @@ namespace DesertLantern
             countyRoadOverlay = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = "County road network" };
             var pixels = new Color32[width * height];
             IReadOnlyList<IReadOnlyList<Vector3>> routes = RegionalWorldLocations.RoadRoutes;
-            var shoulder = new Color32(204, 194, 164, 255);
-            var pavement = new Color32(76, 84, 76, 255);
-            var center = new Color32(240, 214, 148, 255);
+            var shoulder = new Color32(143, 153, 135, 255);
+            var pavement = new Color32(48, 58, 54, 255);
+            var center = new Color32(204, 170, 105, 240);
+            float pxPerMeter = CountyPixelsPerMeter(screen);
+            float arterialWidth = Mathf.Max(2.8f, pxPerMeter * 10.5f);
+            float localWidth = Mathf.Max(1.8f, pxPerMeter * 7f);
             for (int route = 0; route < routes.Count; route++)
-                Draw(routes[route], scale * (route < 2 ? 4.4f : route == 7 ? 4.0f : 3.0f), shoulder);
-            for (int route = 0; route < routes.Count; route++)
-                Draw(routes[route], scale * (route < 2 ? 3.3f : route == 7 ? 3.0f : 2.2f), pavement);
-            Draw(ForestLayout.Road, scale * .65f, center, true);
-            Draw(ForestRegion.Highway, scale * .65f, center, true);
+            {
+                float strokeWidth = route <= 1 ? arterialWidth : localWidth;
+                Draw(routes[route], strokeWidth * .5f + Mathf.Max(1, pxPerMeter), shoulder);
+                Draw(routes[route], strokeWidth * .5f, pavement);
+            }
+            Draw(ForestLayout.Road, Mathf.Max(1, pxPerMeter * 1.1f), center, true);
+            Draw(ForestRegion.Highway, Mathf.Max(1, pxPerMeter * 1.1f), center, true);
             countyRoadOverlay.SetPixels32(pixels);
             countyRoadOverlay.Apply(false, true);
 
@@ -418,52 +783,145 @@ namespace DesertLantern
 
         private void DrawCountyPins(Rect screen, float scale)
         {
-            for (int property = 0; property < CountyPortfolio.Offers.Length; property++)
+            var markers = new List<CountyMapMarker>();
+            foreach (RegionalLocation location in RegionalWorldLocations.All())
             {
-                if (!RegionalWorldLocations.TryGetProperty(CountyPortfolio.Offers[property].Id,
-                    out RegionalLocation location) ||
-                    !RegionalWorldLocations.MatchesFilter(location, countyMapFilter, Campaign))
+                if (!RegionalWorldLocations.MatchesFilter(location, countyMapFilter, Campaign) ||
+                    (countyDistrictFilter >= 0 && (int)location.District != countyDistrictFilter) ||
+                    (!string.IsNullOrWhiteSpace(countyMapSearch) &&
+                     location.Name.IndexOf(countyMapSearch.Trim(), StringComparison.OrdinalIgnoreCase) < 0 &&
+                     location.Classification.IndexOf(countyMapSearch.Trim(), StringComparison.OrdinalIgnoreCase) < 0))
                     continue;
-                bool owned = Campaign.Owned(property);
-                bool automated = owned && Campaign.Staffed(property);
-                bool active = owned && property == Campaign.LastVisited;
-                bool available = Campaign.Available(property);
-                Color color = active ? CountyBlue : automated ? CountyGreen : available ? CountyGold : CountyGray;
-                Vector2 point = ProjectCountyRoute(location.Position, screen, scale);
-                float x = point.x, y = point.y;
-                var badge = new Rect(x - 16 * scale, y - 13 * scale, 31 * scale, 30 * scale);
-                DrawCountyBadge(new Rect(badge.x - 2 * scale, badge.y - 2 * scale, badge.width + 4 * scale, badge.height + 4 * scale), CountyPaper);
-                DrawCountyBadge(badge, color);
-                string badgeText = automated && !active ? "✓" : (property + 1).ToString();
-                GUI.Label(badge, badgeText, countyPinStyle);
 
-                if (countySelection < 0 && string.IsNullOrEmpty(countyCitySelection) &&
-                    GUI.Button(badge, GUIContent.none, GUIStyle.none))
+                int property = -1;
+                bool owned, available, inDevelopment;
+                Color status;
+                if (location.Hotel && location.Id.StartsWith("property:", StringComparison.Ordinal) &&
+                    Enum.TryParse(location.Id.Substring("property:".Length), out PropertyId propertyId))
                 {
-                    countyCitySelection = null;
-                    countySelection = property;
+                    property = CountyPortfolio.MapSlot(propertyId);
+                    owned = property >= 0 && Campaign.Owned(property);
+                    available = property >= 0 && Campaign.Available(property);
+                    inDevelopment = property >= 0 && CountyPortfolio.Offers[property].Layout == PropertyLayout.Dashboard;
+                    bool active = owned && property == Campaign.LastVisited;
+                    status = inDevelopment ? CountyUnderDevelopment : active ? CountyBlue : owned ? CountyGreen : available ? CountyGold : CountyGray;
+                }
+                else
+                {
+                    owned = Campaign.CityOwned(location.Id);
+                    available = !location.PublicFacility && Campaign.CanAcquireCityBusiness(location.Id);
+                    inDevelopment = owned;
+                    status = location.PublicFacility ? CountyBlue : inDevelopment ? CountyUnderDevelopment : available ? CountyGold : CountyGray;
+                }
+
+                bool ownershipMatch = countyOwnershipFilter switch
+                {
+                    1 => owned,
+                    2 => available,
+                    3 => !owned && !available && !inDevelopment && !location.PublicFacility,
+                    4 => inDevelopment,
+                    _ => true
+                };
+                if (!ownershipMatch) continue;
+
+                markers.Add(new CountyMapMarker(location, property,
+                    ProjectCountyRoute(location.Position, screen, scale), status,
+                    location.Hotel ? new Color32(137, 160, 130, 255) : CityBusinessColor(location.Id),
+                    CountyGlyph(location)));
+            }
+
+            var grouped = new bool[markers.Count];
+            float clusterRadius = 26 * scale / countyMapZoom;
+            for (int i = 0; i < markers.Count; i++)
+            {
+                if (grouped[i]) continue;
+                var cluster = new List<int> { i };
+                grouped[i] = true;
+                for (int j = i + 1; j < markers.Count; j++)
+                {
+                    if (grouped[j] || Vector2.Distance(markers[i].Point, markers[j].Point) > clusterRadius)
+                        continue;
+                    grouped[j] = true;
+                    cluster.Add(j);
+                }
+
+                Vector2 point = Vector2.zero;
+                bool mixedStatus = false;
+                for (int item = 0; item < cluster.Count; item++)
+                {
+                    CountyMapMarker marker = markers[cluster[item]];
+                    point += marker.Point;
+                    mixedStatus |= marker.Status != markers[i].Status;
+                }
+                point /= cluster.Count;
+
+                bool clustered = cluster.Count > 1 && countyMapZoom < 4.1f;
+                float diameter = (clustered ? 27 : 20) * scale / countyMapZoom;
+                Rect badge = new(point.x - diameter * .5f, point.y - diameter * .5f, diameter, diameter);
+                DrawCountyBadge(new Rect(badge.x - scale, badge.y - scale, badge.width + 2 * scale, badge.height + 2 * scale),
+                    mixedStatus ? CountyPaper : markers[i].Status);
+                DrawCountyBadge(badge, clustered ? new Color32(54, 76, 65, 255) : markers[i].Category);
+                countyPinStyle.normal.textColor = Color.white;
+                countyPinStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt((clustered ? 14 : 12) * scale / countyMapZoom));
+                GUI.Label(badge, clustered ? cluster.Count.ToString() : markers[i].Glyph, countyPinStyle);
+
+                float hitSize = 30 * scale / countyMapZoom;
+                Rect hit = new(point.x - hitSize * .5f, point.y - hitSize * .5f, hitSize, hitSize);
+                if (GUI.Button(hit, GUIContent.none, GUIStyle.none))
+                {
+                    if (clustered)
+                    {
+                        Vector2 center = screen.center;
+                        Vector2 screenPoint = center + countyMapPan + (point - center) * countyMapZoom;
+                        ZoomCountyMapAt(screenPoint, 1.8f, screen.size);
+                    }
+                    else
+                    {
+                        RegionalLocation selected = markers[i].Location;
+                        if (selected.Hotel)
+                        {
+                            countyCitySelection = null;
+                            countySelection = markers[i].PropertySlot;
+                        }
+                        else
+                        {
+                            countyCitySelection = selected.Id;
+                            countySelection = -1;
+                        }
+                    }
+                }
+
+                if (!clustered && hit.Contains(Event.current.mousePosition) && Event.current.type == EventType.Repaint)
+                {
+                    float labelWidth = Mathf.Max(112 * scale / countyMapZoom, markers[i].Location.Name.Length * 7 * scale / countyMapZoom);
+                    Rect tip = new(Mathf.Clamp(point.x + 13 * scale / countyMapZoom, 4 * scale / countyMapZoom, screen.width - labelWidth - 8 * scale / countyMapZoom),
+                        Mathf.Clamp(point.y - 29 * scale / countyMapZoom, 4 * scale / countyMapZoom, screen.height - 28 * scale / countyMapZoom),
+                        labelWidth, 23 * scale / countyMapZoom);
+                    DrawCountyPanel(tip, scale / countyMapZoom);
+                    countyHoverStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(11 * scale / countyMapZoom));
+                    GUI.Label(new Rect(tip.x + 6 * scale / countyMapZoom, tip.y + 2 * scale / countyMapZoom,
+                        tip.width - 12 * scale / countyMapZoom, tip.height - 4 * scale / countyMapZoom),
+                        markers[i].Location.Name, countyHoverStyle);
                 }
             }
         }
 
-        private void DrawCityBusinessPins(Rect screen, float scale)
+        private static string CountyGlyph(RegionalLocation location)
         {
-            foreach (RegionalLocation location in RegionalWorldLocations.All())
-            {
-                if (location.Hotel || !RegionalWorldLocations.MatchesFilter(location, countyMapFilter, Campaign))
-                    continue;
-                Vector2 point = ProjectCountyRoute(location.Position, screen, scale);
-                float size = 9 * scale;
-                Color color = location.PublicFacility ? CountyBlue : Campaign.CityOwned(location.Id)
-                    ? CountyGreen : CityBusinessColor(location.Id);
-                Fill(new Rect(point.x - size * .5f, point.y - size * .5f, size, size), color);
-                var hit = new Rect(point.x - 8 * scale, point.y - 8 * scale, 16 * scale, 16 * scale);
-                if (countySelection < 0 && string.IsNullOrEmpty(countyCitySelection) && GUI.Button(hit, GUIContent.none, GUIStyle.none))
-                {
-                    countyCitySelection = location.Id;
-                    countySelection = -1;
-                }
-            }
+            if (location.Hotel) return "H";
+            string type = location.Classification.ToLowerInvariant();
+            if (type.Contains("mall") || type.Contains("shopping")) return "M";
+            if (type.Contains("restaurant")) return "D";
+            if (type.Contains("cafe")) return "C";
+            if (type.Contains("bar")) return "B";
+            if (type.Contains("fuel") || type.Contains("gas")) return "F";
+            if (type.Contains("supermarket") || type.Contains("grocery")) return "G";
+            if (type.Contains("retail")) return "R";
+            if (type.Contains("warehouse")) return "W";
+            if (type.Contains("automotive")) return "A";
+            if (type.Contains("real estate") || type.Contains("property") || type.Contains("brokerage") ||
+                type.Contains("investment") || type.Contains("insurance")) return "$";
+            return location.PublicFacility ? "P" : "S";
         }
 
         private static Color CityBusinessColor(string id) => CityBusinessLayout.TryGet(id, out CityBusinessSite site)
@@ -499,9 +957,18 @@ namespace DesertLantern
             Fill(new Rect(panel.x, panel.y, panel.width, 2 * scale), CountyGold);
         }
 
+        private Rect DrawCountySidebar(Rect screen, float height, float scale)
+        {
+            float width = Mathf.Min(352 * scale, screen.width - 28 * scale);
+            height = Mathf.Min(height * scale, screen.height - 115 * scale);
+            Rect panel = new(screen.xMax - width - 14 * scale, 103 * scale, width, height);
+            DrawCountyPanel(panel, scale);
+            return panel;
+        }
+
         private void DrawAcquisition(Rect screen, float scale)
         {
-            Rect panel = DrawOverlay(screen, 338 * scale, scale);
+            Rect panel = DrawCountySidebar(screen, 338, scale);
             float x = panel.x + 16 * scale, y = panel.y + 10 * scale, width = panel.width - 32 * scale;
             int property = countySelection;
             bool future = property == CountyPortfolio.Offers.Length;
@@ -846,7 +1313,7 @@ namespace DesertLantern
                 countyCitySelection = null;
                 return;
             }
-            Rect panel = DrawOverlay(screen, 306 * scale, scale);
+            Rect panel = DrawCountySidebar(screen, 306, scale);
             float x = panel.x + 16 * scale, width = panel.width - 32 * scale;
             bool owned = Campaign.CityOwned(site.Id);
             GUI.Label(new Rect(x, panel.y + 10 * scale, width, 42 * scale), site.Name, countyTitleStyle);

@@ -68,7 +68,6 @@ namespace DesertLantern
             if (isMap)
             {
                 InitializeLanMenu();
-                countyBackdrop = Resources.Load<Texture2D>("RiversideCounty");
                 lanMenu = !string.IsNullOrEmpty(LanSession.Notice);
             }
             else
@@ -1068,6 +1067,7 @@ namespace DesertLantern
             DisposeReceptionDesktop();
             DisposeForestTravel();
             if (countyRoadOverlay != null) Destroy(countyRoadOverlay);
+            if (countyGroundMap != null) Destroy(countyGroundMap);
             world?.Dispose();
             if (view != null)
                 Destroy(view.gameObject);
@@ -1135,8 +1135,7 @@ namespace DesertLantern
 
         private void DrawSessionHome(Rect screen, float scale)
         {
-            if (countyBackdrop != null)
-                GUI.DrawTexture(screen, countyBackdrop, ScaleMode.StretchToFill);
+            Fill(screen, new Color32(24, 37, 33, 255));
             Rect panel = DrawOverlay(screen, 185 * scale, scale);
             Rect row = new Rect(panel.x + 18 * scale, panel.y + 14 * scale, panel.width - 36 * scale, 43 * scale);
             DrawFittedText(row, "Desert Lantern Motel", title);
