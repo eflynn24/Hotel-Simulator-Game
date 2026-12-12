@@ -99,7 +99,7 @@ namespace DesertLantern
         }
 
         private void HotelRoof(Transform site, float x, float centerZ, float width, float run,
-            float eave, float rise, string name)
+            float eave, float rise, string name, Material lodgeGable = null, System.Collections.Generic.List<Mesh> roofMeshes = null)
         {
             float slope = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
             for (int side = -1; side <= 1; side += 2)
@@ -110,18 +110,21 @@ namespace DesertLantern
                 panel.transform.localRotation = Quaternion.Euler(side * slope, 0, 0);
                 RiversideBox(site, name + " white gutter", x, eave - .02f, centerZ + side * run, width + .14f, .17f, .16f, riversideLinen);
                 // End triangles use the same material and local space as the exterior wall modules.
-                if (name == "Main shingle")
+                if (name == "Main shingle" || lodgeGable != null)
                 {
-                    float edge = x + side * (East - .02f);
+                    float edge = x + side * (lodgeGable != null ? width * .5f - .08f : East - .02f);
                     var gable = new Mesh { name = "Roof gable" };
                     gable.vertices = new[] { new Vector3(edge, eave - .16f, centerZ - run),
                         new Vector3(edge, eave + rise, centerZ), new Vector3(edge, eave - .16f, centerZ + run) };
                     gable.triangles = side > 0 ? new[] { 0, 1, 2 } : new[] { 2, 1, 0 };
+                    gable.uv = new[] { Vector2.zero, new Vector2(run * .35f, rise * .85f), new Vector2(run * .7f, 0) };
                     gable.RecalculateNormals();
+                    gable.RecalculateTangents();
                     var piece = HotelNode(site, "Buff brick end gable", Vector3.zero);
                     piece.gameObject.AddComponent<MeshFilter>().sharedMesh = gable;
-                    piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial = riversideBrick;
+                    piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial = lodgeGable ?? riversideBrick;
                     meshes.Add(gable);
+                    roofMeshes?.Add(gable);
                 }
             }
         }

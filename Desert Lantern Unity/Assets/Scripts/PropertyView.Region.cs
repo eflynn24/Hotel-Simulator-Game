@@ -20,7 +20,7 @@ namespace DesertLantern
             if (lan != null || playerCar == null || caretaker == null)
                 return;
 
-            float x = arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x;
+            float x = arriveAtEvergreen ? EvergreenLayout.Origin.x : arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x;
             if (regionalLoad != null)
             {
                 if (!regionalLoad.isDone)
@@ -41,11 +41,22 @@ namespace DesertLantern
                 PlaceCamera(1);
             }
 
+            if (arriveAtEvergreen && evergreenBuilding != null)
+            {
+                arriveAtEvergreen = false;
+                caretaker.Warp(EvergreenLayout.Origin + EvergreenLayout.Spawn);
+                caretaker.SetHeading(Quaternion.identity);
+                yaw = 0;
+                PlaceCamera(1);
+            }
+            bool nearLodge = IsAtEvergreenSite;
             bool nearHotel = IsAtRiversideSite;
             var lastVisited = Campaign.LastVisitedProperty;
+            if (nearLodge && lastVisited != PropertyId.BusinessHotel && Campaign.Owned(EvergreenSlot))
+                Campaign.Visit(EvergreenSlot);
             if (nearHotel && (!wasAtRegionalProperty || lastVisited != PropertyId.BudgetHotel) && Campaign.Owned(BudgetSlot))
                 Campaign.Visit(BudgetSlot);
-            else if (lastVisited == PropertyId.BudgetHotel && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
+            else if (lastVisited is PropertyId.BudgetHotel or PropertyId.BusinessHotel && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
                 Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             wasAtRegionalProperty = nearHotel;
             UpdateHotelFacade();
@@ -67,6 +78,7 @@ namespace DesertLantern
                     continue;
                 if (regionTiles[index] == regionalTerrain)
                     ReleaseRiversidePresentation();
+                if (regionTiles[index] == evergreenTerrain) ReleaseEvergreen();
                 world.ReleaseRegionalRoadNetwork(regionTiles[index]);
                 regionTiles[index] = null;
                 ConnectRegionalTiles();
@@ -99,6 +111,7 @@ namespace DesertLantern
                 shownRenovation = -1;
                 UpdateHotelFacade();
             }
+            if (terrain == evergreenTerrain) LoadEvergreen(terrain);
             BuildRegionalSigns(terrain);
             world.BuildRegionalRoadFurniture(terrain);
             Physics.SyncTransforms();
@@ -143,6 +156,9 @@ namespace DesertLantern
             Place("DESERT LANTERN MOTEL  ↑", 178, -40, 7.0f, -89f);
             Place("CEDAR OVERLOOK  →", 270, -69, 5.0f, 91f);
             Place("RIVERSIDE HOTEL", ForestRegion.Hotel.x - 8.2f, ForestRegion.Hotel.z - 34.7f, 5.6f, 0);
+            Place("EVERGREEN LODGE   LEFT", 825, 12, 5.6f, 88f);
+            Place("EVERGREEN LODGE   RIGHT", 889, 18, 5.6f, -88f);
+            Place("EVERGREEN LODGE", 869, 48, 5.6f, 0);
             Place("CEDAR OVERLOOK", 254, -117.5f, 4.7f, 0);
             Place("RIVERSIDE SCENIC ROUTE", 2057, -83, 6.3f, 83f);
 

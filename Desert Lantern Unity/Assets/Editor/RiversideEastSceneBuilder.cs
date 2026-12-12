@@ -33,6 +33,16 @@ namespace DesertLantern.Editor
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Forest Motel/Rebuild Evergreen Lodge Site")]
+        public static void RebuildEvergreenSite()
+        {
+            int index = ForestRegion.TileAt(EvergreenLayout.Origin.x);
+            var west = AssetDatabase.LoadAssetAtPath<TerrainData>(
+                ForestAssets + "Terrain/" + ForestRegion.TileScene(index - 1) + "Terrain.asset");
+            BuildTile(index, west);
+            AssetDatabase.SaveAssets();
+        }
+
         private static TerrainData BuildTile(int index, TerrainData west)
         {
             string sceneName = ForestRegion.TileScene(index);
@@ -48,8 +58,9 @@ namespace DesertLantern.Editor
             var route = ForestLayout.Sample(ForestRegion.Highway, 3).FindAll(p => p.x > start - 40 && p.x < start + ForestRegion.TileWidth + 40);
             var entrance = ForestLayout.Sample(ForestRegion.HotelDrive, 2);
             var spur = ForestLayout.Sample(ForestRegion.OverlookDrive, 2);
-            float RoadDistance(float x, float z) => Mathf.Min(ForestLayout.Distance(route, x, z),
-                ForestLayout.Distance(entrance, x, z), ForestLayout.Distance(spur, x, z));
+            var lodge = ForestLayout.Sample(EvergreenLayout.Drive, 2);
+            float RoadDistance(float x, float z) => Mathf.Min(Mathf.Min(ForestLayout.Distance(route, x, z),
+                Mathf.Min(ForestLayout.Distance(entrance, x, z), ForestLayout.Distance(spur, x, z))), ForestLayout.Distance(lodge, x, z));
 
             int resolution = west.heightmapResolution;
             data.heightmapResolution = resolution;
@@ -71,6 +82,8 @@ namespace DesertLantern.Editor
                 float roadside = Mathf.Lerp(grade, hill, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(5, 20, RoadDistance(wx, wz))));
                 float clearing = RiversideHotelLayout.SiteEdge(wx, wz);
                 float ground = Mathf.Lerp(ForestRegion.Hotel.y, roadside, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 14, clearing)));
+                ground = Mathf.Lerp(EvergreenLayout.Origin.y, ground,
+                    Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 13, EvergreenLayout.SiteEdge(wx, wz))));
                 heights[z, x] = index == 0
                     ? Mathf.Lerp(seam[z, 0], (ground + 3f) / data.size.y, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 22, wx - start)))
                     : (ground + 3f) / data.size.y;
@@ -116,7 +129,7 @@ namespace DesertLantern.Editor
                 {
                     float x = start + 1 + ix * 80 + (float)random.NextDouble() * 77;
                     float z = -159 + iz * 80 + (float)random.NextDouble() * 77;
-                    if (RoadDistance(x, z) < 7 || RiversideHotelLayout.SiteEdge(x, z) < 4)
+                    if (RoadDistance(x, z) < 7 || RiversideHotelLayout.SiteEdge(x, z) < 4 || EvergreenLayout.SiteEdge(x, z) < 4)
                         continue;
                     int selection = j < (index == 0 ? 42 : 31) ? j % 3 : 3 + j % 3;
                     var prop = (GameObject)PrefabUtility.InstantiatePrefab(scenery[selection], scene);

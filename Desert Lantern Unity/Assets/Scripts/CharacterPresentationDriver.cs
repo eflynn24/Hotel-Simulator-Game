@@ -15,6 +15,10 @@ namespace DesertLantern
         private float leftReach, rightReach, pelvisDrop;
         private FootContact leftFoot, rightFoot;
         private HandContact leftHand, rightHand;
+        private HumanoidHandPoses leftFingers, rightFingers;
+        private CaretakerCorrectives correctives;
+        private HandPose reachPose, activePose;
+        private float poseWeight, closure;
 
         private struct HandContact
         {
@@ -41,6 +45,7 @@ namespace DesertLantern
         public PlayerCar Vehicle { get; set; }
         public bool Carrying { get; set; }
         public Vector3? LookTarget { get; set; }
+        public bool UseCorrectives { get; set; } = true;
 
         public void Initialize(Animator body, float offset)
         {
@@ -58,6 +63,11 @@ namespace DesertLantern
                 HumanBodyBones.LeftIndexProximal, HumanBodyBones.LeftLittleProximal, -1);
             rightHand = MeasureHand(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal,
                 HumanBodyBones.RightIndexProximal, HumanBodyBones.RightLittleProximal, 1);
+            correctives = new CaretakerCorrectives(animator);
+            if (correctives.Available && leftHand.Wrist != null)
+                leftFingers = new HumanoidHandPoses(animator, true, leftHand.Wrist.rotation * leftHand.PalmFrame * Vector3.up);
+            if (rightHand.Wrist != null)
+                rightFingers = new HumanoidHandPoses(animator, false, rightHand.Wrist.rotation * rightHand.PalmFrame * Vector3.up);
             phase = offset * Mathf.PI * 2f;
         }
 
@@ -89,12 +99,13 @@ namespace DesertLantern
             return Vector3.Distance(thigh.position, knee.position) + Vector3.Distance(knee.position, foot.position);
         }
 
-        public void ReachFor(Vector3 point, float duration, float sweep)
+        public void ReachFor(Vector3 point, float duration, float sweep, HandPose pose)
         {
             reachPoint = point;
             reachDuration = duration;
             reachTime = Time.time;
             reachSweep = sweep;
+            reachPose = pose;
         }
 
         public void ResetTargets()
@@ -103,6 +114,7 @@ namespace DesertLantern
             LookTarget = null;
             leftFoot = rightFoot = default;
             pelvisDrop = 0;
+            poseWeight = closure = 0;
         }
 
         private void OnAnimatorIK(int layer)
@@ -125,6 +137,7 @@ namespace DesertLantern
             if (Vehicle != null)
             {
                 float contact = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.64f, 1, Seated));
+                SetFingerPose(HandPose.Drive, contact, 1);
                 // Lean the torso back from the hip while following the cabin pose.
                 Quaternion lean = Quaternion.AngleAxis(11f * contact, Vehicle.Heading * Vector3.right);
                 Vector3 center = animator.bodyPosition;
@@ -153,26 +166,67 @@ namespace DesertLantern
             float progress = reachDuration > 0 ? (Time.time - reachTime) / reachDuration : 1f;
             float reach = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress)) * standing *
                 Mathf.Clamp01(1 - Speed / MotelWalker.WalkSpeed);
-            Vector3 hand = reachPoint + transform.right * (Mathf.Sin(progress * Mathf.PI * 4f) * reachSweep);
+            float tap = Mathf.Sin(progress * Mathf.PI * 4f);
+            Vector3 hand = reachPoint + transform.right * (tap * reachSweep);
             if (reach > .01f)
             {
                 Vector3 towards = Vector3.ProjectOnPlane(hand - transform.position, transform.up);
                 Vector3 fingers = (transform.forward * 1.2f + towards.normalized).normalized;
+                Vector3 palm = reachPose == HandPose.Door ? -transform.up - transform.right * .78f :
+                    -transform.up - transform.right * .45f;
                 OrientHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, rightHand,
                     hand - fingers * (rightHand.PalmLength * .65f), fingers,
-                    -transform.up - transform.right * .45f, reach, 1);
+                    palm, reach, 1);
+                SetFingerPose(reachPose, Mathf.SmoothStep(0, 1, reach),
+                    reachPose == HandPose.Type ? .5f + .5f * tap : Mathf.InverseLerp(.25f, .93f, reach));
             }
             else if (Carrying && standing > .01f)
             {
                 hand = transform.TransformPoint(.31f, .79f, .14f);
                 OrientHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, rightHand,
                     hand, -transform.up + transform.forward * .30f, -transform.right, .80f * standing, 1);
+                SetFingerPose(HandPose.Carry, standing, 1);
             }
+            else
+                SetFingerPose(HandPose.Relaxed, 0, 0);
 
             float glance = Mathf.Sin(Time.time * .72f + phase);
             Vector3 idleLook = transform.TransformPoint(glance * .19f, 1.58f, 2.5f);
             animator.SetLookAtPosition(LookTarget ?? idleLook);
             animator.SetLookAtWeight(LookTarget.HasValue ? .58f : .14f, .15f, .75f, .55f, .62f);
+        }
+
+        private void SetFingerPose(HandPose pose, float weight, float contact)
+        {
+            if (pose != HandPose.Relaxed)
+                activePose = pose;
+            float blend = 1 - Mathf.Exp(-Time.deltaTime * 17);
+            poseWeight = Mathf.Lerp(poseWeight, weight, blend);
+            closure = Mathf.Lerp(closure, contact, blend);
+        }
+
+        private void LateUpdate()
+        {
+            if (correctives == null)
+                return;
+            correctives.Apply(Seated, UseCorrectives);
+            if (correctives.Available)
+            {
+                float walk = Mathf.Clamp01(Speed / MotelWalker.WalkSpeed);
+                float run = Mathf.InverseLerp(MotelWalker.WalkSpeed, MotelWalker.RunSpeed, Speed);
+                float standing = 1 - Seated;
+                leftFingers?.ApplyLocomotion(walk, run, standing);
+                rightFingers?.ApplyLocomotion(walk, run, standing);
+            }
+            if (activePose == HandPose.Drive)
+            {
+                // The underlying seated clip supplies the closed grip through entry and release.
+                leftFingers?.Apply(activePose, poseWeight * .28f, closure);
+                if (correctives.Available)
+                    rightFingers?.Apply(activePose, poseWeight * .28f, closure);
+            }
+            else
+                rightFingers?.Apply(activePose, poseWeight, closure);
         }
 
         private void ClearHand(AvatarIKGoal goal, AvatarIKHint elbow)

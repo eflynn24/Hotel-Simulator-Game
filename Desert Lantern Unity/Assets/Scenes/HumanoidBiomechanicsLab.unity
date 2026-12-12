@@ -255,8 +255,8 @@ Transform:
   m_GameObject: {fileID: 145656258}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.35, y: 0.49, z: 0.6}
-  m_LocalScale: {x: 0.03, y: 0.99, z: 0.045}
+  m_LocalPosition: {x: 0.4, y: 0.51, z: 0.47}
+  m_LocalScale: {x: 0.035, y: 1.02, z: 0.045}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1240043744}
@@ -1180,6 +1180,8 @@ MonoBehaviour:
   stage: 4
   exercise: 0
   view: 1
+  framing: 0
+  correctiveShapes: 1
   showSkeleton: 1
   playback: 1
 --- !u!20 &1278739421
@@ -1384,8 +1386,8 @@ Transform:
   m_GameObject: {fileID: 1528146233}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.31, y: 1.04, z: 0.51}
-  m_LocalScale: {x: 0.04, y: 0.048, z: 0.18}
+  m_LocalPosition: {x: 0.32, y: 1.03, z: 0.44}
+  m_LocalScale: {x: 0.18, y: 0.02, z: 0.027}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1240043744}

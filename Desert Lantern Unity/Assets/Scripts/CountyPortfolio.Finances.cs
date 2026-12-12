@@ -118,8 +118,8 @@ namespace DesertLantern
         private void IssueHotelBills(int property)
         {
             Hotel hotel = Business(property);
-            IssueInvoice(hotel.propertyId, Account.Electricity, 8 + Offers[property].Rooms / 3);
-            IssueInvoice(hotel.propertyId, Account.Water, 5 + Offers[property].Rooms / 2 - Offers[property].Rooms / 3);
+            IssueInvoice(hotel.propertyId, Account.Electricity, 8 + Offers[property].Rooms / 3 + (hotel.propertyId == PropertyId.BusinessHotel ? 25 : 0));
+            IssueInvoice(hotel.propertyId, Account.Water, 5 + Offers[property].Rooms / 2 - Offers[property].Rooms / 3 + (hotel.propertyId == PropertyId.BusinessHotel ? 22 : 0));
             IssueInvoice(hotel.propertyId, Account.Internet, 3);
             if (SupportsHotelFacilities(property))
             {

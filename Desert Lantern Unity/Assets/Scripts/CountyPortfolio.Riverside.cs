@@ -14,16 +14,38 @@ namespace DesertLantern
             public bool requested;
         }
 
+        internal static bool HasPhysicalRooms(PropertyId property) =>
+            property is PropertyId.BudgetHotel or PropertyId.BusinessHotel;
+        internal static int RoomCategoryCount(PropertyId property) => property == PropertyId.BusinessHotel ? 4 : 3;
+        internal static int PhysicalRoomCount(PropertyId property) =>
+            property == PropertyId.BusinessHotel ? EvergreenLayout.RoomCount : RiversideHotelLayout.RoomCount;
+        internal static int RoomTier(PropertyId property, int room) =>
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Tier(room) : RiversideHotelLayout.Tier(room);
+        internal static int RoomRate(PropertyId property, int room) =>
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Rate(room) : RiversideHotelLayout.NightlyRate(room);
+        internal static string RoomCategoryName(PropertyId property, int category) =>
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Category(category) : RiversideHotelLayout.CategoryName(category);
+
+        internal static int RoomCategoryCapacity(PropertyId property, int category)
+        {
+            int count = PhysicalRoomCount(property);
+            if (category == 0) return count;
+            int capacity = 0;
+            for (int room = 0; room < count; room++)
+                if (RoomTier(property, room) + 1 == category) capacity++;
+            return capacity;
+        }
+
         // Older saves only store room totals. Assign those totals to physical rooms once.
         private static HotelRoom[] RoomLedger(Hotel hotel)
         {
-            if (hotel.propertyId != PropertyId.BudgetHotel)
+            if (!HasPhysicalRooms(hotel.propertyId))
                 return null;
-            if (hotel.rooms?.Length == RiversideHotelLayout.RoomCount)
+            if (hotel.rooms?.Length == PhysicalRoomCount(hotel.propertyId))
                 return hotel.rooms;
-            hotel.rooms = new HotelRoom[RiversideHotelLayout.RoomCount];
+            hotel.rooms = new HotelRoom[PhysicalRoomCount(hotel.propertyId)];
             int occupied = hotel.occupied, prepared = hotel.prepared;
-            foreach (int room in RiversideRoomOrder)
+            foreach (int room in PhysicalRoomOrder(hotel.propertyId))
             {
                 RoomState state = RoomState.Dirty;
                 if (occupied > 0)
@@ -41,16 +63,19 @@ namespace DesertLantern
             return hotel.rooms;
         }
 
-        private static readonly int[] RiversideRoomOrder = BuildRiversideRoomOrder();
+        private static readonly int[] RiversideRoomOrder = BuildRoomOrder(PropertyId.BudgetHotel);
+        private static readonly int[] EvergreenRoomOrder = BuildRoomOrder(PropertyId.BusinessHotel);
 
-        private static int[] BuildRiversideRoomOrder()
+        private static int[] PhysicalRoomOrder(PropertyId property) =>
+            property == PropertyId.BusinessHotel ? EvergreenRoomOrder : RiversideRoomOrder;
+
+        private static int[] BuildRoomOrder(PropertyId property)
         {
-            var rooms = new int[RiversideHotelLayout.RoomCount];
-            for (int room = 0; room < rooms.Length; room++)
-                rooms[room] = room;
+            var rooms = new int[PhysicalRoomCount(property)];
+            for (int room = 0; room < rooms.Length; room++) rooms[room] = room;
             Array.Sort(rooms, (a, b) =>
             {
-                int tier = RiversideHotelLayout.Tier(a).CompareTo(RiversideHotelLayout.Tier(b));
+                int tier = RoomTier(property, a).CompareTo(RoomTier(property, b));
                 return tier != 0 ? tier : a.CompareTo(b);
             });
             return rooms;
@@ -74,7 +99,10 @@ namespace DesertLantern
             }
         }
 
-        public HotelRoom RiversideRoom(int room) => RoomLedger(Business(PropertyId.BudgetHotel))[room];
+        public HotelRoom RiversideRoom(int room) => PhysicalRoom(PropertyId.BudgetHotel, room);
+        public HotelRoom PhysicalRoom(PropertyId property, int room) => RoomLedger(Business(property))[room];
+        public bool PreparePhysicalRoom(PropertyId property, int room) =>
+            Owned(MapSlot(property)) && PrepareRooms(MapSlot(property), room);
 
         public bool PrepareRiversideRoom(int room)
         {
@@ -82,9 +110,11 @@ namespace DesertLantern
             return Owned(property) && PrepareRooms(property, room);
         }
 
-        public bool CheckOutRiversideRoom(int room)
+        public bool CheckOutRiversideRoom(int room) => CheckOutPhysicalRoom(PropertyId.BudgetHotel, room);
+
+        public bool CheckOutPhysicalRoom(PropertyId property, int room)
         {
-            var hotel = Business(PropertyId.BudgetHotel);
+            var hotel = Business(property);
             if (!hotel.owned)
                 return false;
             var occupant = RoomLedger(hotel)[room];
@@ -101,7 +131,7 @@ namespace DesertLantern
             hotel.dirtyLinen++;
             hotel.condition = Math.Max(0, hotel.condition - 1);
             if (!string.IsNullOrEmpty(guest))
-                RequestRiversidePickup(hotel, guest);
+                RequestHotelPickup(hotel, guest);
             return true;
         }
 
@@ -120,14 +150,14 @@ namespace DesertLantern
             }
         }
 
-        private void RequestRiversidePickup(Hotel hotel, string guest)
+        private void RequestHotelPickup(Hotel hotel, string guest)
         {
             foreach (var room in hotel.rooms)
                 if (room.state == RoomState.Occupied && room.guest == guest)
                     return;
             foreach (var vehicle in save.vehicles)
             {
-                if (vehicle.property != PropertyId.BudgetHotel || vehicle.guest != guest ||
+                if (vehicle.property != hotel.propertyId || vehicle.guest != guest ||
                     (vehicle.status != ParkingStatus.Parked && vehicle.status != ParkingStatus.DropOff))
                     continue;
                 vehicle.status = ParkingStatus.RetrievalRequested;
@@ -141,7 +171,7 @@ namespace DesertLantern
             if (!Owned(property)) return false;
             var hotel = Business(property);
             var ledger = RoomLedger(hotel);
-            if (ledger == null || !ledger[room].requested || hotel.stock <= 0) return false;
+            if (ledger == null || room < 0 || room >= ledger.Length || !ledger[room].requested || hotel.stock <= 0) return false;
             ledger[room].requested = false;
             hotel.stock--;
             hotel.serviceRequests = Math.Max(0, hotel.serviceRequests - 1);
@@ -149,7 +179,7 @@ namespace DesertLantern
             return true;
         }
 
-        private int CheckInRiverside(Hotel hotel, out int revenue)
+        private int CheckInPhysicalHotel(Hotel hotel, out int revenue)
         {
             var rooms = RoomLedger(hotel);
             revenue = 0;
@@ -161,14 +191,14 @@ namespace DesertLantern
                         reserved += booking.rooms - booking.checkedIn;
 
                 // Fill specific categories before flexible bookings and walk-ins.
-                for (int requested = 3; requested >= 0; requested--)
+                for (int requested = RoomCategoryCount(hotel.propertyId); requested >= 0; requested--)
                     foreach (var booking in hotel.reservations)
                     {
                         if (booking.arrivalDay != Day || booking.category != requested)
                             continue;
                         while (booking.checkedIn < booking.rooms && admitted < hotel.arriving)
                         {
-                            int rate = AssignRiversideRoom(rooms, booking.guest, booking.category, hotel.suiteLevel, (admitted & 1) == 0);
+                            int rate = AssignPhysicalRoom(hotel.propertyId, rooms, booking.guest, booking.category, hotel.suiteLevel, (admitted & 1) == 0);
                             if (rate == 0)
                                 break;
                             revenue += rate;
@@ -181,7 +211,7 @@ namespace DesertLantern
             for (int i = 0; i < walkIns; i++)
             {
                 string guest = $"Walk-in · D{Day + 1} · {hotel.completed + hotel.occupied + admitted + 1:00}";
-                int rate = AssignRiversideRoom(rooms, guest, 0, hotel.suiteLevel, (admitted & 1) == 0);
+                int rate = AssignPhysicalRoom(hotel.propertyId, rooms, guest, 0, hotel.suiteLevel, (admitted & 1) == 0);
                 if (rate == 0)
                     break;
                 revenue += rate;
@@ -190,16 +220,16 @@ namespace DesertLantern
             return admitted;
         }
 
-        private static int AssignRiversideRoom(HotelRoom[] rooms, string guest, int category, int suiteLevel, bool requested)
+        private static int AssignPhysicalRoom(PropertyId property, HotelRoom[] rooms, string guest, int category, int suiteLevel, bool requested)
         {
-            foreach (int room in RiversideRoomOrder)
+            foreach (int room in PhysicalRoomOrder(property))
             {
-                if (rooms[room].state != RoomState.Ready || category != 0 && category != RiversideHotelLayout.Tier(room) + 1)
+                if (rooms[room].state != RoomState.Ready || category != 0 && category != RoomTier(property, room) + 1)
                     continue;
                 rooms[room].state = RoomState.Occupied;
                 rooms[room].guest = guest;
                 rooms[room].requested = requested;
-                return RiversideHotelLayout.NightlyRate(room) + suiteLevel * 12;
+                return RoomRate(property, room) + suiteLevel * 12;
             }
             return 0;
         }

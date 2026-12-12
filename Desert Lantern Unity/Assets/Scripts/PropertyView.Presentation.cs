@@ -27,7 +27,7 @@ namespace DesertLantern
             if (view != null)
             {
                 view.allowMSAA = antiAliasing;
-                if (!isMap && !AtBudgetHotel && (lan == null || !lan.Dedicated))
+                if (!isMap && !AtBudgetHotel && !AtEvergreen && (lan == null || !lan.Dedicated))
                 {
                     colorGrade ??= view.gameObject.AddComponent<RoadsideColorGrade>();
                     colorGrade.enabled = graphicsQuality > 0 && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null;

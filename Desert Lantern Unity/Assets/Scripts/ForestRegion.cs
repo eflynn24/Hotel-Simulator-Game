@@ -34,10 +34,11 @@ namespace DesertLantern
         };
 
         private static readonly System.Collections.Generic.List<Vector3> HotelApproach = ForestLayout.Sample(HotelDrive, 2);
+        private static readonly System.Collections.Generic.List<Vector3> LodgeApproach = ForestLayout.Sample(EvergreenLayout.Drive, 2);
         private static readonly System.Collections.Generic.List<Vector3> OverlookApproach = ForestLayout.Sample(OverlookDrive, 2);
 
         public static bool NearJunction(Vector3 p) => ForestLayout.Distance(HotelApproach, p.x, p.z) < 5 ||
-            ForestLayout.Distance(OverlookApproach, p.x, p.z) < 5;
+            ForestLayout.Distance(OverlookApproach, p.x, p.z) < 5 || ForestLayout.Distance(LodgeApproach, p.x, p.z) < 5;
 
         public static Vector3 Clamp(Vector3 position, Vector3 origin)
         {

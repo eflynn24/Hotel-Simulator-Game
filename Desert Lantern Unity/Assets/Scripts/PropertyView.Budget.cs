@@ -12,6 +12,7 @@ namespace DesertLantern
             (HotelDeskTab[])System.Enum.GetValues(typeof(HotelDeskTab));
         private bool budgetComputer, budgetAcquisition;
         private HotelDeskTab hotelDeskTab;
+        private PropertyId deskHotel = PropertyId.BudgetHotel;
         private string reservationName = "", reservationStatus;
         private int reservationLead = 1, reservationRooms = 1, reservationCategory;
         private string budgetFeedback;
@@ -51,6 +52,7 @@ namespace DesertLantern
 
         private void SetBudgetAcquisition(bool open)
         {
+            if (open && !AtEvergreen) deskHotel = PropertyId.BudgetHotel;
             budgetAcquisition = open;
             walkRoute.Clear();
             SetActorPause(open);
@@ -60,18 +62,19 @@ namespace DesertLantern
         {
             Rect panel = DrawOverlay(screen, 236 * scale, scale);
             float x = panel.x + 16 * scale, width = panel.width - 32 * scale;
-            var offer = CountyPortfolio.Offers[BudgetSlot];
-            GUI.Label(new Rect(x, panel.y + 9 * scale, width, 43 * scale), RiversideHotelLayout.Name, title);
+            int slot = CountyPortfolio.MapSlot(deskHotel);
+            var offer = CountyPortfolio.Offers[slot];
+            GUI.Label(new Rect(x, panel.y + 9 * scale, width, 43 * scale), offer.Name, title);
             GUI.Label(new Rect(x, panel.y + 59 * scale, width, 28 * scale),
                 $"{offer.Rooms} rooms  ·  Asking price ${offer.Price:N0}", detail);
-            bool available = Campaign.Available(BudgetSlot);
+            bool available = Campaign.Available(slot);
             GUI.Label(new Rect(x, panel.y + 91 * scale, width, 29 * scale),
-                available ? $"Group funds ${Campaign.Funds:N0}" : "Staff all roles at Desert Lantern Motel to unlock.", label);
+                available ? $"Group funds ${Campaign.Funds:N0}" : $"Staff {CountyPortfolio.PropertyName(offer.Requires)} to unlock.", label);
             GUI.enabled = available && Campaign.Funds >= offer.Price;
             if (DrawButton(new Rect(x, panel.y + 127 * scale, width, 34 * scale), "Purchase property") &&
-                Campaign.BuyProperty(BudgetSlot))
+                Campaign.BuyProperty(slot))
             {
-                Campaign.Visit(BudgetSlot);
+                Campaign.Visit(slot);
                 SetBudgetAcquisition(false);
                 budgetFeedback = "Acquired. You can now use the reception computer.";
             }
@@ -82,16 +85,20 @@ namespace DesertLantern
 
         private bool NearBudgetStation(Vector3 station) => Vector3.Distance(caretaker.Position, station + ForestRegion.Hotel) < 1.40f;
 
-        private void SetBudgetComputer(bool open)
+        private void SetBudgetComputer(bool open) => SetHotelComputer(open, open ? PropertyId.BudgetHotel : deskHotel);
+
+        private void SetHotelComputer(bool open, PropertyId property)
         {
-            if (open && !Campaign.Owned(BudgetSlot))
-                return;
-            countyProperty = BudgetSlot;
+            int slot = CountyPortfolio.MapSlot(property);
+            if (open && !Campaign.Owned(slot)) return;
+            deskHotel = property;
+            countyProperty = slot;
             budgetComputer = open;
             hotelDeskTab = HotelDeskTab.Operations;
+            reservationCategory = Mathf.Min(reservationCategory, CountyPortfolio.RoomCategoryCount(property));
             countyScroll = Vector2.zero;
             if (open)
-                ledgerProperty = PropertyId.BudgetHotel;
+                ledgerProperty = property;
             walkRoute.Clear();
             SetActorPause(open);
         }
@@ -179,7 +186,7 @@ namespace DesertLantern
             PrepareSettingsStyles(scale);
             Rect panel = DrawOverlay(screen, 400 * scale, scale);
             float x = panel.x + 15 * scale, width = panel.width - 30 * scale;
-            GUI.Label(new Rect(x, panel.y + 9 * scale, width, 49 * scale), "Riverside reception", title);
+            GUI.Label(new Rect(x, panel.y + 9 * scale, width, 49 * scale), deskHotel == PropertyId.BusinessHotel ? "Evergreen reception" : "Riverside reception", title);
             float tabWidth = (width - 4 * (HotelDeskTabs.Length - 1) * scale) / HotelDeskTabs.Length;
             for (int i = 0; i < HotelDeskTabs.Length; i++)
             {
@@ -197,7 +204,10 @@ namespace DesertLantern
             else if (hotelDeskTab == HotelDeskTab.Reservations)
                 DrawBudgetReservations(area, scale);
             else if (hotelDeskTab == HotelDeskTab.Rooms)
-                DrawRiversideRooms(area, scale);
+            {
+                if (deskHotel == PropertyId.BusinessHotel) DrawEvergreenRooms(area, scale);
+                else DrawRiversideRooms(area, scale);
+            }
             else if (hotelDeskTab == HotelDeskTab.Finances)
                 DrawPortfolioFinances(area, scale);
             else
@@ -207,7 +217,7 @@ namespace DesertLantern
         }
         private void DrawBudgetReservations(Rect area, float scale)
         {
-            var bookings = Campaign.HotelReservations(PropertyId.BudgetHotel);
+            var bookings = Campaign.HotelReservations(deskHotel);
             countyScroll = GUI.BeginScrollView(area, countyScroll,
                 new Rect(0, 0, area.width - 18 * scale, Mathf.Max(area.height, (191 + bookings.Count * 34) * scale)));
             float width = area.width - 20 * scale;
@@ -217,22 +227,23 @@ namespace DesertLantern
             float days = reservationLead;
             SettingSlider(ref row, "Days until arrival", "reservation.lead", ref days, 1, 30, scale, " d", false);
             reservationLead = Mathf.RoundToInt(days);
-            float categoryWidth = width / 4;
-            for (int category = 0; category < 4; category++)
+            int categories = CountyPortfolio.RoomCategoryCount(deskHotel) + 1;
+            float categoryWidth = width / categories;
+            for (int category = 0; category < categories; category++)
             {
                 if (SettingsButton(new Rect(categoryWidth * category, row.y, categoryWidth - 3 * scale, 29 * scale),
-                    RiversideHotelLayout.CategoryName(category), reservationCategory == category))
+                    CountyPortfolio.RoomCategoryName(deskHotel, category), reservationCategory == category))
                     reservationCategory = category;
             }
             row.y += 35 * scale;
-            int availableRooms = RiversideHotelLayout.CategoryCapacity(reservationCategory);
+            int availableRooms = CountyPortfolio.RoomCategoryCapacity(deskHotel, reservationCategory);
             float rooms = Mathf.Min(reservationRooms, availableRooms);
             SettingSlider(ref row, "Rooms", "reservation.rooms", ref rooms, 1, availableRooms, scale, " room", false);
             reservationRooms = Mathf.RoundToInt(rooms);
             row.y += 4 * scale;
             if (SettingsButton(new Rect(0, row.y, 130 * scale, 30 * scale), "Book one night", primary: true))
             {
-                bool saved = Campaign.ReserveHotelRooms(PropertyId.BudgetHotel, reservationName,
+                bool saved = Campaign.ReserveHotelRooms(deskHotel, reservationName,
                     Campaign.Day + reservationLead, reservationRooms, reservationCategory);
                 reservationStatus = saved ? "Reservation saved" : "Enter a name and check room availability.";
                 if (saved) reservationName = "";
@@ -243,11 +254,11 @@ namespace DesertLantern
             {
                 var booking = bookings[i];
                 GUI.Label(new Rect(0, row.y, width - 81 * scale, 30 * scale),
-                    $"{booking.guest} · Day {booking.arrivalDay + 1} · {booking.rooms} · {RiversideHotelLayout.CategoryName(booking.category)}" +
+                    $"{booking.guest} · Day {booking.arrivalDay + 1} · {booking.rooms} · {CountyPortfolio.RoomCategoryName(deskHotel, booking.category)}" +
                     (booking.arrivalDay == Campaign.Day ? $" · {booking.checkedIn} checked in" : ""), settingsLabelStyle);
                 if (booking.arrivalDay > Campaign.Day &&
                     SettingsButton(new Rect(width - 75 * scale, row.y, 75 * scale, 28 * scale), "Cancel") &&
-                    Campaign.CancelHotelReservation(PropertyId.BudgetHotel, booking))
+                    Campaign.CancelHotelReservation(deskHotel, booking))
                     break;
                 row.y += 34 * scale;
             }

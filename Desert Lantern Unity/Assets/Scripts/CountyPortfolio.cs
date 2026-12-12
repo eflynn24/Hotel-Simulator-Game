@@ -47,7 +47,7 @@ namespace DesertLantern
         {
             new PropertyOffer(PropertyId.RoadsideMotel, PropertyId.None, PropertyLayout.Roadside, "Roadside Motel", 8, 0, 65, 230, "Learn the desk, room keys, housekeeping and guest service."),
             new PropertyOffer(PropertyId.BudgetHotel, PropertyId.RoadsideMotel, PropertyLayout.BudgetLobby, RiversideHotelLayout.Name, RiversideHotelLayout.RoomCount, 1750, 85, 625, "Manage tiered rooms and continental breakfast."),
-            new PropertyOffer(PropertyId.BusinessHotel, PropertyId.BudgetHotel, PropertyLayout.Dashboard, "Business Hotel", 40, 3400, 92, 780, "Prepare breakfast and reserve room blocks for conferences."),
+            new PropertyOffer(PropertyId.BusinessHotel, PropertyId.BudgetHotel, PropertyLayout.WoodlandHotel, EvergreenLayout.Name, EvergreenLayout.RoomCount, 3400, 129, 1200, "Operate a woodland lodge with a pool, fitness center and conference service."),
             new PropertyOffer(PropertyId.BoutiqueHotel, PropertyId.BusinessHotel, PropertyLayout.Dashboard, "Boutique Hotel", 60, 6800, 118, 980, "Customize suites and fulfill individual guest preferences."),
             new PropertyOffer(PropertyId.LuxuryHotel, PropertyId.BoutiqueHotel, PropertyLayout.Dashboard, "Luxury Hotel", 60, 10500, 172, 1350, "Coordinate VIP stays, concierge, dining, pool, spa, villas and entertainment.")
         };
@@ -83,6 +83,8 @@ namespace DesertLantern
             public int incidentDay;
             public int breakfastDemand, breakfastServed, publicSoil, vendingStock, vendingWear;
             public HotelShift[] hotelShifts;
+            public bool lodgeInitialized, meetingPrepared;
+            public int poolQuality, poolTowels, fitnessCondition, poolVisits, fitnessVisits, meetingAttending, businessSupplies;
         }
 
         [Serializable]
@@ -352,8 +354,8 @@ namespace DesertLantern
         {
             int slot = MapSlot(property);
             guest = guest?.Trim();
-            if (slot < 0 || property != PropertyId.BudgetHotel || !Owned(slot) || string.IsNullOrEmpty(guest) ||
-                guest.Length > 48 || arrivalDay <= Day || arrivalDay > Day + 30 || rooms < 1 || category < 0 || category > 3)
+            if (slot < 0 || !HasPhysicalRooms(property) || !Owned(slot) || string.IsNullOrEmpty(guest) ||
+                guest.Length > 48 || arrivalDay <= Day || arrivalDay > Day + 30 || rooms < 1 || category < 0 || category > RoomCategoryCount(property))
                 return false;
 
             Hotel hotel = Business(slot);
@@ -367,8 +369,10 @@ namespace DesertLantern
                 if (booking.category == category)
                     heldInCategory += booking.rooms;
             }
-            if (rooms > Offers[slot].Rooms - heldRooms ||
-                category > 0 && rooms > RiversideHotelLayout.CategoryCapacity(category) - heldInCategory)
+            int conferenceBlock = property == PropertyId.BusinessHotel && hotel.groupDay == arrivalDay
+                ? hotel.groupRooms : 0;
+            if (rooms > Offers[slot].Rooms - conferenceBlock - heldRooms ||
+                category > 0 && rooms > RoomCategoryCapacity(property, category) - heldInCategory)
                 return false;
 
             hotel.reservations.Add(new HotelReservation { guest = guest, arrivalDay = arrivalDay, rooms = rooms, category = category });
@@ -598,6 +602,7 @@ namespace DesertLantern
                 hotel.condition = Math.Max(0, hotel.condition - Math.Max(1, hotel.occupied / 4));
             }
             SettleHotelFacilities(property);
+            if (hotel.propertyId == PropertyId.BusinessHotel) SettleLodge();
             hotel.luggage = hotel.serviceRequests = hotel.servedRequests = hotel.noiseReports = 0;
             if (hotel.incident == PropertyIncident.None && Day % 4 == (property + 1) % 4)
             {
@@ -645,10 +650,8 @@ namespace DesertLantern
             CompleteTask(new PropertyTask(offer.Id, PropertyTaskKind.CheckIn), true);
             if (hotel.propertyId == PropertyId.BusinessHotel)
             {
-                if (hotel.breakfast == 0 && hotel.occupied > 0)
-                    RunHotelAction(property, 4);
                 if (hotel.groupDay == 0 && Day % 3 == 0)
-                    RunHotelAction(property, 5);
+                    LodgeAction(30);
             }
             RunSpecialty(property);
         }
@@ -702,16 +705,16 @@ namespace DesertLantern
                 return false;
             int admitted = Math.Min(hotel.arriving, hotel.prepared);
             int roomRevenue = admitted * (Offers[property].Rate + hotel.suiteLevel * 12);
-            if (hotel.propertyId == PropertyId.BudgetHotel)
-                admitted = CheckInRiverside(hotel, out roomRevenue);
+            if (HasPhysicalRooms(hotel.propertyId))
+                admitted = CheckInPhysicalHotel(hotel, out roomRevenue);
             if (admitted <= 0)
                 return false;
             hotel.arriving -= admitted;
             hotel.prepared -= admitted;
             hotel.occupied += admitted;
             hotel.luggage += admitted;
-            hotel.serviceRequests += hotel.propertyId == PropertyId.BudgetHotel ? (admitted + 1) / 2 : Math.Max(1, admitted / 3);
-            if (hotel.propertyId != PropertyId.BudgetHotel && hotel.reservations != null)
+            hotel.serviceRequests += HasPhysicalRooms(hotel.propertyId) ? (admitted + 1) / 2 : Math.Max(1, admitted / 3);
+            if (!HasPhysicalRooms(hotel.propertyId) && hotel.reservations != null)
             {
                 int remaining = admitted;
                 foreach (var booking in hotel.reservations)
@@ -727,11 +730,10 @@ namespace DesertLantern
             {
                 int admittedGroup = Math.Min(admitted, hotel.groupArrivals);
                 hotel.groupArrivals -= admittedGroup;
-                PostHotel(hotel, Account.ServiceRevenue, admittedGroup * 24, "Conference fees");
+                hotel.meetingAttending += admittedGroup;
                 if (hotel.groupArrivals == 0)
                 {
-                    hotel.eventsHosted++;
-                    AddNote(property, "Conference check-in complete.");
+                    AddNote(property, "Conference guests are checked in. Prepare the meeting room.");
                 }
             }
             PostHotel(hotel, Account.RoomRevenue, roomRevenue, "Guest check-ins");
@@ -743,13 +745,6 @@ namespace DesertLantern
         private bool RunSpecialty(int property)
         {
             Hotel hotel = Business(property);
-            if (hotel.propertyId == PropertyId.BusinessHotel && hotel.breakfast > 0 && hotel.occupied > 0)
-            {
-                int served = Math.Min(hotel.breakfast, hotel.occupied);
-                hotel.breakfast -= served;
-                PostHotel(hotel, Account.ServiceRevenue, served * 9, "Breakfast service");
-                return true;
-            }
             if (hotel.propertyId == PropertyId.BoutiqueHotel && hotel.requests > 0 && hotel.stock > 0)
             {
                 int served = Math.Min(hotel.requests, hotel.stock);
@@ -815,18 +810,8 @@ namespace DesertLantern
                 Save();
                 return true;
             }
-            if (hotel.propertyId == PropertyId.BusinessHotel && action == 4 && Spend(hotel, Account.Supplies, 75, "Breakfast ingredients"))
-            {
-                hotel.breakfast += 25;
-                return true;
-            }
-            if (hotel.propertyId == PropertyId.BusinessHotel && action == 5 && hotel.groupDay == 0)
-            {
-                hotel.groupDay = Day + 1;
-                hotel.groupRooms = 12;
-                AddNote(property, "Conference reserved for tomorrow with a 12-room block.");
-                return true;
-            }
+            if (hotel.propertyId == PropertyId.BusinessHotel)
+                return LodgeAction(action is 4 ? 32 : action is 5 ? 30 : action);
             if (hotel.propertyId == PropertyId.BoutiqueHotel && action == 4 && hotel.suiteLevel < 3 && Spend(hotel, Account.Maintenance, 320, "Suite refit"))
             {
                 hotel.suiteLevel++;

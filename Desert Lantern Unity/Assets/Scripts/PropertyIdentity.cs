@@ -11,7 +11,7 @@ namespace DesertLantern
         LuxuryHotel = 550
     }
 
-    internal enum PropertyLayout { Roadside, BudgetLobby, Dashboard }
+    internal enum PropertyLayout { Roadside, BudgetLobby, Dashboard, WoodlandHotel }
 
     internal readonly struct PropertyRoom
     {

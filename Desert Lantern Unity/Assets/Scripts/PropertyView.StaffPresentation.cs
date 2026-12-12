@@ -27,7 +27,7 @@ namespace DesertLantern
                 if (Time.time >= nextDeskGesture)
                 {
                     nextDeskGesture = Time.time + (customer == null ? 4.2f : 2.5f);
-                    receptionist.ReachFor(StaffDesk + new Vector3(.12f, 1.08f, -.48f), .9f, .11f);
+                    receptionist.ReachFor(StaffDesk + new Vector3(.12f, 1.08f, -.48f), .9f, .11f, customer == null ? HandPose.Type : HandPose.Reach);
                 }
             }
             else
@@ -70,7 +70,7 @@ namespace DesertLantern
                 MotelWorld.NearFloor(housekeeper.Position, MotelWorld.RoomDoor(room)) &&
                 MotelWalker.Distance(housekeeper.Position, MotelWorld.RoomDoor(room)) < .94f)
             {
-                housekeeper.ReachFor(world.DoorHandle(room, housekeeper.Position));
+                housekeeper.ReachFor(world.DoorHandle(room, housekeeper.Position), pose: HandPose.Door);
                 service.OpenDoorFromInside(room);
                 Service = service;
             }

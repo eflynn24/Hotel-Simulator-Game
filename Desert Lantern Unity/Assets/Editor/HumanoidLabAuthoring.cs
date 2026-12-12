@@ -55,9 +55,9 @@ namespace DesertLantern.Editor
             var seat = Box("Seat fixture", new Vector3(-.13f, .225f, .13f), new Vector3(.46f, .45f, .70f), props);
             seat.GetComponent<Collider>().enabled = false;
             var reach = new GameObject("Reach fixture");
-            Box("Handle support", new Vector3(.35f, .49f, .60f), new Vector3(.03f, .99f, .045f), props)
+            Box("Handle support", new Vector3(.40f, .51f, .47f), new Vector3(.035f, 1.02f, .045f), props)
                 .transform.SetParent(reach.transform);
-            Box("Handle", new Vector3(.31f, 1.04f, .51f), new Vector3(.04f, .048f, .18f), handle)
+            Box("Handle", new Vector3(.32f, 1.03f, .44f), new Vector3(.18f, .020f, .027f), handle)
                 .transform.SetParent(reach.transform);
             lab.SetFixtures(stairs, seat, reach);
             EditorSceneManager.SaveScene(scene, ScenePath);

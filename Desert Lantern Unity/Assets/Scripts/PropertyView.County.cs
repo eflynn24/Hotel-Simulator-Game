@@ -17,7 +17,7 @@ namespace DesertLantern
         private static readonly string[] LuxuryDepartments = { "Restaurant and bar", "Concierge and villas", "Pool and recreation", "Spa", "Entertainment", "VIP lounge" };
         private static readonly Vector2[] CountyPins =
         {
-            new Vector2(.217f, .639f), new Vector2(.307f, .566f), new Vector2(.533f, .277f),
+            new Vector2(.217f, .639f), new Vector2(.307f, .566f), new Vector2(.384f, .526f),
             new Vector2(.283f, .137f), new Vector2(.692f, .139f), new Vector2(.741f, .527f)
         };
 
@@ -204,7 +204,7 @@ namespace DesertLantern
             var pixels = new Color32[width * height];
             var routes = new System.Collections.Generic.IReadOnlyList<Vector3>[]
             {
-                CountyWestRoad, CountyHighway, ForestLayout.Driveway, ForestRegion.HotelDrive, ForestRegion.OverlookDrive
+                CountyWestRoad, CountyHighway, ForestLayout.Driveway, ForestRegion.HotelDrive, ForestRegion.OverlookDrive, EvergreenLayout.Drive
             };
             var shoulder = new Color32(204, 194, 164, 255);
             var pavement = new Color32(76, 84, 76, 255);
@@ -265,7 +265,7 @@ namespace DesertLantern
 
                 float width = 158 * scale;
                 bool riverside = property == BudgetSlot;
-                var card = new Rect(x + 24 * scale, y + (riverside ? -51 : 17) * scale, width, 47 * scale);
+                var card = new Rect(x + 24 * scale, y + (riverside ? -83 : 17) * scale, width, 47 * scale);
                 Fill(new Rect(card.x + 2 * scale, card.y + 3 * scale, card.width, card.height), CountyInk);
                 Fill(card, CountyPaper);
                 string name = future ? "Lakeside Resort" : property == CountyPortfolio.MapSlot(PropertyId.BudgetHotel)
@@ -326,7 +326,7 @@ namespace DesertLantern
                 var offer = CountyPortfolio.Offers[property];
                 bool owned = Campaign.Owned(property);
                 int rooms = offer.Id == PropertyId.RoadsideMotel && owned ? Campaign.Motel.RoomCapacity : offer.Rooms;
-                string series = offer.Id == PropertyId.BudgetHotel ? "Hotel No. 2 · " : "";
+                string series = offer.Id == PropertyId.BudgetHotel ? "Hotel No. 2 · " : offer.Id == PropertyId.BusinessHotel ? "Hotel No. 3 · " : "";
                 GUI.Label(new Rect(x, y + 53 * scale, width, 47 * scale),
                     $"{series}{rooms} rooms  ·  {offer.Focus}", countyBodyStyle);
                 if (owned)
@@ -352,8 +352,8 @@ namespace DesertLantern
                     if (DrawButton(new Rect(x, y + 153 * scale, width, 36 * scale), "Acquire property"))
                         Campaign.BuyProperty(property);
                     GUI.enabled = before;
-                    if (offer.Id == PropertyId.BudgetHotel &&
-                        DrawButton(new Rect(x, y + 192 * scale, width, 26 * scale), "Tour Riverside Hotel"))
+                    if (CountyPortfolio.HasPhysicalRooms(offer.Id) &&
+                        DrawButton(new Rect(x, y + 192 * scale, width, 26 * scale), "Tour " + offer.Name))
                         VisitCountyProperty(property);
                 }
             }
@@ -449,7 +449,7 @@ namespace DesertLantern
             {
                 float y = role * rowHeight;
                 bool employed = Campaign.HasEmployee(countyProperty, role);
-                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale), CountyPortfolio.RoleName(role), detail);
+                GUI.Label(new Rect(0, y, width - 110 * scale, 24 * scale), CountyPortfolio.RoleName(role, countyProperty), detail);
                 GUI.Label(new Rect(0, y + 21 * scale, width - 110 * scale, 24 * scale), CountyPortfolio.RoleDuty(role), countyBodyStyle);
                 bool before = GUI.enabled;
                 GUI.enabled &= employed || Campaign.Cash(countyProperty) >= CountyPortfolio.HireCost;
@@ -477,7 +477,7 @@ namespace DesertLantern
             float width = viewport.width - 20 * scale;
             int property = countyProperty;
             bool facilities = Campaign.SupportsHotelFacilities(property);
-            countyScroll = GUI.BeginScrollView(viewport, countyScroll, new Rect(0, 0, width, (facilities ? 702 : 565) * scale));
+            countyScroll = GUI.BeginScrollView(viewport, countyScroll, new Rect(0, 0, width, (property == EvergreenSlot ? 891 : facilities ? 702 : 565) * scale));
             GUI.Label(new Rect(0, 0, width, 27 * scale), CountyPortfolio.Offers[property].Focus, countyBodyStyle);
             float half = (width - 6 * scale) / 2;
             if (DrawButton(new Rect(0, 31 * scale, half, 30 * scale), "Move up to $250 to group"))
@@ -492,7 +492,7 @@ namespace DesertLantern
             }
             else
             {
-                CountyPortfolio.Hotel hotel = Campaign.Business(property);
+                CountyPortfolio.Hotel hotel = property == EvergreenSlot ? Campaign.Evergreen() : Campaign.Business(property);
                 GUI.Label(new Rect(0, 73 * scale, width, 25 * scale),
                     $"Occupied {hotel.occupied}/{CountyPortfolio.Offers[property].Rooms} · Arrivals {hotel.arriving} · Ready {hotel.prepared} · Stock {hotel.stock}", detail);
                 if (hotel.deliveryQuantity > 0)
@@ -515,10 +515,14 @@ namespace DesertLantern
                 }
                 else if (hotel.propertyId == PropertyId.BusinessHotel)
                 {
-                    HotelAction(4, 219, width, scale, $"Prepare breakfast ×25 · $75 · {hotel.breakfast} ready");
-                    HotelAction(3, 255, width, scale, "Serve breakfast to checked-in guests");
-                    HotelAction(5, 291, width, scale, hotel.groupDay > 0 ? $"Conference reserved · Day {hotel.groupDay + 1} · Hosted {hotel.eventsHosted}"
-                        : $"Reserve tomorrow · 12 rooms · Hosted {hotel.eventsHosted}", hotel.groupDay == 0);
+                    HotelAction(32, 219, width, scale, $"Refurbish guest wings and amenities · level {hotel.suiteLevel}/2", hotel.suiteLevel < 2);
+                    HotelAction(30, 255, width, scale, hotel.groupDay > 0 ? $"Meeting booked · Day {hotel.groupDay + 1}"
+                        : $"Reserve meeting room · 8-room block · {hotel.eventsHosted} hosted", hotel.groupDay == 0);
+                    HotelAction(31, 291, width, scale, hotel.meetingPrepared ? "Meeting room prepared" : "Prepare the meeting room",
+                        !hotel.meetingPrepared && (hotel.groupDay > 0 || hotel.meetingAttending > 0));
+                    HotelAction(28, 699, width, scale, $"Service indoor pool · {hotel.poolQuality}% water quality · {hotel.poolTowels} towels");
+                    HotelAction(29, 736, width, scale, $"Inspect fitness equipment · {hotel.fitnessCondition}%");
+                    HotelAction(36, 773, width, scale, $"Restock business center · {hotel.businessSupplies}/8");
                 }
                 else if (hotel.propertyId == PropertyId.BoutiqueHotel)
                 {

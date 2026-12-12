@@ -2,7 +2,7 @@ using System;
 
 namespace DesertLantern
 {
-    internal enum HotelFacilityAction { Breakfast = 25, CleanPublicAreas, Vending }
+    internal enum HotelFacilityAction { Breakfast = 25, CleanPublicAreas, Vending, Pool, Fitness, Meeting, PrepareMeeting = 31, UpgradeLodge = 32 }
 
     internal sealed partial class CountyPortfolio
     {
@@ -18,7 +18,7 @@ namespace DesertLantern
         }
 
         private static HotelFacilities Facilities(int property) =>
-            Offers[property].Layout == PropertyLayout.BudgetLobby ? HotelFacilities.Continental : null;
+            HasPhysicalRooms(Offers[property].Id) ? HotelFacilities.Continental : null;
 
         public bool SupportsHotelFacilities(int property) => property >= 0 && Facilities(property) != null;
 
@@ -27,6 +27,8 @@ namespace DesertLantern
 
         public int RoleCount(int property) => StaffRoles.Length + (SupportsHotelFacilities(property) ? 1 : 0);
         public static string RoleName(int role) => role == (int)StaffRole.BreakfastAttendant ? "Breakfast attendant" : StaffRoles[role];
+        public static string RoleName(int role, int property) => Offers[property].Id == PropertyId.BusinessHotel && role == (int)StaffRole.Manager
+            ? "General manager" : RoleName(role);
         public static string RoleDuty(int role) => role == (int)StaffRole.BreakfastAttendant
             ? "Prepares and restocks the continental buffet" : Duties[role];
 
@@ -77,19 +79,20 @@ namespace DesertLantern
 
         private bool StockBreakfast(Hotel hotel)
         {
+            int capacity = hotel.propertyId == PropertyId.BusinessHotel ? 56 : HotelFacilities.BuffetCapacity;
             int minute = ClockMinute % MotelService.MinutesPerDay;
             if (minute < HotelFacilities.BreakfastOpen || minute >= HotelFacilities.BreakfastClose ||
-                hotel.stock < 1 || hotel.breakfast >= HotelFacilities.BuffetCapacity)
+                hotel.stock < 1 || hotel.breakfast >= capacity)
                 return false;
             int packs = Math.Min(hotel.stock,
-                (HotelFacilities.BuffetCapacity - hotel.breakfast + HotelFacilities.PortionsPerPack - 1)
+                (capacity - hotel.breakfast + HotelFacilities.PortionsPerPack - 1)
                 / HotelFacilities.PortionsPerPack);
             int wanted = Math.Max(1, hotel.breakfastDemand - hotel.breakfastServed - hotel.breakfast);
             int targetPacks = Math.Max(2, (wanted + HotelFacilities.PortionsPerPack - 1) / HotelFacilities.PortionsPerPack);
             packs = Math.Min(packs, targetPacks);
             if (packs == 0) return false;
             hotel.stock -= packs;
-            hotel.breakfast = Math.Min(HotelFacilities.BuffetCapacity,
+            hotel.breakfast = Math.Min(capacity,
                 hotel.breakfast + packs * HotelFacilities.PortionsPerPack);
             return true;
         }

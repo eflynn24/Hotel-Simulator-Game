@@ -3,6 +3,7 @@
 blender -b -t 2 -P export_cmu_gait.py -- Caretaker.fbx 35_01.bvh 35_17.bvh output_directory
 """
 
+from math import radians
 from pathlib import Path
 import sys
 
@@ -44,12 +45,14 @@ def hand_rotation(rest, bones, side, along, palm):
     )
 
 
-def curl_fingers(rest, bones, side, relaxed=True):
+def curl_fingers(rest, bones, side, relaxed=True, idle=False):
     normal = palm_normal(rest, side)
     flexion = (.32, .47, .28) if relaxed else (.47, .69, .41)
     middle = direction(rest, side + "HandMiddle1", side + "HandMiddle2")
-    for finger in ("Index", "Middle", "Ring", "Pinky"):
-        for number, bend in enumerate(flexion, 1):
+    for index, finger in enumerate(("Index", "Middle", "Ring", "Pinky")):
+        bends = tuple(radians(value + index * increment) for value, increment in
+                      zip((4, 7, 3), (2, 4, 2))) if idle else flexion
+        for number, bend in enumerate(bends, 1):
             name = f"{side}Hand{finger}{number}"
             joint = bones[name]
             phalanx = direction(rest, name, f"{side}Hand{finger}{number + 1}")
@@ -58,7 +61,7 @@ def curl_fingers(rest, bones, side, relaxed=True):
             joint.rotation_mode = "QUATERNION"
             rotation = Quaternion(axis, bend)
             if number == 1:
-                swing = phalanx.rotation_difference(phalanx.lerp(middle, .32).normalized())
+                swing = phalanx.rotation_difference(phalanx.lerp(middle, .16 if idle else .32).normalized())
                 rest_axes = joint.bone.matrix_local.to_quaternion()
                 rotation = rest_axes.inverted() @ swing @ rest_axes @ rotation
             joint.rotation_quaternion = rotation
@@ -67,7 +70,7 @@ def curl_fingers(rest, bones, side, relaxed=True):
     # locomotion while leaving the authored vehicle grip free to open.
     thumb = bones[side + "HandThumb1"]
     original = direction(rest, thumb.name, side + "HandThumb2")
-    goal = original.lerp(middle, .20 if relaxed else .28) + normal * .17
+    goal = original.lerp(middle, .31 if idle else .20 if relaxed else .28) + normal * (0 if idle else .17)
     axes = thumb.bone.matrix_local.to_quaternion()
     thumb.rotation_mode = "QUATERNION"
     thumb.rotation_quaternion = axes.inverted() @ original.rotation_difference(goal.normalized()) @ axes
@@ -206,9 +209,9 @@ def export_idle(model, output):
     scene.frame_start, scene.frame_end = 1, 121
     targets = {}
     for side, sign in (("Left", 1), ("Right", -1)):
-        targets[side + "Arm"] = Vector((sign * .15, -.015, -1))
-        targets[side + "ForeArm"] = Vector((sign * -.08, -.14, -1))
-        targets[side + "Hand"] = Vector((sign * -.11, -.16, -1))
+        targets[side + "Arm"] = Vector((sign * .12, .030 + sign * .019, -1))
+        targets[side + "ForeArm"] = Vector((sign * -.065, -.26 - sign * .035, -1))
+        targets[side + "Hand"] = Vector((sign * -.09, -.20 - sign * .035, -1))
 
     for frame in range(1, 122):
         scene.frame_set(frame)
@@ -216,9 +219,9 @@ def export_idle(model, output):
             bone.matrix_basis = Matrix.Identity(4)
             bone.rotation_mode = "QUATERNION"
         phase = (frame - 1) * pi / 60
-        shift = .008 * sin(phase)
+        shift = .014 * sin(phase) + .0035 * sin(phase * 2)
         hips = bones["Hips"]
-        hips.location = hips.bone.matrix_local.to_quaternion().inverted() @ Vector((shift, .002, -.005))
+        hips.location = hips.bone.matrix_local.to_quaternion().inverted() @ Vector((shift, .002, 0))
         for side, sign in (("Left", 1), ("Right", -1)):
             # Solve standing legs with the ankle held at the bind floor.
             bpy.context.view_layer.update()
@@ -247,14 +250,19 @@ def export_idle(model, output):
                 bpy.context.view_layer.update()
                 joint = bones[side + key]
                 original = direction(rest, joint.name, side + child)
-                goal = targets[joint.name] + Vector((0, .014 * sin(phase), 0))
+                goal = targets[joint.name] + Vector((.012 * sin(phase), .019 * sin(phase + sign * .65), 0))
                 rotation = hand_rotation(rest, bones, side, goal, Vector((-sign, -.08, 0))) if key == "Hand" else (
                     original.rotation_difference(goal.normalized()) @ joint.bone.matrix_local.to_quaternion()
                 )
                 joint.matrix = Matrix.Translation(joint.head) @ rotation.to_matrix().to_4x4()
-            curl_fingers(rest, bones, side)
-        ch = bones["Spine2"]
-        ch.rotation_quaternion = Vector((1, 0, 0)).rotation_difference(Vector((1, .014 * sin(phase * 2), 0)))
+            curl_fingers(rest, bones, side, idle=True)
+        chest = bones["Spine2"]
+        axes = chest.bone.matrix_local.to_quaternion().inverted()
+        chest.rotation_quaternion = (
+            Quaternion(axes @ Vector((1, 0, 0)), .010 * sin(phase * 2 + .5))
+            @ Quaternion(axes @ Vector((0, 1, 0)), -.022 * sin(phase))
+            @ Quaternion(axes @ Vector((0, 0, 1)), .027 * sin(phase + .7))
+        )
         for bone in bones:
             bone.keyframe_insert("rotation_euler" if bone.rotation_mode == "XYZ" else "rotation_quaternion", frame=frame)
         hips.keyframe_insert("location", frame=frame)
@@ -267,7 +275,12 @@ def export_idle(model, output):
         bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False)
 
 
-model, walk, run, target = map(Path, sys.argv[sys.argv.index("--") + 1 :])
-export_cycle(model, walk, target / "CmuWalk.fbx", 145, 279)
-export_cycle(model, run, target / "CmuRun.fbx", 27, 118)
-export_idle(model, target / "CaretakerIdle.fbx")
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1 :]
+    if args[0] == "--idle":
+        export_idle(*map(Path, args[1:]))
+    else:
+        model, walk, run, target = map(Path, args)
+        export_cycle(model, walk, target / "CmuWalk.fbx", 145, 279)
+        export_cycle(model, run, target / "CmuRun.fbx", 27, 118)
+        export_idle(model, target / "CaretakerIdle.fbx")

@@ -67,6 +67,7 @@ namespace DesertLantern
             BuildTiledRoad("Riverside Scenic Route · shoulder", ForestRegion.Highway, 10.2f, nativeEnvironment.gravel, false, terrain, parent);
             BuildTiledRoad("Riverside Scenic Route · pavement", ForestRegion.Highway, 7.2f, nativeEnvironment.asphalt, true, terrain, parent);
             BuildTiledRoad("Hotel entrance lane", ForestRegion.HotelDrive, 5.7f, nativeEnvironment.asphalt, true, terrain, parent);
+            BuildTiledRoad("Evergreen entrance lane", EvergreenLayout.Drive, 7.25f, nativeEnvironment.asphalt, true, terrain, parent);
             BuildTiledRoad("Overlook access road", ForestRegion.OverlookDrive, 5.4f, nativeEnvironment.gravel, true, terrain, parent);
             regionalCenterPaint ??= Surface(new Color32(213, 188, 112, 255), .54f, 16f, .21f);
             BuildTiledCenterline("Riverside Scenic Route · centerline", ForestRegion.Highway, regionalCenterPaint, terrain: terrain, parent: parent);
@@ -126,7 +127,7 @@ namespace DesertLantern
             float lift = addCollider ? .035f : 0;
             // Put the driveway just below the through pavement where the strips meet.
             if (ReferenceEquals(controls, ForestLayout.Driveway) ||
-                ReferenceEquals(controls, ForestRegion.HotelDrive) ||
+                ReferenceEquals(controls, ForestRegion.HotelDrive) || ReferenceEquals(controls, EvergreenLayout.Drive) ||
                 ReferenceEquals(controls, ForestRegion.OverlookDrive)) lift -= .009f;
             for (int i = 0; i < samples.Count - 1; i++)
             {

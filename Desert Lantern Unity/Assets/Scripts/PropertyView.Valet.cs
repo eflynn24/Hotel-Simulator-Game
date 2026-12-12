@@ -8,7 +8,7 @@ namespace DesertLantern
         private readonly List<PlayerCar> fleet = new();
         private readonly List<ValetWorker> valets = new();
         private readonly Dictionary<PlayerCar, ParkingPilot> trafficPlans = new();
-        private ValetLot motelValet, riversideValet, selectedValetLot;
+        private ValetLot motelValet, riversideValet, evergreenValet, selectedValetLot;
         private PlayerCar arrivalVehicle, companyCar;
         private readonly PlayerCar[] riversideGuests = new PlayerCar[6];
         private ParkingPilot arrivalPlan;
@@ -99,7 +99,12 @@ namespace DesertLantern
                     car.Record.Capture(car);
         }
 
-        private ValetLot LotFor(PlayerCar car) => car.Record.property == PropertyId.BudgetHotel ? riversideValet : motelValet;
+        private ValetLot LotFor(PlayerCar car) => car.Record.property switch
+        {
+            PropertyId.BudgetHotel => riversideValet,
+            PropertyId.BusinessHotel => evergreenValet,
+            _ => motelValet
+        };
 
         private bool TickVehicleArrival(int room)
         {
@@ -189,6 +194,7 @@ namespace DesertLantern
             }
 
             UpdateRiversideGuest();
+            UpdateEvergreenArrivals();
             MotelService service = Service;
             foreach (PlayerCar car in fleet)
             {
@@ -225,7 +231,7 @@ namespace DesertLantern
 
                 if (record.status == ParkingStatus.AtPickup && !car.Occupied && !car.Reserved &&
                     Campaign.ClockMinute - record.requestedAt > 22 &&
-                    (record.property == PropertyId.BudgetHotel || !record.checkedIn || (service.ActiveRooms & (1 << record.room)) == 0))
+                    (record.property != PropertyId.RoadsideMotel || !record.checkedIn || (service.ActiveRooms & (1 << record.room)) == 0))
                 {
                     record.status = ParkingStatus.Departing;
                     car.Reserved = true;
@@ -235,6 +241,7 @@ namespace DesertLantern
             }
             TickValetLot(motelValet, delta);
             TickValetLot(riversideValet, delta);
+            TickValetLot(evergreenValet, delta);
         }
 
         private void TickDeparture(PlayerCar car, ValetLot lot)
@@ -399,7 +406,7 @@ namespace DesertLantern
             if (worker.Walker.SeatBlend < .99f) return;
             bool parking = car.Record.status == ParkingStatus.DropOff;
             Vector3 target = parking ? lot.Bays[car.Record.bay] : lot.Pickup;
-            Quaternion facing = parking ? lot.BayHeading : lot.CurbHeading;
+            Quaternion facing = parking ? lot.BayHeading : lot.PickupHeading;
             if (worker.Phase == 2)
             {
                 if (car.PilotDriving) return;
@@ -454,7 +461,7 @@ namespace DesertLantern
                 if (candidate.Record.property != lot.Property || !candidate.Ready || !lot.InRange(candidate.Position)) continue;
                 var status = candidate.Record.status;
                 if (status != ParkingStatus.DropOff && status != ParkingStatus.RetrievalRequested) continue;
-                if (status == ParkingStatus.RetrievalRequested && candidate.ClearHull(lot.Pickup, lot.CurbHeading))
+                if (status == ParkingStatus.RetrievalRequested && candidate.ClearHull(lot.Pickup, lot.PickupHeading))
                     return candidate;
                 if (status == ParkingStatus.DropOff && selected == null)
                     selected = candidate;
@@ -519,7 +526,7 @@ namespace DesertLantern
         private void FinishManualValet(PlayerCar car)
         {
             if (car.Record == null || LotFor(car) is not ValetLot lot) return;
-            if (car.Record.status == ParkingStatus.RetrievalRequested && ValetLot.AtPose(car, lot.Pickup, lot.CurbHeading, 1.1f))
+            if (car.Record.status == ParkingStatus.RetrievalRequested && ValetLot.AtPose(car, lot.Pickup, lot.PickupHeading, 1.1f))
                 CompleteValetDrop(car, lot, false);
             if (car.Record.status != ParkingStatus.DropOff) return;
             for (int bay = 0; bay < lot.Bays.Length; bay++)
@@ -538,6 +545,7 @@ namespace DesertLantern
             if (caretaker == null || Driving) return null;
             if (motelValet != null && MotelWalker.Distance(caretaker.Position, motelValet.Station) < 2.2f) return motelValet;
             if (riversideValet != null && MotelWalker.Distance(caretaker.Position, riversideValet.Station) < 2.2f) return riversideValet;
+            if (evergreenValet != null && MotelWalker.Distance(caretaker.Position, evergreenValet.Station) < 2.2f) return evergreenValet;
             return null;
         }
 

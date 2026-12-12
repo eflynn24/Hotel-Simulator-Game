@@ -177,7 +177,7 @@ namespace DesertLantern
             if (!RiversideHotelLayout.TryRoom(caretaker.Position, out int room) ||
                 MotelWalker.Distance(caretaker.Position, ForestRegion.Hotel + RiversideHotelLayout.Door(room)) > 1.25f)
                 return;
-            caretaker.ReachFor(riversideDoors[room].TransformPoint(.98f, 1.01f, -.13f));
+            caretaker.ReachFor(riversideDoors[room].TransformPoint(.98f, 1.01f, -.13f), pose: HandPose.Door);
             riversideDoorOpen[room] = !riversideDoorOpen[room];
         }
 
@@ -234,7 +234,7 @@ namespace DesertLantern
             if (fixture.z < 4.35f && power != null)
             {
                 power.gameObject.SetActive(!power.gameObject.activeSelf);
-                caretaker.ReachFor(power.position);
+                caretaker.ReachFor(power.position, pose: HandPose.Pinch);
                 budgetFeedback = power.gameObject.activeSelf ? "Television on." : "Television off.";
                 return;
             }

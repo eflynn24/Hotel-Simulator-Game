@@ -109,6 +109,7 @@ namespace DesertLantern
             if (HotelEmployeeOnDuty(slot, (int)StaffRole.Manager))
                 RunSpecialty(slot);
             AdvanceHotelFacilities(slot);
+            if (slot == LodgeSlot) AdvanceLodge();
         }
 
         private bool RespondToHotelIncident(int slot)

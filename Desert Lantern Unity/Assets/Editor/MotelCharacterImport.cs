@@ -18,7 +18,7 @@ namespace DesertLantern.Editor
         private const string CaretakerPath = "Assets/Resources/Characters/Caretaker/Caretaker.fbx";
         private bool IsAuthoredGait => assetPath.Contains("/Characters/Gait/");
 
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         private void OnPreprocessTexture()
         {
@@ -69,7 +69,9 @@ namespace DesertLantern.Editor
             importer.importLights = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.animationCompression = ModelImporterAnimationCompression.Optimal;
-            importer.importBlendShapes = false;
+            importer.importBlendShapes = assetPath.EndsWith("/CaretakerField/CaretakerField.fbx", StringComparison.Ordinal);
+            if (importer.importBlendShapes)
+                importer.importBlendShapeNormals = ModelImporterNormals.None;
             if (IsAuthoredGait)
             {
                 var range = Path.GetFileNameWithoutExtension(assetPath) switch

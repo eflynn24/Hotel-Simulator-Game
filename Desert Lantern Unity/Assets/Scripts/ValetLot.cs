@@ -6,20 +6,34 @@ namespace DesertLantern
     {
         public readonly PropertyId Property;
         public readonly Vector3 Station, DropOff, Pickup, Approach;
-        public readonly Quaternion CurbHeading;
+        public readonly Quaternion CurbHeading, PickupHeading;
         public readonly Vector3[] Bays;
         public readonly Quaternion BayHeading;
 
         public ValetLot(PropertyId property)
         {
             Property = property;
+            if (property == PropertyId.BusinessHotel)
+            {
+                Vector3 lodge = EvergreenLayout.Origin;
+                Station = lodge + new Vector3(4.9f, 0, -14.35f);
+                DropOff = lodge + new Vector3(-5.65f, 0, -19.45f);
+                Pickup = lodge + new Vector3(3.5f, 0, -24.05f);
+                PickupHeading = Quaternion.Euler(0, 90, 0);
+                Approach = lodge + new Vector3(-5.65f, 0, -31.8f);
+                CurbHeading = BayHeading = Quaternion.identity;
+                Bays = new Vector3[12];
+                for (int i = 0; i < Bays.Length; i++)
+                    Bays[i] = lodge + new Vector3(-19.25f + i * 3.5f, 0, -29.13f);
+                return;
+            }
             bool motel = property == PropertyId.RoadsideMotel;
             Vector3 origin = motel ? Vector3.zero : ForestRegion.Hotel;
             Station = origin + (motel ? new Vector3(-12.3f, 0, 1.7f) : new Vector3(5.5f, 0, -7f));
             DropOff = origin + (motel ? new Vector3(-18.5f, 0, -5.6f) : new Vector3(-8.5f, 0, -11.4f));
             Pickup = origin + (motel ? new Vector3(-8.5f, 0, -15.8f) : new Vector3(8.1f, 0, -11.4f));
             Approach = DropOff + Vector3.back * 10.7f;
-            CurbHeading = Quaternion.identity;
+            CurbHeading = PickupHeading = Quaternion.identity;
             BayHeading = Quaternion.identity;
             Bays = new Vector3[motel ? 5 : 8];
             for (int i = 0; i < Bays.Length; i++)
@@ -56,15 +70,11 @@ namespace DesertLantern
                             scenery.gameObject.SetActive(false);
                     }
             }
-            var parent = Node(lot.Property == PropertyId.RoadsideMotel ? "Desert Lantern valet station" : "Riverside valet station", Vector3.zero);
+            var parent = Node($"{CountyPortfolio.PropertyName(lot.Property)} valet station", Vector3.zero);
             var gold = new Color32(231, 207, 153, 255);
             var marking = Surface(gold, .78f, 13);
-            foreach (Vector3 curb in new[] { lot.DropOff, lot.Pickup })
-            {
-                Stripe(curb + Vector3.left * 1.25f, .095f, 4.8f);
-                Stripe(curb + Vector3.right * 1.25f, .095f, 4.8f);
-                Stripe(curb + Vector3.forward * 2.4f, 2.5f, .095f);
-            }
+            MarkCurb(lot.DropOff, lot.CurbHeading);
+            MarkCurb(lot.Pickup, lot.PickupHeading);
             for (int i = 0; i < lot.Bays.Length; i++)
             {
                 Vector3 bay = lot.Bays[i];
@@ -78,9 +88,18 @@ namespace DesertLantern
             BuildRegionalSign(parent, "DROP OFF", lot.DropOff + new Vector3(-1.75f, .7f, 1.7f), 1.4f, .34f, gold);
             BuildRegionalSign(parent, "PICKUP", lot.Pickup + new Vector3(-1.75f, .7f, 1.7f), 1.4f, .34f, gold);
 
-            void Stripe(Vector3 at, float width, float length)
+            void MarkCurb(Vector3 at, Quaternion heading)
+            {
+                Stripe(at + heading * Vector3.left * 1.25f, .095f, 4.8f, heading);
+                Stripe(at + heading * Vector3.right * 1.25f, .095f, 4.8f, heading);
+                Stripe(at + heading * Vector3.forward * 2.4f, 2.5f, .095f, heading);
+            }
+
+            void Stripe(Vector3 at, float width, float length, Quaternion? heading = null)
             {
                 var stripe = Box("Valet stall paint", at + Vector3.up * .018f, new Vector3(width, .007f, length), marking);
+                if (heading.HasValue)
+                    stripe.transform.rotation = heading.Value;
                 stripe.GetComponent<Collider>().enabled = false;
             }
         }

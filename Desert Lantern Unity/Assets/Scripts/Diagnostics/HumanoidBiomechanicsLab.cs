@@ -10,11 +10,13 @@ using UnityEngine.Rendering;
 namespace DesertLantern
 {
     [RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(100)]
     public sealed class HumanoidBiomechanicsLab : MonoBehaviour
     {
         public enum ReviewStage { BindPose, AvatarPose, MotionOnly, TwoBoneFootIK, MovementController }
-        public enum Exercise { Idle, Walk, Run, Turn, StairsUp, StairsDown, Reach, Sit, Drive }
-        public enum View { Front, Side, Rear }
+        public enum Exercise { Idle, Walk, Run, Turn, StairsUp, StairsDown, Reach, Sit, Drive, Door, Grip, Pinch, Type, Carry }
+        public enum View { Front, Side, Rear, ThreeQuarter }
+        public enum Framing { FullBody, UpperBody, Hands }
 
         [SerializeField] private AnimationClip idle, walk, run;
         [SerializeField] private GameObject candidate;
@@ -24,12 +26,15 @@ namespace DesertLantern
         [SerializeField] private ReviewStage stage = ReviewStage.MovementController;
         [SerializeField] private Exercise exercise = Exercise.Idle;
         [SerializeField] private View view = View.Side;
+        [SerializeField] private Framing framing;
+        [SerializeField] private bool correctiveShapes = true;
         [SerializeField] private bool showSkeleton = true;
         [SerializeField, Range(.1f, 1)] private float playback = 1;
 
         private const float StairX = -4;
         private Camera cameraRig;
         private Animator animator, referenceAnimator;
+        private CharacterPresentationDriver presentation;
         private MotelWalker walker;
         private PlayerCar sedan;
         private GameObject fixture;
@@ -42,7 +47,9 @@ namespace DesertLantern
         private bool initialized, acted;
         private Material overlay;
         private string captureDirectory;
+        private string motionDirectory;
         private int captureFrame;
+        private bool fitReview;
         private Texture2D pixels;
         private RenderTexture buffer;
 
@@ -73,6 +80,12 @@ namespace DesertLantern
             if (string.IsNullOrWhiteSpace(captureDirectory))
                 return;
             Directory.CreateDirectory(captureDirectory);
+            fitReview = Environment.GetEnvironmentVariable("MOTEL_HUMANOID_FIT_REVIEW") == "1";
+            if (Environment.GetEnvironmentVariable("MOTEL_HUMANOID_RECORD") == "1")
+            {
+                motionDirectory = Path.Combine(captureDirectory, "Motion frames");
+                Directory.CreateDirectory(motionDirectory);
+            }
             Time.captureFramerate = 60;
             cameraRig.enabled = false;
             buffer = new RenderTexture(960, 600, 24);
@@ -99,7 +112,7 @@ namespace DesertLantern
             fixture = new GameObject("Biomechanics subject");
             stairFixture.SetActive(exercise == Exercise.StairsUp || exercise == Exercise.StairsDown);
             seatFixture.SetActive(exercise == Exercise.Sit);
-            reachFixture.SetActive(exercise == Exercise.Reach);
+            reachFixture.SetActive(exercise is Exercise.Reach or Exercise.Door or Exercise.Grip);
             currentStage = stage;
             currentExercise = exercise;
             initialized = true;
@@ -115,6 +128,7 @@ namespace DesertLantern
                 };
                 walker = new MotelWalker(fixture.transform, "Caretaker", position, candidate);
                 animator = fixture.GetComponentInChildren<Animator>();
+                presentation = animator.GetComponent<CharacterPresentationDriver>();
                 if (exercise == Exercise.StairsDown)
                     walker.SetHeading(Quaternion.Euler(0, 180, 0));
                 if (exercise == Exercise.Drive)
@@ -237,6 +251,7 @@ namespace DesertLantern
         private void ExerciseWalker()
         {
             float elapsed = Time.time - start;
+            presentation.UseCorrectives = correctiveShapes;
             Vector3 velocity = exercise switch
             {
                 Exercise.Walk => Vector3.forward * MotelWalker.WalkSpeed,
@@ -252,8 +267,15 @@ namespace DesertLantern
             if (!acted && elapsed >= .35f)
             {
                 acted = true;
-                if (exercise == Exercise.Reach)
-                    walker.ReachFor(handlePosition, 1.9f);
+                switch (exercise)
+                {
+                    case Exercise.Reach: walker.ReachFor(handlePosition, 1.9f); break;
+                    case Exercise.Door: walker.ReachFor(handlePosition, 1.9f, pose: HandPose.Door); break;
+                    case Exercise.Grip: walker.ReachFor(handlePosition, 1.9f, pose: HandPose.Grip); break;
+                    case Exercise.Pinch: walker.ReachFor(handlePosition, 1.9f, pose: HandPose.Pinch); break;
+                    case Exercise.Type: walker.ReachFor(handlePosition, 1.9f, .023f, HandPose.Type); break;
+                    case Exercise.Carry: walker.Carry(true); break;
+                }
                 if (exercise == Exercise.Sit)
                     walker.Sit(seatOrigin);
                 if (exercise == Exercise.Drive)
@@ -276,10 +298,20 @@ namespace DesertLantern
             if (exercise == Exercise.Sit)
                 heading = Vector3.right;
             Vector3 side = Vector3.Cross(Vector3.up, heading);
-            Vector3 offset = view == View.Front ? heading : view == View.Rear ? -heading : side;
+            Vector3 offset = view == View.Front ? heading : view == View.Rear ? -heading : view == View.ThreeQuarter ? (heading + side).normalized : side;
             Vector3 focus = subject + Vector3.up * .88f;
-            Vector3 from = focus + offset * 3.5f + Vector3.up * .27f;
             cameraRig.orthographicSize = exercise == Exercise.Drive ? 1.58f : 1.12f;
+            if (framing == Framing.UpperBody)
+            {
+                focus = Joint(HumanBodyBones.Chest).position - Vector3.up * .18f;
+                cameraRig.orthographicSize = .56f;
+            }
+            else if (framing == Framing.Hands)
+            {
+                focus = Joint(HumanBodyBones.RightHand).position + heading * .035f;
+                cameraRig.orthographicSize = .24f;
+            }
+            Vector3 from = focus + offset * 3.5f + Vector3.up * .27f;
             cameraRig.transform.SetPositionAndRotation(from, Quaternion.LookRotation(focus - from));
             if (captureDirectory != null)
                 Capture();
@@ -310,7 +342,22 @@ namespace DesertLantern
             // Six uninterrupted motion takes, with the first half of each take
             // reserved for gait transitions and the second half for recording.
             int take = captureFrame / 108;
-            if (take >= 17)
+            if (fitReview && take < 13)
+            {
+                if (captureFrame % 108 == 0)
+                    initialized = false;
+                stage = take == 11 ? ReviewStage.BindPose : take == 12 ? ReviewStage.MotionOnly : ReviewStage.MovementController;
+                exercise = take switch
+                {
+                    4 => Exercise.Walk, 5 => Exercise.Run, 6 => Exercise.Reach,
+                    7 => Exercise.Grip, 8 => Exercise.Drive, _ => Exercise.Idle
+                };
+                view = take < 4 ? (View)take : View.Side;
+                showSkeleton = false;
+                framing = Framing.FullBody;
+                return;
+            }
+            if (take >= (fitReview ? 13 : 26))
             {
                 Debug.Log("BIOMECHANICS_PLAY_REVIEW_COMPLETE");
                 UnityEditor.EditorApplication.Exit(0);
@@ -326,7 +373,8 @@ namespace DesertLantern
             };
             if (captureFrame % 108 == 0)
                 initialized = false;
-            view = take < 6 ? (View)(take % 3) : take is 6 or 13 or 14 ? View.Front : View.Side;
+            view = take < 6 ? (View)(take % 3) : take is 6 or 13 or 14 or 22 ? View.Front :
+                take == 23 ? View.Rear : View.Side;
             exercise = take switch
             {
                 < 3 => Exercise.Walk,
@@ -338,9 +386,17 @@ namespace DesertLantern
                 10 => Exercise.Drive,
                 11 => Exercise.StairsDown,
                 12 => Exercise.Sit,
-                >= 15 => Exercise.Walk,
+                15 or 16 => Exercise.Walk,
+                17 => Exercise.Door,
+                18 => Exercise.Grip,
+                19 => Exercise.Pinch,
+                20 => Exercise.Type,
+                21 => Exercise.Carry,
+                24 or 25 => Exercise.Reach,
                 _ => Exercise.Idle,
             };
+            framing = take is >= 17 and <= 21 ? Framing.Hands : take >= 22 ? Framing.UpperBody : Framing.FullBody;
+            correctiveShapes = take != 25;
             showSkeleton = (take < 6 || take >= 13) && Environment.GetEnvironmentVariable("MOTEL_HUMANOID_NO_SKELETON") == null;
         }
 
@@ -349,10 +405,42 @@ namespace DesertLantern
             int frame = captureFrame++;
             int take = frame / 108;
             int sample = frame % 108 - 32;
+            if (fitReview)
+            {
+                if (sample == 45)
+                {
+                    if (take is 9 or 10)
+                    {
+                        bool left = take == 9;
+                        Vector3 hand = Joint(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position;
+                        Vector3 tip = Joint(left ? HumanBodyBones.LeftMiddleDistal : HumanBodyBones.RightMiddleDistal).position;
+                        Vector3 focus = Vector3.Lerp(hand, tip, .58f);
+                        Vector3 from = focus + animator.transform.right * (left ? -2 : 2) + animator.transform.forward * .9f;
+                        cameraRig.transform.SetPositionAndRotation(from, Quaternion.LookRotation(focus - from));
+                        cameraRig.orthographicSize = .15f;
+                    }
+                    string fitName = take switch
+                    {
+                        9 => "Idle-LeftHand", 10 => "Idle-RightHand", 11 => "Bind-Side", 12 => "ClipOnly-Side",
+                        _ => $"{exercise}-{view}"
+                    };
+                    CaptureImage(fitName + ".jpg");
+                    Debug.Log($"FIT_REVIEW {fitName} left={LegMetric(true)} right={LegMetric(false)}");
+                }
+                if (motionDirectory != null && take is >= 4 and <= 8 && frame % 3 == 0)
+                    CaptureImage(Path.Combine("Motion frames", $"{exercise}-{frame % 108:D3}.jpg"));
+                return;
+            }
+            bool record = motionDirectory != null && currentStage == ReviewStage.MovementController &&
+                frame % 2 == 0;
+            if (record)
+                CaptureImage(Path.Combine("Motion frames", $"{take:D2}-{frame % 108 / 2:D4}.jpg"));
             if (sample < 0 || (take >= 6 && sample != (take == 8 ? 18 : take == 11 ? 32 : 58)))
                 return;
             string name = take < 6 ? $"{exercise}-{view}-{sample:D4}.jpg" :
-                take < 13 ? $"{exercise}-{view}.jpg" : $"{stage}-{view}.jpg";
+                take is >= 13 and <= 16 ? $"{stage}-{view}.jpg" :
+                take >= 24 ? $"Correctives-{(correctiveShapes ? "on" : "off")}.jpg" :
+                take >= 22 ? $"Torso-{view}.jpg" : $"{exercise}-{view}.jpg";
             CaptureImage(name);
             if (take == 6)
             {

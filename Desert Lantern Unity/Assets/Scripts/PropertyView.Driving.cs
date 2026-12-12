@@ -12,6 +12,7 @@ namespace DesertLantern
         private static readonly List<Vector3> MotelDriveSamples = ForestLayout.Sample(ForestLayout.Driveway, 1.4f);
         private static readonly List<Vector3> EastRoadSamples = ForestLayout.Sample(ForestRegion.Highway, 1.4f);
         private static readonly List<Vector3> HotelDriveSamples = ForestLayout.Sample(ForestRegion.HotelDrive, 1.4f);
+        private static readonly List<Vector3> EvergreenDriveSamples = ForestLayout.Sample(EvergreenLayout.Drive, 1.4f);
         private static readonly List<Vector3> OverlookSamples = ForestLayout.Sample(ForestRegion.OverlookDrive, 1.4f);
         private Texture2D minimap;
         private Texture2D playerArrow;
@@ -208,6 +209,7 @@ namespace DesertLantern
             if (lan == null)
             {
                 DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.Hotel, "Riverside Hotel", new Color32(231, 191, 109, 255));
+                DrawRegionalMapMarker(mapRect, uiScale, EvergreenLayout.Origin, "Evergreen Lodge", new Color32(216, 188, 125, 255));
                 DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.OverlookDrive[^1], "Cedar Overlook", new Color32(178, 203, 168, 255));
             }
             y = mapRect.yMax + gap;
@@ -292,6 +294,7 @@ namespace DesertLantern
             {
                 DrawMapRoute(EastRoadSamples, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
                 DrawMapRoute(EastRoadSamples, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+                DrawMapRoute(EvergreenDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(HotelDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(OverlookSamples, 5.5f, new Color32(112, 102, 81, 255), center, metersPerPixel);
             }

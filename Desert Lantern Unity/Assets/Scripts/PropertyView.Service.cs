@@ -349,14 +349,14 @@ namespace DesertLantern
             MotelService service = Service;
             if (service.Bag == LuggageStatus.InCar && AtTrunk(service.BagRoom, position) && service.PickUp(player))
             {
-                FindCarrier(player)?.ReachFor(CurrentCarApproach(service.BagRoom) + Vector3.up * .18f);
+                FindCarrier(player)?.ReachFor(CurrentCarApproach(service.BagRoom) + Vector3.up * .18f, pose: HandPose.Grip);
                 Service = service;
                 return true;
             }
             int room = service.BagRoom;
             if (service.Bag == LuggageStatus.Carried && AtRack(room, position) && service.Deliver(player))
             {
-                FindCarrier(player)?.ReachFor(MotelWorld.BagDrop(room) + Vector3.up * .80f);
+                FindCarrier(player)?.ReachFor(MotelWorld.BagDrop(room) + Vector3.up * .80f, pose: HandPose.Grip);
                 Service = service;
                 nextGuestDelay = Mathf.Lerp(5.5f, 1.12f, service.Demand / 100f);
                 return true;
@@ -412,7 +412,7 @@ namespace DesertLantern
             if (!Service.RoomBuilt(room))
                 return;
             Vector3 handle = world.DoorHandle(room, caretaker.Position);
-            caretaker.ReachFor(handle);
+            caretaker.ReachFor(handle, pose: HandPose.Door);
             if (lan != null && !lan.IsHost)
                 lan.State?.ActionRpc(DoorAction, new Vector3(room, 0, 0));
             else

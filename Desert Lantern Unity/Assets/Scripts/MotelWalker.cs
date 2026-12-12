@@ -348,10 +348,10 @@ namespace DesertLantern
 
         public void LookAt(Vector3? point) => presentation.LookTarget = point;
         public void Carry(bool carrying) => presentation.Carrying = carrying;
-        public void ReachFor(Vector3 point, float duration = .53f, float sweep = 0)
+        public void ReachFor(Vector3 point, float duration = .53f, float sweep = 0, HandPose pose = HandPose.Reach)
         {
             Face(point, Time.deltaTime);
-            presentation.ReachFor(point, duration, sweep);
+            presentation.ReachFor(point, duration, sweep, pose);
         }
 
         public void HideForCloseCamera(bool hide)

@@ -53,7 +53,7 @@ namespace DesertLantern
 
         private void PlaceCamera(float blend)
         {
-            bool inside = !Driving && (InsideOffice(caretaker.Position) || MotelWorld.InsideUtility(caretaker.Position) ||
+            bool inside = !Driving && (AtEvergreen || InsideOffice(caretaker.Position) || MotelWorld.InsideUtility(caretaker.Position) ||
                 MotelWorld.InteriorRoom(caretaker.Position) != NoRoom);
             UpdateMotelSounds(inside, Time.unscaledDeltaTime);
             if (colorGrade != null && colorGrade.enabled)

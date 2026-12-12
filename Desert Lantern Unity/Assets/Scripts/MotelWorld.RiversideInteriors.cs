@@ -285,7 +285,12 @@ namespace DesertLantern
         private Transform BuildRiversideSuite(Transform suite, int room, out GameObject furniture)
         {
             Room plan = GetRoom(room);
-            float width = plan.Width, depth = plan.Depth;
+            return BuildHotelGuestRoom(suite, plan.Width, plan.Depth, Number(room), Tier(room), false, out furniture);
+        }
+
+        private Transform BuildHotelGuestRoom(Transform suite, float width, float depth, int number,
+            int tier, bool lodge, out GameObject furniture)
+        {
             float half = width * .5f;
             foreach (int side in new[] { -1, 1 })
             {
@@ -302,7 +307,7 @@ namespace DesertLantern
             HotelWindow(suite, 0, 1.10f, depth, 1.93f, 1.43f, true);
             RiversideBox(suite, "Guest room ceiling", 0, 3.10f, depth * .5f,
                 width, .17f, depth, riversideCeiling, SolidLayer);
-            RiversideSign(suite, Number(room).ToString(), new Vector3(.99f, 1.62f, -.13f), .65f, .39f);
+            RiversideSign(suite, number.ToString(), new Vector3(.99f, 1.62f, -.13f), .65f, .39f);
             var hinge = HotelNode(suite, "Guest room door hinge", new Vector3(-.65f, 0, 0));
             RiversideModel(hinge, ExteriorModel("RoomDoor", new Vector3(.65f, .015f, 0), new Vector3(1.37f, 1.07f, 1)));
             RiversideBox(hinge, "Closed door collision", .65f, 1.15f, 0, 1.30f, 2.29f, .10f, riversideTimber, SolidLayer)
@@ -310,7 +315,6 @@ namespace DesertLantern
 
             var contents = HotelNode(suite, "Room furnishings", Vector3.zero);
             furniture = contents.gameObject;
-            int tier = Tier(room);
             RiversideBox(contents, "Guest room carpet", 0, .073f, depth * .54f, width - .20f, .024f,
                 depth * .86f, riversideCarpet);
             float bathX = half - 1.05f;
@@ -324,13 +328,46 @@ namespace DesertLantern
             RiversideBox(contents, "Bathroom shower footprint", half - .41f, .40f, 1.89f,
                 .73f, .76f, .79f, riversideWall, SolidLayer).GetComponent<MeshRenderer>().enabled = false;
             float bedZ = depth - 1.64f;
-            RoomBed(contents, -half * .51f, bedZ, tier != 1);
-            if (tier != 0)
-                RoomBed(contents, half * .50f, bedZ, false);
+            float bedX = lodge && tier != 1 ? -.35f : -half * .51f;
+            RoomBed(contents, bedX, bedZ, lodge || tier != 1, lodge, lodge && tier != 1);
+            if (lodge ? tier == 1 : tier != 0)
+                RoomBed(contents, half * .50f, bedZ, lodge, lodge);
+            if (lodge && tier >= 2)
+            {
+                RiversideModel(contents, LobbyAsset("mid_century_lounge_chair", "Lodge lounge seating",
+                    new Vector3(half - .83f, .024f, tier == 3 ? depth - 2.55f : depth - 4.55f), Vector3.one * .82f, -90));
+                RiversideModel(contents, LobbyAsset("coffee_table_round_01", "Lodge accent table",
+                    new Vector3(half - 1.52f, .02f, tier == 3 ? depth - 3.15f : depth - 4.0f), Vector3.one * .54f));
+                if (tier == 3)
+                {
+                    HotelBuffet(contents, new Vector3(half - .62f, 0, 4.0f), 1.04f, 2.25f);
+                    RiversideModel(contents, GuestModel("Minibar", new Vector3(half - .62f, .02f, 4.53f), Vector3.one * .9f, 90));
+                    RiversideBox(contents, "Kitchenette sink", half - .62f, 1.071f, 3.45f, .52f, .05f, .68f, riversideDark);
+                    RiversideBox(contents, "Kitchenette microwave", half - .62f, 1.25f, 4.44f, .52f, .33f, .64f, riversideDark);
+                }
+            }
+            if (lodge)
+            {
+                RiversideModel(contents, GuestModel("Curtains", new Vector3(0, 1.03f, depth - .20f),
+                    Vector3.one * .95f, 180));
+                RiversideBox(contents, "Timber headboard wall", 0, 1.45f, depth - .48f, width - .44f,
+                    .13f, .12f, riversideWalnut);
+                RiversideBox(contents, "Lodge bed runner", bedX, .57f, bedZ - .50f,
+                    tier == 1 ? 1.43f : 1.71f, .032f, .48f, riversideGreen);
+            }
             float deskX = tier == 0 ? half - .68f : -half + .60f;
             RiversideModel(contents, GuestModel("Table", new Vector3(deskX, .02f, 3.21f), Vector3.one * .89f, 90));
             HotelChair(contents, new Vector3(deskX - Mathf.Sign(deskX) * .64f, 0, 3.22f), Mathf.Sign(deskX) * 90, riversideCarpet);
-            RiversideModel(contents, GuestModel("Television", new Vector3(deskX, .83f, 3.21f), Vector3.one * .76f, 90));
+            if (lodge)
+            {
+                float facing = -Mathf.Sign(deskX);
+                RiversideBox(contents, "Television housing", deskX, 1.17f, 3.21f, .095f, .62f, 1.04f, riversideDark);
+                RiversideBox(contents, "Television display", deskX + facing * .052f, 1.17f, 3.21f,
+                    .021f, .53f, .94f, riversideGlass).SetActive(false);
+                RiversideBox(contents, "Television stand", deskX, .87f, 3.21f, .26f, .105f, .48f, riversideDark);
+            }
+            else
+                RiversideModel(contents, GuestModel("Television", new Vector3(deskX, .83f, 3.21f), Vector3.one * .76f, 90));
             RiversideBox(contents, "Television power indicator", deskX, 1.03f, 3.08f, .18f, .11f, .06f, riversideGlass)
                 .SetActive(false);
             RiversideModel(contents, GuestModel("Nightstand", new Vector3(0, .024f, depth - .77f), Vector3.one));
@@ -345,11 +382,11 @@ namespace DesertLantern
             return hinge;
         }
 
-        private void RoomBed(Transform parent, float x, float z, bool queen)
+        private void RoomBed(Transform parent, float x, float z, bool queen, bool lodge = false, bool king = false)
         {
-            float width = queen ? 1.54f : 1.08f;
+            float width = king ? 1.83f : queen ? 1.54f : 1.08f;
             RiversideModel(parent, GuestModel("TwinBed", new Vector3(x, .021f, z),
-                new Vector3(width, 1.05f, 1), 0, new Color32(162, 131, 92, 255), "Linen_Blue"));
+                new Vector3(width, 1.05f, 1), 0, lodge ? new Color32(207, 216, 194, 255) : new Color32(162, 131, 92, 255), "Linen_Blue"));
             RiversideBox(parent, "Bed collision", x, .36f, z, width, .68f, 2.03f, riversideTimber, SolidLayer)
                 .GetComponent<MeshRenderer>().enabled = false;
         }

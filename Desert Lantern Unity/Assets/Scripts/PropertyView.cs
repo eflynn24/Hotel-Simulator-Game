@@ -41,7 +41,7 @@ namespace DesertLantern
             MotelWalker.Distance(position, MotelWorld.OfficeApproach) < 1.6f;
         private string CurrentGuestModel => Guests[Occupied];
         private bool GuestWaiting => guest != null && !guestArriving && !escorting;
-        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition || valetPanel || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom;
+        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition || valetPanel || lodgeLiftMenu || ridingLift || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -65,7 +65,9 @@ namespace DesertLantern
             else
             {
                 InitializeLan();
-                arriveAtBudgetHotel = lan == null && PropertyTravelManager.Arrive() == PropertyId.BudgetHotel;
+                var destination = PropertyTravelManager.Arrive();
+                arriveAtBudgetHotel = lan == null && destination == PropertyId.BudgetHotel;
+                arriveAtEvergreen = lan == null && destination == PropertyId.BusinessHotel;
                 if (lan == null && !Campaign.Started)
                     Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             }
@@ -140,12 +142,13 @@ namespace DesertLantern
                 if (!Modal && !vehicleAction && Input.GetKeyDown(Binding(Control.Interact)))
                 {
                     caretaker.Stand();
-                    if (!TryValetStation() && !InteractWithBudgetHotel())
+                    if (!TryValetStation() && !InteractWithEvergreen() && !InteractWithBudgetHotel())
                         Interact();
                 }
                 if (!Modal && !Driving && Input.GetKeyDown(Binding(Control.Door)))
                 {
-                    if (AtBudgetHotel)
+                    if (AtEvergreen) ToggleLodgeRoom();
+                    else if (AtBudgetHotel)
                         ToggleRiversideDoor();
                     else
                     {
@@ -156,9 +159,9 @@ namespace DesertLantern
                             ToggleReceptionSeat();
                     }
                 }
-                if (!IsAtRiversideSite && !Driving && Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
+                if (!IsAtRiversideSite && !IsAtEvergreenSite && !Driving && Input.GetKeyDown(KeyCode.R) && Service.CartInUse && Service.CartCarrier == LocalWorker)
                     RequestPropertyCare(10);
-                if (!IsAtRiversideSite && !Driving && Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
+                if (!IsAtRiversideSite && !IsAtEvergreenSite && !Driving && Input.GetKeyDown(KeyCode.I) && NearRoom() is int room && room != NoRoom)
                 {
                     walkRoute.Clear();
                     inspectedRoom = room;
@@ -171,14 +174,16 @@ namespace DesertLantern
             }
             if (!(showPause && lan == null) && (lan == null || lan.IsHost && (!lan.Dedicated || peers.Count > 0)))
             {
-                if (IsAtRiversideSite && lan == null)
+                if (IsAtEvergreenSite && lan == null)
+                    TickCounty(delta, PropertyId.BusinessHotel);
+                else if (IsAtRiversideSite && lan == null)
                     TickCounty(delta, PropertyId.BudgetHotel);
                 else
                     AdvanceMotelClock(delta);
             }
             if (lan != null)
                 UpdateLan(delta);
-            else if (!showPause && !AtBudgetHotel)
+            else if (!showPause && !AtBudgetHotel && !AtEvergreen)
                 UpdateServiceActors(delta);
         }
 
@@ -187,7 +192,10 @@ namespace DesertLantern
             if (isMap)
                 return;
             if (lan == null)
+            {
                 UpdateRiversidePresentation(Time.deltaTime);
+                UpdateEvergreen(Time.deltaTime);
+            }
             if (caretaker != null || (lan != null && lan.IsHost))
                 UpdateServicePresentation(Time.deltaTime);
             world.ShowClock(Service.ClockMinute, view, graphicsQuality);
@@ -517,6 +525,8 @@ namespace DesertLantern
         {
             if (lan != null && !lan.IsHost)
                 lan.State?.ActionRpc(DestinationAction, destination);
+            else if (AtEvergreen && EvergreenLayout.Contains(destination))
+                WalkToEvergreen(destination);
             else if (AtBudgetHotel && RiversideHotelLayout.Contains(destination))
                 WalkToRiversideStation(destination - ForestRegion.Hotel);
             else
@@ -744,6 +754,8 @@ namespace DesertLantern
                     countySelection = -1;
                 else if (receptionPanel != ReceptionPanel.None)
                     SetReceptionPanel(ReceptionPanel.None);
+                else if (lodgeLiftMenu)
+                    lodgeLiftMenu = false;
                 else if (budgetComputer)
                     SetBudgetComputer(false);
                 else if (budgetAcquisition)
@@ -775,7 +787,7 @@ namespace DesertLantern
             if (!isMap)
                 Fill(screen, new Color(0, 0, 0, 1 - brightness));
             float margin = 24 * scale;
-            GUI.enabled = !Modal;
+            GUI.enabled = !Modal || lodgeLiftMenu;
             if (!isMap && minimap == null)
             {
                 bool settings = AtBudgetHotel
@@ -789,6 +801,8 @@ namespace DesertLantern
                 DrawSessionHome(screen, scale);
             else if (isMap)
                 DrawMap(screen, margin, scale);
+            else if (AtEvergreen)
+                DrawEvergreen(screen, margin * hudScale, scale * hudScale);
             else if (AtBudgetHotel)
                 DrawBudgetLobby(screen, margin * hudScale, scale * hudScale);
             else
@@ -933,7 +947,7 @@ namespace DesertLantern
             width = Mathf.Min(Mathf.Max(width, button.CalcSize(new GUIContent(text)).x + 12 * scale),
                 Screen.width - 8 * scale);
             float x = Mathf.Clamp(projected.x - width / 2, 4 * scale, Screen.width - width - 4 * scale);
-            if (AtBudgetHotel)
+            if (AtBudgetHotel || AtEvergreen)
                 return MotelHudButton(new Rect(x, y - 14 * scale, width, 28 * scale), text, scale);
             var marker = new Rect(projected.x - 11 * scale, y - 11 * scale, 22 * scale, 22 * scale);
             if (navigationPanel.Overlaps(marker))
