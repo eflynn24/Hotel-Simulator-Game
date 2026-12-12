@@ -10,6 +10,7 @@ namespace DesertLantern
         public Transform DoorPivot { get; private set; }
         public Vector3 PromptPosition => transform.position;
         private bool open;
+        private float visitorOpenUntil;
         private float angle;
 
         public void Configure(string id, string name, Transform doorPivot)
@@ -27,10 +28,16 @@ namespace DesertLantern
             open = !open;
         }
 
+        public void OpenForTraffic(float seconds = 3.2f)
+        {
+            visitorOpenUntil = Mathf.Max(visitorOpenUntil, Time.time + Mathf.Max(.2f, seconds));
+        }
+
         private void Update()
         {
             if (DoorPivot == null) return;
-            angle = Mathf.MoveTowards(angle, open ? 94 : 0, Time.deltaTime * 235f);
+            bool shouldOpen = open || Time.time < visitorOpenUntil;
+            angle = Mathf.MoveTowards(angle, shouldOpen ? 94 : 0, Time.deltaTime * 235f);
             DoorPivot.localRotation = Quaternion.Euler(0, angle, 0);
         }
     }

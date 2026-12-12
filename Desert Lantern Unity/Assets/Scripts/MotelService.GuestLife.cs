@@ -16,7 +16,12 @@ namespace DesertLantern
         private ushort guestRecommendations;
 
         private int StayAge(int room) => ClockMinute - checkInMinutes[room];
-        private int StayProfile(int room) => (requestMinutes[room] / 30 + room * 3) % 12;
+        private int StayProfile(int room)
+        {
+            int checkedIn = checkInMinutes[room] / 30;
+            if (checkedIn < 0) checkedIn = 0;
+            return (int)((CountyPortfolio.SeedFor(Property + ":" + StayGuest(room)) + (uint)checkedIn) % 12);
+        }
 
         public GuestActivity Activity(int room)
         {

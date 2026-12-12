@@ -74,7 +74,8 @@ namespace DesertLantern
             return Resources.Load<GameObject>($"Characters/{model}/{model}");
         }
 
-        public MotelWalker(Transform parent, string asset, Vector3 position, GameObject modelOverride = null)
+        public MotelWalker(Transform parent, string asset, Vector3 position, GameObject modelOverride = null,
+            string personaId = null)
         {
             root = new GameObject(asset).transform;
             root.SetParent(parent, false);
@@ -89,7 +90,7 @@ namespace DesertLantern
             characterRenderers = model.GetComponentsInChildren<Renderer>(true);
             model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             int identity = ++nextAgentIdentity;
-            uint seed = StableHash(asset + ":" + identity);
+            uint seed = StableHash(string.IsNullOrEmpty(personaId) ? asset + ":" + identity : personaId);
             float phase = (seed % 10000) * .0001f;
             locomotionVariation = asset == "Caretaker" ? 1f : .96f + ((seed >> 12) % 801) * .0001f;
             if (asset == "Housekeeper")

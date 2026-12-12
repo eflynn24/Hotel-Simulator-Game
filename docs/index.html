@@ -52,12 +52,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=b0ed501e404e03dc1bdeac1a";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=96f60b5e76331271b94386cb";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb?v=b0ed501e404e03dc1bdeac1a",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=b0ed501e404e03dc1bdeac1a",
-        codeUrl: buildUrl + "/Web.wasm.unityweb?v=b0ed501e404e03dc1bdeac1a",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=96f60b5e76331271b94386cb",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=96f60b5e76331271b94386cb",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=96f60b5e76331271b94386cb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "Desert Lantern Unity",
@@ -129,7 +129,7 @@
       script.onload = async () => {
         try {
           const dataParts = Array.from({length: 100}, (_, index) => "Web.data.unityweb.part-" + String(index).padStart(3, "0"));
-          const responses = await Promise.all(dataParts.map(name => fetch(buildUrl + "/" + name + "?v=928f93004cefbbc4fd3e4c81")));
+          const responses = await Promise.all(dataParts.map(name => fetch(buildUrl + "/" + name + "?v=076cfdd77a4ce60c18ca3e06")));
           const missing = responses.findIndex(response => !response.ok);
           if (missing >= 0) throw new Error("Could not download browser data segment " + dataParts[missing]);
           const buffers = await Promise.all(responses.map(response => response.arrayBuffer()));

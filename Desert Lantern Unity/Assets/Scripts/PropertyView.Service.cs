@@ -101,7 +101,10 @@ namespace DesertLantern
                 visitorRoom = nextVisitor;
                 if (visitorRoom != NoRoom)
                 {
-                    serviceVisitor = CreateServiceWalker(Guests[visitorRoom], MotelWorld.RoomApproach(visitorRoom));
+                    string identity = service.StayGuest(visitorRoom);
+                    string personaId = "guest:" + service.Property + ":" + identity;
+                    serviceVisitor = CreateServiceWalker(GuestModelFor(identity, service.Property),
+                        MotelWorld.RoomApproach(visitorRoom), personaId);
                     QueueDestination(visitorRoute, serviceVisitor.Position, ServiceQueue);
                 }
             }
@@ -117,9 +120,9 @@ namespace DesertLantern
             }
         }
 
-        private MotelWalker CreateServiceWalker(string model, Vector3 position)
+        private MotelWalker CreateServiceWalker(string model, Vector3 position, string personaId = null)
         {
-            var walker = new MotelWalker(transform, model, position);
+            var walker = new MotelWalker(transform, model, position, null, personaId);
             IgnoreActorCollision(walker, caretaker);
             IgnoreActorCollision(walker, guest);
             IgnoreActorCollision(walker, bellhop);
@@ -223,7 +226,9 @@ namespace DesertLantern
                     if (roomVisitors[room] == null)
                     {
                         Vector3 chair = new Vector3(MotelWorld.RoomX[room] + .85f, MotelWorld.FloorHeight(room), 7.91f);
-                        roomVisitors[room] = CreateServiceWalker(Guests[(room + 3) % Guests.Length], chair);
+                        string identity = service.StayGuest(room) + "'s visitor";
+                        string personaId = $"visitor:{service.Property}:{service.StayGuest(room)}";
+                        roomVisitors[room] = CreateServiceWalker(GuestModelFor(identity, service.Property), chair, personaId);
                     }
                 }
                 else if (roomVisitors[room] != null)
@@ -254,7 +259,10 @@ namespace DesertLantern
                 if (backgroundGuests[room] == null)
                 {
                     Vector3 initial = residentsAway[room] ? GuestExit : ResidentPoint(room, GuestActivity.InRoom);
-                    backgroundGuests[room] = new MotelWalker(transform, Guests[room], initial);
+                    string identity = service.StayGuest(room);
+                    string personaId = "guest:" + service.Property + ":" + identity;
+                    backgroundGuests[room] = new MotelWalker(transform, GuestModelFor(identity, service.Property),
+                        initial, null, personaId);
                     backgroundGuests[room].ApplyReplica(new LanPose { Position = initial, Rotation = Quaternion.Euler(0, 55f, 0) }, delta);
                     residentTargets[room] = new Vector3(float.PositiveInfinity, 0, 0);
                     residentsAway[room] = false;

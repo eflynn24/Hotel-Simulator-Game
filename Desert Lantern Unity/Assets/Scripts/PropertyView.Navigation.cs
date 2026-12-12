@@ -163,14 +163,19 @@ namespace DesertLantern
             for (int i = 1; i < waypointDisplayRoute.Count; i++)
             {
                 Vector2 next = MinimapPoint(map, center, waypointDisplayRoute[i]);
-                DrawHudLine(previous, next, map, 3.1f * scale, new Color32(243, 201, 122, 230));
+                DrawHudLine(previous, next, map, 6.2f * scale, new Color32(14, 35, 37, 220));
+                DrawHudLine(previous, next, map, 3.5f * scale, new Color32(86, 221, 231, 255));
                 previous = next;
             }
             Vector2 destination = MinimapPoint(map, center, location.AccessPoint);
             if (map.Contains(destination))
             {
-                DrawPanelFill(new Rect(destination.x - 4.3f * scale, destination.y - 4.3f * scale,
-                    8.6f * scale, 8.6f * scale), new Color32(255, 223, 153, 255));
+                DrawPanelFill(new Rect(destination.x - 9.5f * scale, destination.y - 9.5f * scale,
+                    19f * scale, 19f * scale), new Color32(235, 189, 102, 70));
+                DrawPanelFill(new Rect(destination.x - 5.4f * scale, destination.y - 5.4f * scale,
+                    10.8f * scale, 10.8f * scale), new Color32(255, 220, 145, 255));
+                DrawPanelFill(new Rect(destination.x - 2.5f * scale, destination.y - 2.5f * scale,
+                    5f * scale, 5f * scale), new Color32(75, 57, 29, 255));
                 GUI.Label(new Rect(Mathf.Min(destination.x + 5 * scale, map.xMax - 78 * scale),
                     Mathf.Clamp(destination.y - 18 * scale, map.y, map.yMax - 15 * scale),
                     78 * scale, 15 * scale), location.Name, navigationSectionStyle);
@@ -179,8 +184,8 @@ namespace DesertLantern
 
         private Vector2 MinimapPoint(Rect map, Vector3 center, Vector3 world)
         {
-            float x = map.center.x + (world.x - center.x) * map.width / (256f * MapMetersPerPixel);
-            float y = map.center.y - (world.z - center.z) * map.height / (192f * MapMetersPerPixel);
+            float x = map.center.x + (world.x - center.x) * map.width / (MinimapTextureWidth * MapMetersPerPixel);
+            float y = map.center.y - (world.z - center.z) * map.height / (MinimapTextureHeight * MapMetersPerPixel);
             return new Vector2(x, y);
         }
 

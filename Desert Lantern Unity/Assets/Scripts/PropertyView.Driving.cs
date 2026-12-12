@@ -7,8 +7,8 @@ namespace DesertLantern
     {
         private PlayerCar playerCar;
         private NativeForestEnvironment forestGround;
-        private const int MinimapTextureWidth = 256;
-        private const int MinimapTextureHeight = 192;
+        private const int MinimapTextureWidth = 384;
+        private const int MinimapTextureHeight = 288;
         private float minimapZoom = 1f;
         private float MapMetersPerPixel => 1.25f / Mathf.Clamp(minimapZoom, .7f, 1.6f);
         private static readonly List<Vector3> MotelRoadSamples = ForestLayout.Sample(ForestLayout.Road, 1.4f);
@@ -29,6 +29,7 @@ namespace DesertLantern
         private GUIStyle vehicleHudCaptionStyle;
         private GUIStyle navigationTitleStyle, navigationCompassStyle, navigationSectionStyle;
         private GUIStyle navigationObjectiveStyle, navigationInstructionStyle;
+        private GUIStyle navigationDistrictStyle, navigationButtonStyle;
         private Rect navigationPanel;
         private bool navigationCollapsed;
 
@@ -53,7 +54,7 @@ namespace DesertLantern
             for (int x = 0; x < 16; x++)
             {
                 bool filled = y > 2 && y < 16 && Mathf.Abs(x - 7.5f) <= (y < 8 ? (y + 1) * .78f : (16 - y) * .30f);
-                arrow[y * 16 + x] = filled ? new Color32(250, 230, 169, 255) : new Color32(0, 0, 0, 0);
+                arrow[y * 16 + x] = filled ? new Color32(111, 224, 230, 255) : new Color32(0, 0, 0, 0);
             }
             playerArrow.SetPixels32(arrow);
             playerArrow.Apply(false, false);
@@ -164,48 +165,45 @@ namespace DesertLantern
                 nextMapPaint = Time.unscaledTime + .22f;
             }
 
-            float uiScale = Mathf.Clamp(scale * .79f, .67f, 1.22f);
-            float padding = 8 * uiScale;
-            float panelWidth = Mathf.Min(302 * uiScale * minimapSize, screen.width - 2 * margin);
-            float headerHeight = 23 * uiScale;
+            float uiScale = Mathf.Clamp(scale * .88f, .68f, 1.18f);
+            float padding = 10 * uiScale;
+            float panelWidth = Mathf.Min(390 * uiScale * minimapSize, screen.width * .49f);
+            float headerHeight = 42 * uiScale;
             float mapWidth = panelWidth - padding * 2;
             float mapHeight = mapWidth * (MinimapTextureHeight / (float)MinimapTextureWidth);
-            float buttonHeight = Mathf.Max(20, 22 * uiScale);
-            float gap = 5 * uiScale;
+            float buttonHeight = Mathf.Max(24, 30 * uiScale);
+            float gap = 7 * uiScale;
 
             PrepareNavigationStyles(uiScale);
             MotelService service = Service;
             RegionalLocation waypoint = default;
             bool hasWaypoint = HasWaypoint && RegionalWorldLocations.TryGet(Campaign.WaypointId, out waypoint);
-            bool hasObjective = hasWaypoint || service.GuidedFirstDay;
-            string objective = hasWaypoint ? waypoint.Name : service.GuidedFirstDay ? FirstDayObjective(service.FirstDayStep) : "No active objective";
-            string instruction = hasWaypoint ? $"{WaypointDistance():N0} m remaining · follow the gold route" :
-                service.GuidedFirstDay ? FirstDayInstruction(service) : "";
-            float sectionHeight = navigationSectionStyle.CalcHeight(new GUIContent(hasWaypoint ? "WAYPOINT" : "CURRENT OBJECTIVE"), mapWidth);
-            float objectiveHeight = navigationObjectiveStyle.CalcHeight(new GUIContent(objective), mapWidth);
-            float instructionHeight = instruction.Length == 0 ? 0 : navigationInstructionStyle.CalcHeight(
-                new GUIContent(instruction), mapWidth);
-            float bodyHeight = padding + mapHeight + gap + buttonHeight + gap +
-                (hasWaypoint ? buttonHeight + gap : 0) + 1 + gap +
-                sectionHeight + 2 * uiScale + objectiveHeight +
-                (instructionHeight > 0 ? gap * .55f + instructionHeight : 0) + padding;
-            float panelHeight = headerHeight + (navigationCollapsed ? padding * .5f : bodyHeight);
+            Vector3 current = Driving && playerCar != null ? playerCar.Position : caretaker.Position;
+            string district = hasWaypoint ? RegionalWorldLocations.DistrictLabel(waypoint) :
+                CityBusinessLayout.DistrictName(RegionalWorldLocations.DistrictAt(current));
+            string heading = hasWaypoint ? waypoint.Name : "EVERGREEN COUNTY";
+            string instruction = hasWaypoint ? NavigationTurnHint() : service.GuidedFirstDay
+                ? FirstDayInstruction(service) : "Choose a destination on the regional map";
+            float panelHeight = headerHeight + (navigationCollapsed ? padding * .6f :
+                padding + mapHeight + gap + 43 * uiScale + gap + buttonHeight + padding);
             Rect panel = new Rect(screen.xMin + margin, screen.yMin + margin, panelWidth, panelHeight);
             navigationPanel = panel;
-            DrawPanelFill(panel, new Color(0.62f, .53f, .35f, .66f));
+            DrawPanelFill(panel, new Color32(13, 22, 20, 238));
+            DrawPanelFill(new Rect(panel.x, panel.y, panel.width, 2 * uiScale), new Color32(187, 156, 95, 230));
             Rect inner = new Rect(panel.x + 1, panel.y + 1, panel.width - 2, panel.height - 2);
-            DrawPanelFill(inner, new Color32(30, 42, 34, 242));
+            DrawPanelFill(inner, new Color32(23, 39, 34, 246));
 
             Rect header = new Rect(inner.x + padding, inner.y + 1, inner.width - padding * 2, headerHeight - 2);
-            float collapseWidth = 14 * uiScale;
-            float compassWidth = 34 * uiScale;
-            GUI.Label(new Rect(header.x, header.y, header.width - compassWidth - collapseWidth,
-                header.height), "FOREST COUNTY", navigationTitleStyle);
-            GUI.Label(new Rect(header.xMax - compassWidth - collapseWidth, header.y, compassWidth,
-                header.height), "N ↑", navigationCompassStyle);
-            GUI.Label(new Rect(header.xMax - collapseWidth, header.y, collapseWidth, header.height),
-                navigationCollapsed ? "▾" : "▴", navigationCompassStyle);
-            if (GUI.Button(header, GUIContent.none, GUIStyle.none))
+            float actionWidth = 28 * uiScale, compassWidth = 28 * uiScale;
+            Rect titleRect = new Rect(header.x, header.y, header.width - actionWidth - compassWidth - 5 * uiScale,
+                header.height * .61f);
+            GUI.Label(titleRect, heading, navigationTitleStyle);
+            GUI.Label(new Rect(header.x, titleRect.yMax - 1 * uiScale, titleRect.width, header.height - titleRect.height),
+                district.ToUpperInvariant(), navigationDistrictStyle);
+            GUI.Label(new Rect(header.xMax - compassWidth - actionWidth, header.y, compassWidth, header.height),
+                "N ↑", navigationCompassStyle);
+            if (NavigationButton(new Rect(header.xMax - actionWidth, header.y + 3 * uiScale,
+                actionWidth, header.height - 6 * uiScale), navigationCollapsed ? "▾" : "▴", uiScale))
                 navigationCollapsed = !navigationCollapsed;
 
             if (navigationCollapsed)
@@ -213,7 +211,7 @@ namespace DesertLantern
 
             float y = header.yMax + padding * .5f;
             Rect mapRect = new Rect(inner.x + padding, y, mapWidth, mapHeight);
-            DrawPanelFill(mapRect, new Color32(39, 56, 42, 255));
+            DrawPanelFill(mapRect, new Color32(37, 56, 46, 255));
             GUI.DrawTexture(mapRect, minimap, ScaleMode.ScaleToFit, false);
             DrawWaypointHudRoute(mapRect, uiScale);
             DrawPlayerArrow(mapRect, uiScale);
@@ -224,39 +222,91 @@ namespace DesertLantern
                 DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.OverlookDrive[^1], "Cedar Overlook",
                     new Color32(178, 203, 168, 255));
             }
-            y = mapRect.yMax + gap;
-            float buttonGap = 5 * uiScale;
-            float buttonWidth = (inner.width - padding * 2 - buttonGap) * .5f;
-            if (MotelHudButton(new Rect(inner.x + padding, y, buttonWidth, buttonHeight),
-                "World Map", uiScale, HudIcon.Map)) LeaveProperty();
-            if (MotelHudButton(new Rect(inner.x + padding + buttonWidth + buttonGap, y,
-                buttonWidth, buttonHeight), "Menu", uiScale, HudIcon.Menu)) SetPauseVisible(true);
+            float zoomButton = 23 * uiScale, zoomGap = 4 * uiScale;
+            Rect zoomPlus = new Rect(mapRect.xMax - zoomButton - 6 * uiScale,
+                mapRect.yMax - zoomButton * 2 - zoomGap - 6 * uiScale, zoomButton, zoomButton);
+            Rect zoomMinus = new Rect(zoomPlus.x, mapRect.yMax - zoomButton - 6 * uiScale,
+                zoomButton, zoomButton);
+            if (NavigationButton(zoomPlus, "+", uiScale)) SetMinimapZoom(minimapZoom + .15f);
+            if (NavigationButton(zoomMinus, "−", uiScale)) SetMinimapZoom(minimapZoom - .15f);
 
-            y += buttonHeight + gap;
-            if (hasWaypoint)
+            y = mapRect.yMax + gap * .65f;
+            DrawPanelFill(new Rect(inner.x + padding, y, mapWidth, 1), new Color32(86, 113, 96, 255));
+            y += gap * .55f;
+            float routeLine = 19 * uiScale;
+            float leftWidth = mapWidth * .68f;
+            string distance = hasWaypoint ? $"{WaypointDistance():N0} m" : "—";
+            string total = hasWaypoint ? $"{(waypointDisplayRoute.Count > 1 ? RouteLength(waypointDisplayRoute) : WaypointDistance()) / 1000f:0.0} km" : "— km";
+            GUI.Label(new Rect(inner.x + padding, y, leftWidth, routeLine), hasWaypoint ? "↱  " + distance : "↑  Navigation", navigationObjectiveStyle);
+            GUI.Label(new Rect(inner.x + padding + leftWidth, y, mapWidth - leftWidth, routeLine), total,
+                navigationObjectiveStyle);
+            y += routeLine;
+            GUI.Label(new Rect(inner.x + padding + 15 * uiScale, y, leftWidth - 15 * uiScale, 18 * uiScale),
+                instruction, navigationInstructionStyle);
+            GUI.Label(new Rect(inner.x + padding + leftWidth, y, mapWidth - leftWidth, 18 * uiScale),
+                hasWaypoint ? "to destination" : "remaining", navigationInstructionStyle);
+            y += 20 * uiScale;
+            float buttonGap = 7 * uiScale;
+            float buttonWidth = (mapWidth - buttonGap) * .5f;
+            if (NavigationButton(new Rect(inner.x + padding, y, buttonWidth, buttonHeight), "⌖  Regional map", uiScale)) LeaveProperty();
+            if (NavigationButton(new Rect(inner.x + padding + buttonWidth + buttonGap, y,
+                buttonWidth, buttonHeight), "☰  Menu", uiScale)) SetPauseVisible(true);
+            if (hasWaypoint && GUI.Button(new Rect(header.xMax - compassWidth - actionWidth - 13 * uiScale,
+                header.y, 13 * uiScale, header.height), "×", GUIStyle.none)) ClearWaypointNavigation();
+        }
+
+        private void SetMinimapZoom(float value)
+        {
+            minimapZoom = Mathf.Clamp(value, .7f, 1.6f);
+            PlayerPrefs.SetFloat("display.minimapZoom", minimapZoom);
+            PlayerPrefs.Save();
+            nextMapPaint = 0;
+        }
+
+        private static float RouteLength(IReadOnlyList<Vector3> route)
+        {
+            float distance = 0;
+            for (int i = 1; i < route.Count; i++) distance += MotelWalker.Distance(route[i - 1], route[i]);
+            return distance;
+        }
+
+        private string NavigationTurnHint()
+        {
+            if (waypointDisplayRoute.Count < 2) return "Follow the highlighted route";
+            int turnAt = -1;
+            float turnAngle = 0;
+            for (int i = 1; i + 1 < waypointDisplayRoute.Count; i++)
             {
-                if (MotelHudButton(new Rect(inner.x + padding, y, mapWidth, buttonHeight),
-                    "Clear waypoint", uiScale))
-                    ClearWaypointNavigation();
-                y += buttonHeight + gap;
+                Vector2 incoming = new(waypointDisplayRoute[i].x - waypointDisplayRoute[i - 1].x,
+                    waypointDisplayRoute[i].z - waypointDisplayRoute[i - 1].z);
+                Vector2 outgoing = new(waypointDisplayRoute[i + 1].x - waypointDisplayRoute[i].x,
+                    waypointDisplayRoute[i + 1].z - waypointDisplayRoute[i].z);
+                float angle = Vector2.SignedAngle(incoming, outgoing);
+                if (Mathf.Abs(angle) < 18f) continue;
+                turnAt = i;
+                turnAngle = angle;
+                break;
             }
-            DrawPanelFill(new Rect(inner.x + padding, y, mapWidth, 1), new Color(.70f, .61f, .43f, .55f));
-            y += gap;
-            GUI.Label(new Rect(inner.x + padding, y, mapWidth, sectionHeight),
-                hasWaypoint ? "WAYPOINT" : "CURRENT OBJECTIVE", navigationSectionStyle);
-            y += sectionHeight + 2 * uiScale;
-            GUI.Label(new Rect(inner.x + padding, y, mapWidth, objectiveHeight), objective, navigationObjectiveStyle);
-            y += objectiveHeight;
-            if (instructionHeight > 0)
+            if (turnAt < 0) return "Continue on the highlighted road";
+            float distance = MotelWalker.Distance(caretaker.Position, waypointDisplayRoute[turnAt]);
+            return $"Turn {(turnAngle > 0 ? "right" : "left")} in {distance:N0} m";
+        }
+
+        private bool NavigationButton(Rect rect, string text, float scale)
+        {
+            DrawPanelFill(rect, new Color32(49, 72, 61, 245));
+            DrawPanelFill(new Rect(rect.x, rect.y, rect.width, 1.25f * scale), new Color32(112, 144, 123, 210));
+            navigationButtonStyle ??= new GUIStyle(GUI.skin.button)
             {
-                y += gap * .55f;
-                Rect instructionRect = new Rect(inner.x + padding, y, mapWidth, instructionHeight);
-                if (instructionRect.Contains(Event.current.mousePosition))
-                    DrawPanelFill(instructionRect, new Color(.70f, .61f, .43f, .10f));
-                GUI.Label(instructionRect, instruction, navigationInstructionStyle);
-                if (GUI.Button(instructionRect, GUIContent.none, GUIStyle.none))
-                    FollowFirstDay(service.FirstDayStep, service);
-            }
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                clipping = TextClipping.Clip
+            };
+            navigationButtonStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(12 * scale));
+            navigationButtonStyle.normal.textColor = new Color32(233, 239, 226, 255);
+            navigationButtonStyle.hover.textColor = new Color32(255, 224, 159, 255);
+            navigationButtonStyle.active.textColor = Color.white;
+            return GUI.Button(rect, text, navigationButtonStyle);
         }
 
         private void PrepareNavigationStyles(float scale)
@@ -274,17 +324,20 @@ namespace DesertLantern
                 wordWrap = true,
                 alignment = TextAnchor.UpperLeft
             };
+            navigationDistrictStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             navigationTitleStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(12 * scale));
             navigationCompassStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(10 * scale));
             navigationSectionStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
             navigationObjectiveStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(11 * scale));
             navigationInstructionStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(10 * scale));
+            navigationDistrictStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
             navigationTitleStyle.normal.textColor = new Color32(239, 219, 177, 255);
             navigationCompassStyle.normal.textColor = new Color32(206, 187, 143, 255);
             navigationSectionStyle.normal.textColor = new Color32(190, 168, 117, 255);
             navigationObjectiveStyle.normal.textColor = new Color32(246, 239, 217, 255);
             navigationInstructionStyle.normal.textColor = new Color32(209, 216, 201, 255);
             navigationInstructionStyle.hover.textColor = Color.white;
+            navigationDistrictStyle.normal.textColor = new Color32(158, 181, 163, 255);
         }
 
         private void RepaintMinimap()
@@ -302,29 +355,116 @@ namespace DesertLantern
                     ? new Color32(47, 66, 48, 255) : new Color32(39, 57, 42, 255);
                 if (ForestRegion.LakeSiteEdge(wx, wz) < 0)
                     mapPixels[y * width + x] = new Color32(61, 111, 126, 255);
-                if (Mathf.Abs(wx - 3) < 33 && Mathf.Abs(wz - 1) < 19)
-                    mapPixels[y * width + x] = new Color32(80, 84, 69, 255);
-                if (Mathf.Abs(wx) < 17.1f && wz > -15 && wz < 10)
-                    mapPixels[y * width + x] = new Color32(71, 73, 65, 255);
             }
-            DrawMapRoute(MotelRoadSamples, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
-            DrawMapRoute(MotelRoadSamples, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
-            DrawMapRoute(MotelDriveSamples, 9.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
-            DrawMapRoute(MotelDriveSamples, 6.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+            DrawMapRectangle(center, new Vector3(0, 0, -2.4f), new Vector2(34, 25),
+                new Color32(75, 82, 73, 255), new Color32(109, 119, 103, 255), metersPerPixel);
+            if (lan == null)
+                DrawRegionalParkingLots(center, metersPerPixel);
+            DrawMapRoute(MotelRoadSamples, 12.2f, new Color32(133, 146, 125, 255), center, metersPerPixel);
+            DrawMapRoute(MotelRoadSamples, 8.2f, new Color32(71, 78, 73, 255), center, metersPerPixel);
+            DrawMapRoute(MotelDriveSamples, 10.6f, new Color32(129, 140, 121, 255), center, metersPerPixel);
+            DrawMapRoute(MotelDriveSamples, 6.6f, new Color32(65, 72, 68, 255), center, metersPerPixel);
             if (lan == null)
             {
-                DrawMapRoute(EastRoadSamples, 10.2f, new Color32(104, 108, 99, 255), center, metersPerPixel);
-                DrawMapRoute(EastRoadSamples, 7.2f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+                DrawMapRoute(EastRoadSamples, 12.4f, new Color32(132, 144, 124, 255), center, metersPerPixel);
+                DrawMapRoute(EastRoadSamples, 8.4f, new Color32(68, 75, 70, 255), center, metersPerPixel);
                 DrawMapRoute(EvergreenDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(HotelDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(OverlookSamples, 5.5f, new Color32(112, 102, 81, 255), center, metersPerPixel);
                 DrawMapRoute(UpscaleDriveSamples, 7.5f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 for (int road = 0; road < CityRoadSamples.Length; road++)
-                    DrawMapRoute(CityRoadSamples[road], road == 0 ? 8.4f : 6.2f,
-                        new Color32(46, 49, 46, 255), center, metersPerPixel);
+                {
+                    DrawMapRoute(CityRoadSamples[road], road == 0 ? 12f : 9f,
+                        new Color32(125, 138, 119, 255), center, metersPerPixel);
+                    DrawMapRoute(CityRoadSamples[road], road == 0 ? 7.6f : 5.5f,
+                        new Color32(63, 71, 66, 255), center, metersPerPixel);
+                }
+                DrawRegionalBuildings(center, metersPerPixel);
             }
             minimap.SetPixels32(mapPixels);
             minimap.Apply(false, false);
+        }
+
+        private void DrawRegionalParkingLots(Vector3 center, float metersPerPixel)
+        {
+            foreach (CityBusinessSite site in CityBusinessLayout.Sites)
+            {
+                if (MotelWalker.Distance(center, site.Position) > 260f) continue;
+                Vector3 lot = site.Position + Vector3.back * (site.Footprint.y * .5f + 5.2f);
+                Vector2 lotSize = new(site.Footprint.x + 8.5f, 10.4f);
+                DrawMapRectangle(center, lot, lotSize, new Color32(58, 67, 62, 255),
+                    new Color32(122, 137, 119, 255), metersPerPixel);
+            }
+            foreach (RegionalLocation location in RegionalWorldLocations.All())
+            {
+                if (!location.Hotel || MotelWalker.Distance(center, location.Position) > 260f) continue;
+                Vector2 lotSize = location.Footprint + new Vector2(18, 17);
+                Vector3 lotCenter = location.Position + Vector3.back * (location.Footprint.y * .5f + 4.5f);
+                DrawMapRectangle(center, lotCenter, lotSize, new Color32(58, 67, 62, 255),
+                    new Color32(122, 137, 119, 255), metersPerPixel);
+            }
+        }
+
+        private void DrawRegionalBuildings(Vector3 center, float metersPerPixel)
+        {
+            foreach (CityBusinessSite site in CityBusinessLayout.Sites)
+            {
+                if (MotelWalker.Distance(center, site.Position) > 260f) continue;
+                Color32 tint = site.PublicFacility ? new Color32(90, 147, 164, 255) :
+                    Campaign.CityOwned(site.Id) ? new Color32(180, 157, 103, 255) :
+                    new Color32((byte)Mathf.Lerp(site.SignColor.r * 255, 147, .58f),
+                        (byte)Mathf.Lerp(site.SignColor.g * 255, 157, .58f),
+                        (byte)Mathf.Lerp(site.SignColor.b * 255, 145, .58f), 255);
+                DrawMapRectangle(center, site.Position, site.Footprint + Vector2.one * 1.3f,
+                    new Color32(180, 192, 166, 255), new Color32(210, 218, 193, 255), metersPerPixel);
+                DrawMapRectangle(center, site.Position, site.Footprint, tint,
+                    new Color32(36, 50, 43, 255), metersPerPixel);
+                if (site.Classification == "Shopping mall")
+                {
+                    DrawMapRectangle(center, site.Position,
+                        new Vector2(site.Footprint.x * .88f, site.Footprint.y * .82f),
+                        new Color32(176, 185, 164, 255), new Color32(47, 61, 52, 255), metersPerPixel);
+                }
+            }
+
+            foreach (RegionalLocation location in RegionalWorldLocations.All())
+            {
+                if (!location.Hotel || MotelWalker.Distance(center, location.Position) > 260f) continue;
+                Color32 building = Campaign.Owned(CountyPortfolio.MapSlot(ParsePropertyId(location.Id)))
+                    ? new Color32(197, 168, 108, 255) : new Color32(155, 167, 146, 255);
+                DrawMapRectangle(center, location.Position, location.Footprint + Vector2.one * 1.8f,
+                    new Color32(210, 218, 193, 255), new Color32(216, 222, 200, 255), metersPerPixel);
+                DrawMapRectangle(center, location.Position, location.Footprint, building,
+                    new Color32(39, 53, 45, 255), metersPerPixel);
+            }
+        }
+
+        private static PropertyId ParsePropertyId(string key) =>
+            key != null && key.StartsWith("property:") &&
+            System.Enum.TryParse(key.Substring("property:".Length), out PropertyId property)
+                ? property : PropertyId.None;
+
+        private void DrawMapRectangle(Vector3 center, Vector3 worldCenter, Vector2 worldSize,
+            Color32 fill, Color32 border, float metersPerPixel)
+        {
+            int left = Mathf.RoundToInt(MinimapTextureWidth * .5f +
+                (worldCenter.x - worldSize.x * .5f - center.x) / metersPerPixel);
+            int right = Mathf.RoundToInt(MinimapTextureWidth * .5f +
+                (worldCenter.x + worldSize.x * .5f - center.x) / metersPerPixel);
+            int bottom = Mathf.RoundToInt(MinimapTextureHeight * .5f +
+                (worldCenter.z - worldSize.y * .5f - center.z) / metersPerPixel);
+            int top = Mathf.RoundToInt(MinimapTextureHeight * .5f +
+                (worldCenter.z + worldSize.y * .5f - center.z) / metersPerPixel);
+            if (right < 0 || left >= MinimapTextureWidth || top < 0 || bottom >= MinimapTextureHeight)
+                return;
+            left = Mathf.Clamp(left, 0, MinimapTextureWidth - 1);
+            right = Mathf.Clamp(right, 0, MinimapTextureWidth - 1);
+            bottom = Mathf.Clamp(bottom, 0, MinimapTextureHeight - 1);
+            top = Mathf.Clamp(top, 0, MinimapTextureHeight - 1);
+            if (right < left || top < bottom) return;
+            for (int y = bottom; y <= top; y++)
+            for (int x = left; x <= right; x++)
+                mapPixels[y * MinimapTextureWidth + x] = x == left || x == right || y == bottom || y == top ? border : fill;
         }
 
         private void DrawMapRoute(IReadOnlyList<Vector3> samples, float worldWidth, Color32 color,
@@ -358,6 +498,7 @@ namespace DesertLantern
         {
             float x = map.center.x, y = map.center.y;
             float size = 15 * scale;
+            DrawHudDisc(new Vector2(x, y), 10 * scale, new Color32(67, 204, 216, 56));
             Matrix4x4 previous = GUI.matrix;
             GUIUtility.RotateAroundPivot(-caretaker.Orientation.eulerAngles.y, new Vector2(x, y));
             GUI.DrawTexture(new Rect(x - size * .5f, y - size * .5f, size, size), playerArrow);
@@ -378,32 +519,56 @@ namespace DesertLantern
             }
         }
 
-        private void DrawRegionalMapMarker(Rect map, float scale, Vector3 waypoint, string name, Color tint)
+        private void DrawRegionalMapMarker(Rect map, float scale, Vector3 waypoint, string name, Color tint,
+            bool showLabel = true)
         {
             Vector3 offset = waypoint - (Driving ? playerCar.Position : caretaker.Position);
             Vector2 position = map.center + new Vector2(offset.x * map.width / (MinimapTextureWidth * MapMetersPerPixel),
                 -offset.z * map.height / (MinimapTextureHeight * MapMetersPerPixel));
             if (!map.Contains(position))
                 return;
-            DrawPanelFill(new Rect(position.x - 2.5f * scale, position.y - 2.5f * scale,
-                5 * scale, 5 * scale), tint);
-            var labelRect = new Rect(Mathf.Min(position.x + 5 * scale, map.xMax - 84 * scale),
-                Mathf.Clamp(position.y - 18 * scale, map.y, map.yMax - 16 * scale), 84 * scale, 16 * scale);
-            GUI.Label(labelRect, name, navigationSectionStyle);
+            DrawPanelFill(new Rect(position.x - 4 * scale, position.y - 4 * scale,
+                8 * scale, 8 * scale), new Color32(19, 33, 29, 225));
+            DrawPanelFill(new Rect(position.x - 2.7f * scale, position.y - 2.7f * scale,
+                5.4f * scale, 5.4f * scale), tint);
+            if (showLabel)
+            {
+                var labelRect = new Rect(Mathf.Min(position.x + 6 * scale, map.xMax - 90 * scale),
+                    Mathf.Clamp(position.y - 18 * scale, map.y, map.yMax - 16 * scale), 90 * scale, 16 * scale);
+                GUI.Label(labelRect, name, navigationSectionStyle);
+            }
         }
 
         private void DrawNearbyBusinessMarkers(Rect map, float scale)
         {
             Vector3 center = Driving && playerCar != null ? playerCar.Position : caretaker.Position;
+            RegionalLocation nearest = default;
+            float nearestDistance = 55f * 55f;
             foreach (RegionalLocation location in RegionalWorldLocations.All())
             {
-                if ((location.Position - center).sqrMagnitude > 105 * 105) continue;
+                float distance = (location.AccessPoint - center).sqrMagnitude;
+                if (distance >= nearestDistance) continue;
+                nearest = location;
+                nearestDistance = distance;
+            }
+            foreach (RegionalLocation location in RegionalWorldLocations.All())
+            {
+                if ((location.AccessPoint - center).sqrMagnitude > 105 * 105) continue;
                 Color tint = location.Hotel ? new Color32(231, 191, 109, 255) : location.PublicFacility
                     ? new Color32(115, 176, 210, 255) : Campaign.CityOwned(location.Id)
                         ? new Color32(106, 181, 118, 255) : CityBusinessLayout.TryGet(location.Id, out CityBusinessSite site)
                             ? site.SignColor : new Color32(178, 203, 168, 255);
-                DrawRegionalMapMarker(map, scale, location.Position, location.Name, tint);
+                DrawRegionalMapMarker(map, scale, location.AccessPoint, location.Name, tint,
+                    location.Id == nearest.Id && nearestDistance < 55f * 55f);
             }
+        }
+
+        private static void DrawHudDisc(Vector2 center, float radius, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2, radius * 2), Texture2D.whiteTexture);
+            GUI.color = previous;
         }
 
         private void DrawVehiclePrompt(Rect screen, float margin, float scale)

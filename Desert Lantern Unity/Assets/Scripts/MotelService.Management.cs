@@ -102,7 +102,8 @@ namespace DesertLantern
 
         public int NightlyRate(int room) => Math.Max(30, listedRate + FurnitureQuality(room) / 2 - (promotion ? 10 : 0));
 
-        public GuestPersonality Personality(int room) => PersonalityFor(room, checkInMinutes[room]);
+        public GuestPersonality Personality(int room) => (GuestPersonality)(CountyPortfolio.SeedFor(
+            Property + ":" + StayGuest(room)) % 4);
 
         private static GuestPersonality PersonalityFor(int room, int minute) =>
             (GuestPersonality)((minute / 19 + 3 * room) % 4);

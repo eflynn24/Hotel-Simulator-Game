@@ -8,17 +8,19 @@ namespace DesertLantern
     {
         public readonly string Id, Name, Classification;
         public readonly Vector3 Position, AccessPoint;
+        public readonly Vector2 Footprint;
         public readonly CityDistrict District;
         public readonly bool Hotel, PublicFacility;
 
         public RegionalLocation(string id, string name, string classification, Vector3 position,
-            Vector3 accessPoint, CityDistrict district, bool hotel, bool publicFacility)
+            Vector3 accessPoint, Vector2 footprint, CityDistrict district, bool hotel, bool publicFacility)
         {
             Id = id;
             Name = name;
             Classification = classification;
             Position = position;
             AccessPoint = accessPoint;
+            Footprint = footprint;
             District = district;
             Hotel = hotel;
             PublicFacility = publicFacility;
@@ -43,25 +45,33 @@ namespace DesertLantern
 
         public static bool TryGetProperty(PropertyId property, out RegionalLocation location)
         {
-            Vector3 position;
-            Vector3 access;
+            Vector3 position, access;
+            Vector2 footprint;
             switch (property)
             {
                 case PropertyId.RoadsideMotel:
-                    position = Vector3.zero;
+                    position = new Vector3(6, 0, 9.9f);
                     access = ForestLayout.Driveway[0];
+                    footprint = new Vector2(43.2f, 10.8f);
                     break;
                 case PropertyId.BudgetHotel:
-                    position = ForestRegion.Hotel;
-                    access = ForestRegion.HotelDrive[^1];
+                    position = ForestRegion.Hotel + new Vector3(0, 0, (RiversideHotelLayout.Front + RiversideHotelLayout.Rear) * .5f);
+                    access = ForestRegion.Hotel + new Vector3(0, 0, RiversideHotelLayout.Front - 2.2f);
+                    footprint = new Vector2(RiversideHotelLayout.East - RiversideHotelLayout.West,
+                        RiversideHotelLayout.Rear - RiversideHotelLayout.Front);
                     break;
                 case PropertyId.BusinessHotel:
-                    position = EvergreenLayout.Origin;
-                    access = EvergreenLayout.Drive[^1];
+                    position = EvergreenLayout.Origin + new Vector3(0, 0, (EvergreenLayout.Front + EvergreenLayout.Rear) * .5f);
+                    access = EvergreenLayout.Origin + new Vector3(0, 0, EvergreenLayout.Front - 2.2f);
+                    footprint = new Vector2(EvergreenLayout.East - EvergreenLayout.West,
+                        EvergreenLayout.Rear - EvergreenLayout.Front);
                     break;
                 case PropertyId.LuxuryHotel:
-                    position = UpscaleHotelLayout.Origin;
-                    access = ForestRegion.UpscaleDrive[^1];
+                    position = UpscaleHotelLayout.Origin + new Vector3(0, 0,
+                        (UpscaleHotelLayout.Front + UpscaleHotelLayout.Rear) * .5f);
+                    access = UpscaleHotelLayout.Origin + new Vector3(0, 0, UpscaleHotelLayout.Front - 2.2f);
+                    footprint = new Vector2(UpscaleHotelLayout.East - UpscaleHotelLayout.West,
+                        UpscaleHotelLayout.Rear - UpscaleHotelLayout.Front);
                     break;
                 default:
                     location = default;
@@ -69,7 +79,7 @@ namespace DesertLantern
             }
 
             location = new RegionalLocation(PropertyIdKey(property), CountyPortfolio.PropertyName(property),
-                "Hotel", position, access, CityDistrict.RuralOutskirts, true, false);
+                "Hotel", position, access, footprint, DistrictAt(position), true, false);
             return true;
         }
 
@@ -91,9 +101,30 @@ namespace DesertLantern
 
             Vector3 access = site.Position + Vector3.back * (site.Footprint.y * .5f + 2.2f);
             location = new RegionalLocation(site.Id, site.Name, site.Classification, site.Position,
-                access, site.District, false, site.PublicFacility);
+                access, site.Footprint, site.District, false, site.PublicFacility);
             return true;
         }
+
+        public static CityDistrict DistrictAt(Vector3 world)
+        {
+            CityDistrict closest = CityDistrict.RuralOutskirts;
+            float best = float.PositiveInfinity;
+            foreach (CityBusinessSite site in CityBusinessLayout.Sites)
+            {
+                Vector2 half = site.Footprint * .5f + Vector2.one * 24f;
+                float dx = Mathf.Max(0, Mathf.Abs(world.x - site.Position.x) - half.x);
+                float dz = Mathf.Max(0, Mathf.Abs(world.z - site.Position.z) - half.y);
+                float distance = dx * dx + dz * dz;
+                if (distance >= best) continue;
+                best = distance;
+                closest = site.District;
+            }
+            return closest;
+        }
+
+        public static string DistrictLabel(RegionalLocation location) => location.Hotel
+            ? location.District == CityDistrict.RuralOutskirts ? "Forest County" : CityBusinessLayout.DistrictName(location.District)
+            : CityBusinessLayout.DistrictName(location.District);
 
         public static string PropertyIdKey(PropertyId id) => "property:" + id;
 

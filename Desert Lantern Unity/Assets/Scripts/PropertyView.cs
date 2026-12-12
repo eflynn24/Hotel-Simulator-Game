@@ -36,10 +36,17 @@ namespace DesertLantern
         private bool largeText;
         private GUIStyle title, detail, label, button;
 
+        private string GuestModelFor(string identity, PropertyId property)
+        {
+            string profileId = "guest:" + property + ":" + identity;
+            CitizenProfileRecord profile = Campaign.CitizenProfile(profileId, identity);
+            return Guests[profile.appearance % Guests.Length];
+        }
+
         private bool AtOffice => AtOfficePosition(caretaker.Position);
         private static bool AtOfficePosition(Vector3 position) =>
             MotelWalker.Distance(position, MotelWorld.OfficeApproach) < 1.6f;
-        private string CurrentGuestModel => Guests[Occupied];
+        private string CurrentGuestModel => GuestModelFor(Service.StayGuest(Occupied), Service.Property);
         private bool GuestWaiting => guest != null && !guestArriving && !escorting;
         private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition ||
             valetPanel || lodgeLiftMenu || ridingLift || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom || crimeInteraction;
@@ -198,6 +205,7 @@ namespace DesertLantern
                 UpdateLan(delta);
             else if (!showPause && !AtBudgetHotel && !AtEvergreen && !AtUpscaleHotel)
                 UpdateServiceActors(delta);
+            UpdateCityShoppers(delta);
             if (lan == null && caretaker != null && !Modal)
                 TickWaypointNavigation(delta);
         }
@@ -302,7 +310,8 @@ namespace DesertLantern
                 car.Reserved = true;
                 car.OpenDoor(true);
             }
-            guest = new MotelWalker(transform, CurrentGuestModel, guestDriverExit);
+            guest = new MotelWalker(transform, CurrentGuestModel, guestDriverExit, null,
+                "guest:" + Service.Property + ":" + Service.StayGuest(Occupied));
             guest.StepOutOfVehicle(guestDriverSeat, guestDriverExit, guestDriverHeading, 0f);
             QueueDestination(guestRoute, guestDriverExit, MotelWorld.GuestSpawn);
             ResetGuestProgress();
@@ -900,6 +909,7 @@ namespace DesertLantern
 
             DrawForestMinimap(screen, margin, scale);
             DrawCityDoorPrompt(screen, margin, scale);
+            DrawCityShopperLabels(scale);
 
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
@@ -1042,6 +1052,7 @@ namespace DesertLantern
             foreach (var worker in valets) worker.Walker.Dispose();
             crimeSuspect?.Dispose();
             policeOfficer?.Dispose();
+            DisposeCityShoppers();
             caretaker?.Dispose();
             bellhop?.Dispose();
             receptionist?.Dispose();

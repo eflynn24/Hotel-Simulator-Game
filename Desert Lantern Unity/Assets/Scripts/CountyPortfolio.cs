@@ -111,6 +111,7 @@ namespace DesertLantern
             public List<VehicleRecord> vehicles = new();
             public List<PropertyInvoice> invoices = new List<PropertyInvoice>();
             public List<CityBusinessOwnership> cityBusinesses = new List<CityBusinessOwnership>();
+            public List<CitizenProfileRecord> citizens = new List<CitizenProfileRecord>();
             public List<PropertyTransaction> ledger = new List<PropertyTransaction>();
             public List<UpdateNote> inbox = new List<UpdateNote>();
             public List<RegionalCrimeCase> crimeCases = new();
@@ -198,6 +199,7 @@ namespace DesertLantern
             save.ledger ??= new List<PropertyTransaction>();
             save.inbox ??= new List<UpdateNote>();
             save.crimeCases ??= new List<RegionalCrimeCase>();
+            save.citizens ??= new List<CitizenProfileRecord>();
             if (save.nextCrimeMinute <= 0)
                 save.nextCrimeMinute = Math.Max(MotelService.OpeningMinute + 180, data.minute + 120);
             lastSavedMinute = data.minute;
