@@ -52,12 +52,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=3e231fa504f94b57ad0e2d4cbda60291";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=7f4d0b4cf4c54ec09609946d6bc609a6";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb?v=3e231fa504f94b57ad0e2d4cbda60291",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=3e231fa504f94b57ad0e2d4cbda60291",
-        codeUrl: buildUrl + "/Web.wasm.unityweb?v=3e231fa504f94b57ad0e2d4cbda60291",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=7f4d0b4cf4c54ec09609946d6bc609a6",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=7f4d0b4cf4c54ec09609946d6bc609a6",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=7f4d0b4cf4c54ec09609946d6bc609a6",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "Desert Lantern Unity",
@@ -126,19 +126,25 @@
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onerror = showLaunchFailure;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                showLaunchFailure(message);
-              });
-            };
+      script.onload = async () => {
+        try {
+          const dataParts = ["Web.data.unityweb.part-000", "Web.data.unityweb.part-001", "Web.data.unityweb.part-002", "Web.data.unityweb.part-003", "Web.data.unityweb.part-004", "Web.data.unityweb.part-005", "Web.data.unityweb.part-006", "Web.data.unityweb.part-007", "Web.data.unityweb.part-008", "Web.data.unityweb.part-009", "Web.data.unityweb.part-010", "Web.data.unityweb.part-011", "Web.data.unityweb.part-012", "Web.data.unityweb.part-013", "Web.data.unityweb.part-014", "Web.data.unityweb.part-015", "Web.data.unityweb.part-016", "Web.data.unityweb.part-017", "Web.data.unityweb.part-018", "Web.data.unityweb.part-019", "Web.data.unityweb.part-020", "Web.data.unityweb.part-021", "Web.data.unityweb.part-022", "Web.data.unityweb.part-023", "Web.data.unityweb.part-024", "Web.data.unityweb.part-025", "Web.data.unityweb.part-026", "Web.data.unityweb.part-027", "Web.data.unityweb.part-028", "Web.data.unityweb.part-029", "Web.data.unityweb.part-030", "Web.data.unityweb.part-031", "Web.data.unityweb.part-032", "Web.data.unityweb.part-033", "Web.data.unityweb.part-034", "Web.data.unityweb.part-035", "Web.data.unityweb.part-036", "Web.data.unityweb.part-037", "Web.data.unityweb.part-038", "Web.data.unityweb.part-039", "Web.data.unityweb.part-040", "Web.data.unityweb.part-041", "Web.data.unityweb.part-042", "Web.data.unityweb.part-043", "Web.data.unityweb.part-044", "Web.data.unityweb.part-045", "Web.data.unityweb.part-046", "Web.data.unityweb.part-047", "Web.data.unityweb.part-048", "Web.data.unityweb.part-049", "Web.data.unityweb.part-050", "Web.data.unityweb.part-051", "Web.data.unityweb.part-052", "Web.data.unityweb.part-053", "Web.data.unityweb.part-054", "Web.data.unityweb.part-055", "Web.data.unityweb.part-056", "Web.data.unityweb.part-057", "Web.data.unityweb.part-058", "Web.data.unityweb.part-059", "Web.data.unityweb.part-060", "Web.data.unityweb.part-061", "Web.data.unityweb.part-062", "Web.data.unityweb.part-063", "Web.data.unityweb.part-064", "Web.data.unityweb.part-065", "Web.data.unityweb.part-066", "Web.data.unityweb.part-067", "Web.data.unityweb.part-068", "Web.data.unityweb.part-069", "Web.data.unityweb.part-070", "Web.data.unityweb.part-071", "Web.data.unityweb.part-072", "Web.data.unityweb.part-073", "Web.data.unityweb.part-074", "Web.data.unityweb.part-075", "Web.data.unityweb.part-076", "Web.data.unityweb.part-077", "Web.data.unityweb.part-078", "Web.data.unityweb.part-079", "Web.data.unityweb.part-080", "Web.data.unityweb.part-081", "Web.data.unityweb.part-082", "Web.data.unityweb.part-083", "Web.data.unityweb.part-084", "Web.data.unityweb.part-085", "Web.data.unityweb.part-086", "Web.data.unityweb.part-087", "Web.data.unityweb.part-088", "Web.data.unityweb.part-089", "Web.data.unityweb.part-090", "Web.data.unityweb.part-091", "Web.data.unityweb.part-092", "Web.data.unityweb.part-093", "Web.data.unityweb.part-094", "Web.data.unityweb.part-095", "Web.data.unityweb.part-096", "Web.data.unityweb.part-097", "Web.data.unityweb.part-098", "Web.data.unityweb.part-099"];
+          const responses = await Promise.all(dataParts.map(name => fetch(buildUrl + "/" + name)));
+          const missing = responses.findIndex(response => !response.ok);
+          if (missing >= 0) throw new Error("Could not download browser data segment " + dataParts[missing]);
+          const dataBuffers = await Promise.all(responses.map(response => response.arrayBuffer()));
+          config.dataUrl = URL.createObjectURL(new Blob(dataBuffers, {type: "application/octet-stream"}));
+          const unityInstance = await createUnityInstance(canvas, config, (progress) => {
+            document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
+          });
+          document.querySelector("#unity-loading-bar").style.display = "none";
+          document.querySelector("#unity-fullscreen-button").onclick = () => {
+            unityInstance.SetFullscreen(1);
+          };
+        } catch (message) {
+          showLaunchFailure(message);
+        }
+      };
 
       document.body.appendChild(script);
 
