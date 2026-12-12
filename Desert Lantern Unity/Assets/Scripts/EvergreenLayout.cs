@@ -12,6 +12,13 @@ namespace DesertLantern
         public static readonly Vector3 Spawn = new(0, 0, -10.8f);
         internal static readonly Vector3 Desk = new(4.8f, 0, -5.7f), Lift = new(29, 0, 3.65f);
         internal static float StairCenter(int flight) => flight == 0 ? -29.96f : -28.03f;
+        internal static bool OnStairs(Vector3 position)
+        {
+            Vector3 local = position - Origin;
+            if (local.y < -.12f || local.y > FloorHeight * 2 + .18f) return false;
+            int flight = Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0, local.y) / FloorHeight), 0, 1);
+            return Mathf.Abs(local.x - StairCenter(flight)) < 1.55f && local.z >= -8.1f && local.z <= 1.0f;
+        }
         internal static readonly Vector3[] Stations =
         {
             new(19.2f, 0, 1.7f), new(21, 0, 1.7f), new(22.8f, 0, 1.7f), new(24.7f, 0, 1.7f),

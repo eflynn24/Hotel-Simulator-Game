@@ -102,7 +102,7 @@ namespace DesertLantern
             Capsule.radius = .28f;
             Capsule.center = Vector3.up * (Capsule.height * .5f);
             Capsule.skinWidth = Capsule.radius * .1f;
-            Capsule.stepOffset = .24f;
+            Capsule.stepOffset = .27f;
             Capsule.minMoveDistance = 0;
 
             var controller = Resources.Load<RuntimeAnimatorController>("Characters/MotelHumanoid");
@@ -158,6 +158,8 @@ namespace DesertLantern
                 return;
             }
 
+            if (OnStairs(root.position))
+                desiredVelocity = Vector3.ClampMagnitude(desiredVelocity, WalkSpeed);
             if (desiredVelocity.sqrMagnitude > .01f)
                 Sitting = false;
             velocity = Vector3.MoveTowards(velocity, desiredVelocity, Acceleration * delta);
@@ -316,7 +318,7 @@ namespace DesertLantern
         {
             if (presentationPaused)
                 speed = 0;
-            if (MotelWorld.OnStairs(root.position))
+            if (OnStairs(root.position))
                 speed = Mathf.Min(speed, WalkSpeed);
             animatedSpeed = Mathf.Lerp(animatedSpeed, speed, delta > 0 ? 1 - Mathf.Exp(-delta * 12f) : 1);
             animation.SetFloat(SpeedParameter, animatedSpeed);
@@ -395,6 +397,10 @@ namespace DesertLantern
             difference.y = 0;
             return difference.magnitude;
         }
+
+        private static bool OnStairs(Vector3 position) => MotelWorld.OnStairs(position) ||
+            RiversideHotelLayout.OnStairs(position) || EvergreenLayout.OnStairs(position) ||
+            UpscaleHotelLayout.OnStairs(position);
     }
 
 }

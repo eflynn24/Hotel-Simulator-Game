@@ -193,7 +193,7 @@ namespace DesertLantern
             {
                 float height = span.y * (step + 1) / steps;
                 float z = foot.z + span.z * (step + .5f) / steps;
-                RiversideBox(site, "Carpeted stair tread", 0, height * .5f, z, 2.41f, height,
+                RiversideBox(site, "Stair tread walking surface", 0, height * .5f, z, 2.41f, height,
                     span.z / steps + .007f, riversideCarpet, GroundLayer);
                 RiversideBox(site, "Hardwearing tread nosing", 0, height - .012f, z - .151f, 2.41f, .027f, .05f, riversideTimber);
             }

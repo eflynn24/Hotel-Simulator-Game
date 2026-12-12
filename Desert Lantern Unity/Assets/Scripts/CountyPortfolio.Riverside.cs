@@ -15,16 +15,17 @@ namespace DesertLantern
         }
 
         internal static bool HasPhysicalRooms(PropertyId property) =>
-            property is PropertyId.BudgetHotel or PropertyId.BusinessHotel;
-        internal static int RoomCategoryCount(PropertyId property) => property == PropertyId.BusinessHotel ? 4 : 3;
+            property is PropertyId.BudgetHotel or PropertyId.BusinessHotel or PropertyId.LuxuryHotel;
+        internal static int RoomCategoryCount(PropertyId property) =>
+            property is PropertyId.BusinessHotel or PropertyId.LuxuryHotel ? 4 : 3;
         internal static int PhysicalRoomCount(PropertyId property) =>
-            property == PropertyId.BusinessHotel ? EvergreenLayout.RoomCount : RiversideHotelLayout.RoomCount;
+            property == PropertyId.BusinessHotel ? EvergreenLayout.RoomCount : property == PropertyId.LuxuryHotel ? UpscaleHotelLayout.RoomCount : RiversideHotelLayout.RoomCount;
         internal static int RoomTier(PropertyId property, int room) =>
-            property == PropertyId.BusinessHotel ? EvergreenLayout.Tier(room) : RiversideHotelLayout.Tier(room);
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Tier(room) : property == PropertyId.LuxuryHotel ? UpscaleHotelLayout.Tier(room) : RiversideHotelLayout.Tier(room);
         internal static int RoomRate(PropertyId property, int room) =>
-            property == PropertyId.BusinessHotel ? EvergreenLayout.Rate(room) : RiversideHotelLayout.NightlyRate(room);
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Rate(room) : property == PropertyId.LuxuryHotel ? UpscaleHotelLayout.Rate(room) : RiversideHotelLayout.NightlyRate(room);
         internal static string RoomCategoryName(PropertyId property, int category) =>
-            property == PropertyId.BusinessHotel ? EvergreenLayout.Category(category) : RiversideHotelLayout.CategoryName(category);
+            property == PropertyId.BusinessHotel ? EvergreenLayout.Category(category) : property == PropertyId.LuxuryHotel ? UpscaleHotelLayout.Category(category) : RiversideHotelLayout.CategoryName(category);
 
         internal static int RoomCategoryCapacity(PropertyId property, int category)
         {
@@ -65,9 +66,10 @@ namespace DesertLantern
 
         private static readonly int[] RiversideRoomOrder = BuildRoomOrder(PropertyId.BudgetHotel);
         private static readonly int[] EvergreenRoomOrder = BuildRoomOrder(PropertyId.BusinessHotel);
+        private static readonly int[] UpscaleRoomOrder = BuildRoomOrder(PropertyId.LuxuryHotel);
 
         private static int[] PhysicalRoomOrder(PropertyId property) =>
-            property == PropertyId.BusinessHotel ? EvergreenRoomOrder : RiversideRoomOrder;
+            property == PropertyId.BusinessHotel ? EvergreenRoomOrder : property == PropertyId.LuxuryHotel ? UpscaleRoomOrder : RiversideRoomOrder;
 
         private static int[] BuildRoomOrder(PropertyId property)
         {

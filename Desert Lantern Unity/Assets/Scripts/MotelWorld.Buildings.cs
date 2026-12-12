@@ -200,7 +200,7 @@ namespace DesertLantern
         private const float StairModelScaleY = 1.27f;
         private const float StairModelLength = 3.98f;
 
-        // The controller walks on a continuous ramp. The feet use the imported oak tread spacing.
+        // Heights follow the imported oak tread spacing used by the production stair colliders.
         public static float StairTreadHeight(float worldZ)
         {
             float run = StairTop.z - StairFoot.z;
@@ -218,15 +218,18 @@ namespace DesertLantern
             float rise = span.y;
             float length = span.magnitude;
             float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
-            // Join the landing at its front edge so the capsule does not hit a step above its step offset.
-            Vector3 walkTop = new Vector3(StairTop.x, UpperFloor, 5.14f);
-            Vector3 walkSpan = walkTop - StairFoot;
-            float walkAngle = Mathf.Atan2(walkSpan.y, walkSpan.z) * Mathf.Rad2Deg;
-            Quaternion rampRotation = Quaternion.Euler(-walkAngle, 0, 0);
-            var collision = Box("Stair walking surface", (StairFoot + walkTop) * .5f - rampRotation * Vector3.up * .09f,
-                new Vector3(1.85f, .18f, walkSpan.magnitude + .14f), trim, GroundLayer);
-            collision.transform.rotation = rampRotation;
-            collision.GetComponent<MeshRenderer>().enabled = false;
+            // Match the imported oak stair model with individual collision treads.
+            // A continuous ramp lets the capsule glide while the legs run in place.
+            const int treadCount = 13;
+            for (int tread = 0; tread < treadCount; tread++)
+            {
+                float modelZ = 1.63f - (tread + .5f) * .25f;
+                float z = StairFoot.z + run * .43f - modelZ * run / StairModelLength;
+                float top = StairTreadHeight(z);
+                var walkingSurface = Box("Stair walking surface", new Vector3(StairFoot.x, top - .06f, z),
+                    new Vector3(1.85f, .12f, .43f), trim, GroundLayer);
+                walkingSurface.GetComponent<MeshRenderer>().enabled = false;
+            }
             ExteriorModel("StairFlight", new Vector3(StairFoot.x, StairModelOffsetY, StairFoot.z + run * .43f),
                 new Vector3(1.90f, StairModelScaleY, run / StairModelLength), 180f,
                 new Color32(101, 105, 91, 255), "Painted_White", 0f);

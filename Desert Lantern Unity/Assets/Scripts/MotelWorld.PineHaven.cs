@@ -68,9 +68,20 @@ namespace DesertLantern
             BuildTiledRoad("Riverside Scenic Route · pavement", ForestRegion.Highway, 7.2f, nativeEnvironment.asphalt, true, terrain, parent);
             BuildTiledRoad("Hotel entrance lane", ForestRegion.HotelDrive, 5.7f, nativeEnvironment.asphalt, true, terrain, parent);
             BuildTiledRoad("Evergreen entrance lane", EvergreenLayout.Drive, 7.25f, nativeEnvironment.asphalt, true, terrain, parent);
+            BuildTiledRoad("Grand Evergreen entrance lane", ForestRegion.UpscaleDrive, 7.5f, nativeEnvironment.asphalt, true, terrain, parent);
             BuildTiledRoad("Overlook access road", ForestRegion.OverlookDrive, 5.4f, nativeEnvironment.gravel, true, terrain, parent);
+            for (int index = 0; index < ForestRegion.CityRoads.Length; index++)
+            {
+                Vector3[] route = ForestRegion.CityRoads[index];
+                float width = index == 0 ? 8.4f : 7.0f;
+                BuildTiledRoad($"Evergreen County street {index + 1} · shoulder", route, width + 2.5f,
+                    nativeEnvironment.gravel, false, terrain, parent);
+                BuildTiledRoad($"Evergreen County street {index + 1} · pavement", route, width,
+                    nativeEnvironment.asphalt, true, terrain, parent);
+            }
             regionalCenterPaint ??= Surface(new Color32(213, 188, 112, 255), .54f, 16f, .21f);
             BuildTiledCenterline("Riverside Scenic Route · centerline", ForestRegion.Highway, regionalCenterPaint, terrain: terrain, parent: parent);
+            BuildTiledCenterline("County Boulevard · centerline", ForestRegion.CityBoulevard, regionalCenterPaint, terrain: terrain, parent: parent);
             regionalEdgePaint ??= Surface(new Color32(214, 217, 205, 255), .35f, 20f, .08f);
             BuildTiledCenterline("Riverside Scenic Route · left edge", ForestRegion.Highway, regionalEdgePaint, -3.25f, true, terrain, parent);
             BuildTiledCenterline("Riverside Scenic Route · right edge", ForestRegion.Highway, regionalEdgePaint, 3.25f, true, terrain, parent);
@@ -87,6 +98,15 @@ namespace DesertLantern
                 if (!OwnsRoadSegment(terrain, point.x) || ForestRegion.NearJunction(point))
                     continue;
                 Place("PowerPole", point, Vector3.one * .84f, 0);
+            }
+
+            var boulevard = ForestLayout.Sample(ForestRegion.CityBoulevard, 26);
+            for (int index = 1; index < boulevard.Count; index += 3)
+            {
+                Vector3 point = boulevard[index] + RoadSide(boulevard, index) * 6.5f;
+                if (!OwnsRoadSegment(terrain, point.x) || ForestRegion.NearJunction(point))
+                    continue;
+                Place("ParkingLight", point, new Vector3(.62f, .58f, .62f), 0);
             }
 
             if (!OwnsRoadSegment(terrain, ForestRegion.Hotel.x))
@@ -128,7 +148,7 @@ namespace DesertLantern
             // Put the driveway just below the through pavement where the strips meet.
             if (ReferenceEquals(controls, ForestLayout.Driveway) ||
                 ReferenceEquals(controls, ForestRegion.HotelDrive) || ReferenceEquals(controls, EvergreenLayout.Drive) ||
-                ReferenceEquals(controls, ForestRegion.OverlookDrive)) lift -= .009f;
+                ReferenceEquals(controls, ForestRegion.OverlookDrive) || ReferenceEquals(controls, ForestRegion.UpscaleDrive)) lift -= .009f;
             for (int i = 0; i < samples.Count - 1; i++)
             {
                 Vector3 start = samples[i], end = samples[i+1];

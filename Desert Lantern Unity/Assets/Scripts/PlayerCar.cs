@@ -183,8 +183,8 @@ namespace DesertLantern
                 return;
             }
             if (Speed == 0 && Mathf.Abs(throttleInput) < .05f) return;
-            float target = handbrake ? 0 : throttleInput > .05f ? Speed < -.12f ? 0 : profile.TopSpeed :
-                throttleInput < -.05f ? Speed > .12f ? 0 : -profile.Reverse : 0;
+            float target = handbrake ? 0 : throttleInput > .05f ? Speed < -.12f ? 0 : profile.TopSpeed * throttleInput :
+                throttleInput < -.05f ? Speed > .12f ? 0 : profile.Reverse * throttleInput : 0;
             float response = handbrake ? 25f : Mathf.Abs(throttleInput) > .05f ? profile.Acceleration : 2f;
             Speed = Mathf.MoveTowards(Speed, target, response * delta);
             if (Mathf.Abs(Speed) < .025f) Speed = 0;

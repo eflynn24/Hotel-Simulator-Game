@@ -11,6 +11,12 @@ namespace DesertLantern
         public const float SouthHall = 6.05f, NorthHall = 9.1f, Hall = 7.55f;
         public static readonly Vector3 StairFoot = new(0, 0, .05f);
         public static readonly Vector3 StairHead = new(0, UpperFloor, SouthHall + .018f);
+        public static bool OnStairs(Vector3 position)
+        {
+            Vector3 local = position - ForestRegion.Hotel;
+            return Mathf.Abs(local.x) < 1.7f && local.z >= StairFoot.z - .18f &&
+                local.z <= StairHead.z + .35f && local.y >= -.12f && local.y <= UpperFloor + .18f;
+        }
         public static readonly Vector3 Spawn = new(0, 0, -4.7f);
         public static readonly Vector3 Computer = new(6.1f, 1.06f, -.84f);
         public static readonly Vector3 DeskApproach = new(6.1f, 0, -1.91f);

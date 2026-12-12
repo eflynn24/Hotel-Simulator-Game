@@ -104,7 +104,8 @@ namespace DesertLantern
                     {
                         float height = y + (step + 1) * EvergreenLayout.FloorHeight / 20;
                         float z = floor == 0 ? -7.78f + step * .44f : .78f - step * .44f;
-                        Cube(site, "Timber stair tread", stairX, height - .075f, z, 1.88f, .15f, .455f, riversideWalnut, GroundLayer);
+                        Cube(site, "Stair tread walking surface", stairX, height - .075f, z,
+                            1.88f, .15f, .455f, riversideWalnut, GroundLayer);
                     }
                     foreach (float side in new[] { -1f, 1f })
                     {

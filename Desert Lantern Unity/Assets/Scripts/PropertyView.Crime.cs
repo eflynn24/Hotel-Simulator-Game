@@ -1,0 +1,444 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DesertLantern
+{
+    public sealed partial class PropertyView
+    {
+        private bool crimeInteraction;
+        private MotelWalker crimeSuspect;
+        private int crimeSuspectId;
+        private bool crimeSuspectFleeing;
+        private Vector3 crimeSuspectStart;
+        private string securityFeedback;
+        private float securityFeedbackUntil;
+        private PlayerCar policeCruiser;
+        private readonly List<Vector3> policeRoute = new();
+        private int policeWaypoint, policeDispatchId;
+        private bool policeReturning;
+        private RegionalCrimeCase policeCase;
+        private MotelWalker policeOfficer;
+        private float policeOfficerReleaseAt;
+
+        private bool PoliceWorldAnchor(out float x)
+        {
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            bool needsPatrol = crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute || policeDispatchId != 0;
+            if (!needsPatrol) { x = 0; return false; }
+            x = policeCruiser != null ? policeCruiser.Position.x : CountyPortfolio.PoliceStation.x;
+            return true;
+        }
+
+        private void AddPoliceLightbar(PlayerCar car)
+        {
+            Transform bar = new GameObject("County police roof lightbar").transform;
+            bar.SetParent(car.transform, false);
+            bar.localPosition = new Vector3(0, 1.20f, .12f);
+            bar.localScale = new Vector3(.62f, .12f, .23f);
+            MakeLight(new Color32(30, 50, 58, 255), new Vector3(0, 0, 0), new Vector3(1, .35f, 1));
+            MakeLight(new Color32(195, 48, 38, 255), new Vector3(-.22f, .16f, 0), new Vector3(.42f, .55f, .82f));
+            MakeLight(new Color32(45, 102, 205, 255), new Vector3(.22f, .16f, 0), new Vector3(.42f, .55f, .82f));
+
+            void MakeLight(Color color, Vector3 position, Vector3 scale)
+            {
+                var light = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                light.name = "Police emergency light";
+                light.transform.SetParent(bar, false);
+                light.transform.localPosition = position;
+                light.transform.localScale = scale;
+                Object.Destroy(light.GetComponent<Collider>());
+                var renderer = light.GetComponent<Renderer>();
+                var material = new Material(Shader.Find("Standard")) { color = color };
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * .45f);
+                renderer.sharedMaterial = material;
+            }
+        }
+
+        private bool TryStartCrimeInteraction()
+        {
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            if (crimeSuspect == null || crime == null || crime.id != crimeSuspectId ||
+                MotelWalker.Distance(caretaker.Position, crimeSuspect.Position) > 1.85f)
+                return false;
+            crimeInteraction = true;
+            walkRoute.Clear();
+            SetActorPause(true);
+            return true;
+        }
+
+        private void UpdateCrimeRuntime(float delta)
+        {
+            UpdatePoliceDispatch(delta);
+            UpdateRespondingOfficer(delta);
+            if (isMap || caretaker == null || lan != null)
+            {
+                ReleaseCrimeSuspect();
+                return;
+            }
+
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            bool inScene = crime != null && CrimeSceneIsActive(crime.property) &&
+                Vector3.Distance(caretaker.Position, crime.position) < 80f;
+            if (!inScene && crimeSuspectFleeing && crimeSuspect != null)
+            {
+                MoveFleeingSuspect(delta);
+                return;
+            }
+            if (!inScene)
+            {
+                ReleaseCrimeSuspect();
+                return;
+            }
+
+            if (crimeSuspect == null || crimeSuspectId != crime.id)
+            {
+                ReleaseCrimeSuspect();
+                crimeSuspectId = crime.id;
+                crimeSuspectFleeing = false;
+                crimeSuspectStart = crime.position;
+                crimeSuspect = new MotelWalker(transform, "Guest-Vic", crime.position + Vector3.back * 1.7f);
+                crimeSuspect.SetHeading(Quaternion.LookRotation(Vector3.forward));
+            }
+
+            if (crimeSuspectFleeing)
+                MoveFleeingSuspect(delta);
+            else
+                crimeSuspect.Move(Vector3.zero, delta);
+        }
+
+        private void MoveFleeingSuspect(float delta)
+        {
+            Vector3 away = crimeSuspect.Position - crimeSuspectStart;
+            away.y = 0;
+            if (away.sqrMagnitude < .05f) away = Vector3.back;
+            crimeSuspect.Move(away.normalized * MotelWalker.RunSpeed, delta);
+            if (away.sqrMagnitude > 38f)
+            {
+                ReleaseCrimeSuspect();
+                crimeSuspectFleeing = false;
+            }
+        }
+
+        private void UpdatePoliceDispatch(float delta)
+        {
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            if (policeDispatchId == 0 && crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute &&
+                policeCruiser != null && !policeCruiser.Occupied)
+            {
+                policeDispatchId = crime.id;
+                policeCase = crime;
+                policeReturning = false;
+                policeCruiser.Reserved = true;
+                policeCruiser.Record.status = ParkingStatus.Parked;
+                policeRoute.Clear();
+                policeRoute.AddRange(BuildPoliceRoute(crime.property));
+                policeWaypoint = 0;
+            }
+            if (policeDispatchId == 0 || policeCruiser == null || policeCruiser.Occupied || policeRoute.Count == 0)
+                return;
+
+            Vector3 target = policeRoute[Mathf.Min(policeWaypoint, policeRoute.Count - 1)];
+            Vector3 deltaToTarget = target - policeCruiser.Position;
+            deltaToTarget.y = 0;
+            if (deltaToTarget.magnitude < 3.0f)
+            {
+                policeWaypoint++;
+                if (policeWaypoint >= policeRoute.Count)
+                {
+                    policeCruiser.SetControls(0, 0, true);
+                    if (!policeReturning)
+                    {
+                        policeReturning = true;
+                        Campaign.MarkPoliceArrived(policeDispatchId);
+                        if (policeCase != null)
+                        {
+                            if (policeCase.evidenceAvailable)
+                                ReleaseCrimeSuspect();
+                            Vector3 officerStart = CountyPortfolio.PoliceArrivalPosition(policeCase.property);
+                            officerStart.y = policeCruiser.Position.y;
+                            policeOfficer = new MotelWalker(transform, "Receptionist", officerStart);
+                            policeOfficer.SetHeading(Quaternion.LookRotation((policeCase.position - officerStart).normalized));
+                            policeOfficerReleaseAt = Time.unscaledTime + 32f;
+                        }
+                        policeRoute.Reverse();
+                        policeRoute.Add(CountyPortfolio.PoliceStation);
+                        policeWaypoint = 0;
+                    }
+                    else
+                    {
+                        policeRoute.Clear();
+                        policeCruiser.Reserved = false;
+                        policeCruiser.Record.Capture(policeCruiser);
+                        policeDispatchId = 0;
+                        policeReturning = false;
+                        policeCase = null;
+                    }
+                    return;
+                }
+                target = policeRoute[policeWaypoint];
+                deltaToTarget = target - policeCruiser.Position;
+                deltaToTarget.y = 0;
+            }
+
+            Vector3 forward = policeCruiser.Heading * Vector3.forward;
+            float angle = Vector3.SignedAngle(forward, deltaToTarget.normalized, Vector3.up);
+            float steer = Mathf.Clamp(angle / 35f, -1f, 1f);
+            float distance = deltaToTarget.magnitude;
+            bool braking = Mathf.Abs(angle) > 72f && policeCruiser.Speed > 3.2f || distance < 4.4f && policeCruiser.Speed > 2.2f;
+            float throttle = Mathf.Abs(angle) > 105f ? .18f : Mathf.Abs(angle) > 54f ? .32f : .48f;
+            if (braking) throttle = 0;
+            policeCruiser.SetControls(throttle, steer, braking);
+        }
+
+        private List<Vector3> BuildPoliceRoute(PropertyId property)
+        {
+            var route = new List<Vector3>();
+            Add(CountyPortfolio.PoliceStation + new Vector3(-22, 0, -17));
+            Add(new Vector3(1430, 0, 78));
+            Add(new Vector3(1430, 0, 27));
+            if (property == PropertyId.LuxuryHotel)
+            {
+                Add(new Vector3(1350, 0, 27));
+                Add(CountyPortfolio.PoliceArrivalPosition(property));
+            }
+            else if (property == PropertyId.BusinessHotel)
+            {
+                Add(new Vector3(1250, 0, 27));
+                Add(new Vector3(1250, 0, -1));
+                Add(new Vector3(1170, 0, 0));
+                Add(new Vector3(1010, 0, 2));
+                Add(new Vector3(850, 0, 3));
+                Add(new Vector3(850, 0, 28));
+                Add(new Vector3(850, 0, 58));
+                Add(new Vector3(849, 0, 50));
+                Add(CountyPortfolio.PoliceArrivalPosition(property));
+            }
+            else
+            {
+                Add(new Vector3(1420, 0, -29));
+                Add(new Vector3(1430, 0, -1));
+                int highwayPoint = 17;
+                int lastHighwayPoint = property == PropertyId.BudgetHotel ? 8 : 0;
+                for (int index = highwayPoint - 1; index >= lastHighwayPoint; index--)
+                    Add(ForestRegion.Highway[index]);
+                if (property == PropertyId.BudgetHotel)
+                {
+                    Add(new Vector3(526, 0, -51));
+                    Add(new Vector3(529, 0, -45));
+                    Add(new Vector3(532, 0, -37));
+                    Add(CountyPortfolio.PoliceArrivalPosition(property));
+                }
+                else
+                {
+                    for (int index = ForestLayout.Road.Length - 2; index >= 6; index--)
+                        Add(ForestLayout.Road[index]);
+                    Add(new Vector3(9, 0, -39));
+                    Add(new Vector3(13, 0, -34));
+                    Add(new Vector3(16, 0, -28));
+                    Add(new Vector3(12.7f, 0, -21));
+                    Add(CountyPortfolio.PoliceArrivalPosition(property));
+                }
+            }
+            return route;
+
+            void Add(Vector3 point)
+            {
+                if (route.Count == 0 || Vector2.Distance(new Vector2(route[^1].x, route[^1].z), new Vector2(point.x, point.z)) > .3f)
+                    route.Add(point);
+            }
+        }
+
+        private void UpdateRespondingOfficer(float delta)
+        {
+            if (policeOfficer == null || policeCase == null) return;
+            Vector3 remaining = policeCase.position - policeOfficer.Position;
+            remaining.y = 0;
+            if (remaining.magnitude > 1.4f)
+                policeOfficer.Move(Vector3.ClampMagnitude(remaining * 2.4f, MotelWalker.WalkSpeed), delta);
+            else
+                policeOfficer.Move(Vector3.zero, delta);
+            if (Time.unscaledTime >= policeOfficerReleaseAt)
+            {
+                policeOfficer.Dispose();
+                policeOfficer = null;
+            }
+        }
+
+        private bool CrimeSceneIsActive(PropertyId property) => property switch
+        {
+            PropertyId.BudgetHotel => IsAtRiversideSite,
+            PropertyId.BusinessHotel => IsAtEvergreenSite,
+            PropertyId.LuxuryHotel => IsAtUpscaleSite,
+            _ => !IsAtRiversideSite && !IsAtEvergreenSite && !IsAtUpscaleSite
+        };
+
+        private void ReleaseCrimeSuspect()
+        {
+            crimeSuspect?.Dispose();
+            crimeSuspect = null;
+            crimeSuspectId = 0;
+        }
+
+        private void HandleCrimeResponse(CrimeResponse response)
+        {
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            if (crime == null) return;
+            bool succeeded = Campaign.RespondToCrime(crime.id, response);
+            if (!succeeded)
+            {
+                securityFeedback = response == CrimeResponse.ReviewFootage
+                    ? "Install a security camera system to review footage." : "That response is unavailable.";
+                securityFeedbackUntil = Time.unscaledTime + 3.5f;
+                return;
+            }
+
+            securityFeedback = crime.outcome;
+            securityFeedbackUntil = Time.unscaledTime + 5f;
+            if (response == CrimeResponse.Confront && crime.outcome.Contains("fled"))
+                crimeSuspectFleeing = true;
+            if (crimeInteraction && response != CrimeResponse.ReviewFootage)
+            {
+                crimeInteraction = false;
+                SetActorPause(false);
+            }
+        }
+
+        private void DrawCrimeInteraction(Rect screen, float scale)
+        {
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            if (crime == null)
+            {
+                crimeInteraction = false;
+                SetActorPause(false);
+                return;
+            }
+            Rect panel = DrawOverlay(screen, 352 * scale, scale);
+            float x = panel.x + 18 * scale, width = panel.width - 36 * scale;
+            GUI.Label(new Rect(x, panel.y + 12 * scale, width, 38 * scale), crime.title + " incident", title);
+            GUI.Label(new Rect(x, panel.y + 52 * scale, width, 38 * scale),
+                $"The suspect took {crime.quantity} {crime.itemName} from {CountyPortfolio.PropertyName(crime.property)}.", detail);
+            GUI.Label(new Rect(x, panel.y + 92 * scale, width, 38 * scale),
+                crime.evidenceAvailable ? "A security guard or camera recorded the incident." : "No camera evidence is available.", label);
+            if (DrawButton(new Rect(x, panel.y + 138 * scale, width, 34 * scale), "Ask them to return the goods"))
+                HandleCrimeResponse(CrimeResponse.Confront);
+            if (DrawButton(new Rect(x, panel.y + 178 * scale, width, 34 * scale), "Call county police"))
+                HandleCrimeResponse(CrimeResponse.Report);
+            bool cameras = Campaign.SecurityTier(crime.property) > 0;
+            bool before = GUI.enabled;
+            GUI.enabled &= cameras;
+            if (DrawButton(new Rect(x, panel.y + 218 * scale, width, 34 * scale),
+                cameras ? "Review security footage" : "Review footage · cameras required"))
+                HandleCrimeResponse(CrimeResponse.ReviewFootage);
+            GUI.enabled = before;
+            if (DrawButton(new Rect(x, panel.y + 258 * scale, width, 34 * scale), "Ignore · record inventory loss"))
+                HandleCrimeResponse(CrimeResponse.Ignore);
+            if (DrawButton(new Rect(x, panel.y + 298 * scale, width, 34 * scale), "Keep proceeds · commit cover-up"))
+                HandleCrimeResponse(CrimeResponse.CoverUp);
+        }
+
+        private void DrawSecurityManagement(Rect view, float scale)
+        {
+            float width = view.width - 20 * scale;
+            float x = view.x, y = view.y;
+            var property = CountyPortfolio.Offers[countyProperty];
+            GUI.Label(new Rect(x, y, width, 25 * scale), property.Name + " · Security and incident response", countyBodyStyle);
+            if (DrawButton(new Rect(x, y + 29 * scale, width, 29 * scale), "Change property · " + property.Name))
+            {
+                for (int attempt = 0; attempt < CountyPortfolio.Offers.Length; attempt++)
+                {
+                    countyProperty = (countyProperty + 1) % CountyPortfolio.Offers.Length;
+                    if (Campaign.Owned(countyProperty)) break;
+                }
+            }
+
+            int tier = Campaign.SecurityTier(property.Id);
+            bool guard = Campaign.HasSecurityGuard(property.Id);
+            bool insured = Campaign.Insured(property.Id);
+            GUI.Label(new Rect(x, y + 63 * scale, width, 40 * scale),
+                $"Cameras / alarms · {SecurityLevelName(tier)}     Guard · {(guard ? "on shift" : "not hired")}\nInsurance · {(insured ? "active · daily premium" : "not insured")}", detail);
+            string nextSecurityLayer = tier switch { 0 => "cameras", 1 => "alarms", _ => "access control" };
+            string upgrade = tier >= 3 ? "Security system fully upgraded" : $"Install {nextSecurityLayer} · ${150 + tier * 110}";
+            if (DrawButton(new Rect(x, y + 108 * scale, width * .56f, 32 * scale), upgrade) && tier < 3 && Campaign.UpgradeSecurity(property.Id))
+                securityFeedback = "Security investment installed. Incident risk is lower and footage can identify suspects.";
+            if (DrawButton(new Rect(x + width * .58f, y + 108 * scale, width * .42f, 32 * scale), insured ? "End insurance" : "Insure business") &&
+                Campaign.ToggleBusinessInsurance(property.Id))
+                securityFeedback = insured ? "Business insurance cancelled." : "Business insurance activated; premiums are recorded in operating expenses.";
+
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            float cardY = y + 150 * scale;
+            if (crime == null)
+            {
+                GUI.Label(new Rect(x, cardY, width, 50 * scale), "No open incidents. Reports and long-term criminal history remain saved in this campaign.", countyBodyStyle);
+            }
+            else
+            {
+                GUI.Label(new Rect(x, cardY, width, 32 * scale),
+                    $"OPEN CASE #{crime.id} · {crime.title} · {CountyPortfolio.PropertyName(crime.property)}", detail);
+                GUI.Label(new Rect(x, cardY + 31 * scale, width, 43 * scale),
+                    $"Inventory discrepancy: {crime.quantity} {crime.itemName} · estimated loss ${crime.loss:N0}\n{crime.outcome ?? "Suspect is at the property; approach to speak with them."}", countyBodyStyle);
+                float buttonY = cardY + 78 * scale;
+                if (crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
+                    GUI.Label(new Rect(x, buttonY, width, 32 * scale),
+                        $"Dispatch en route · ETA {Mathf.Max(0, crime.responseMinute - Campaign.ClockMinute)} game minutes", detail);
+                else
+                {
+                    float half = (width - 8 * scale) * .5f;
+                    if (DrawButton(new Rect(x, buttonY, half, 31 * scale), "Document and report"))
+                        HandleCrimeResponse(CrimeResponse.Report);
+                    if (DrawButton(new Rect(x + half + 8 * scale, buttonY, half, 31 * scale), "Accept loss"))
+                        HandleCrimeResponse(CrimeResponse.Ignore);
+                    if (Campaign.SecurityTier(crime.property) > 0 && DrawButton(new Rect(x, buttonY + 37 * scale, half, 31 * scale), "Review footage"))
+                        HandleCrimeResponse(CrimeResponse.ReviewFootage);
+                    if (DrawButton(new Rect(x + half + 8 * scale, buttonY + 37 * scale, half, 31 * scale), "Cover it up · illegal"))
+                        HandleCrimeResponse(CrimeResponse.CoverUp);
+                }
+            }
+
+            float statsY = view.y + view.height - 34 * scale;
+            Fill(new Rect(x, statsY - 5 * scale, width, 1.2f * scale), CountyGold);
+            GUI.Label(new Rect(x, statsY, width, 32 * scale),
+                $"Community {Campaign.CommunityReputation} · Police trust {Campaign.LawEnforcementTrust} · Criminal history {Campaign.CriminalRecord} · Arrests {Campaign.Arrests}", countyBodyStyle);
+            if (Time.unscaledTime < securityFeedbackUntil && !string.IsNullOrEmpty(securityFeedback))
+                GUI.Label(new Rect(x, statsY - 32 * scale, width, 28 * scale), securityFeedback, countyStatusStyle);
+
+            float logTop = cardY + 157 * scale;
+            if (crime != null && crime.status == (int)RegionalCrimeStatus.PoliceEnRoute)
+                logTop = cardY + 114 * scale;
+            GUI.Label(new Rect(x, logTop, width, 19 * scale), "RECENT INCIDENT LOG", countyStatusStyle);
+            int shown = 0;
+            for (int index = Campaign.CrimeHistory.Count - 1; index >= 0 && shown < 2; index--)
+            {
+                RegionalCrimeCase item = Campaign.CrimeHistory[index];
+                if (item == null) continue;
+                string summary = $"{MotelService.DisplayTime(item.openedMinute)} · {CountyPortfolio.PropertyName(item.property)} · {item.title}";
+                GUI.Label(new Rect(x, logTop + (20 + shown * 23) * scale, width, 22 * scale), summary, countyStatusStyle);
+                shown++;
+            }
+        }
+
+        private static string SecurityLevelName(int tier) => tier switch
+        {
+            0 => "No cameras", 1 => "Camera coverage", 2 => "Cameras + alarms", _ => "Access control + alarms"
+        };
+
+        private void DrawCrimeBanner(Rect screen, float margin, float scale)
+        {
+            if (caretaker == null || Modal || Driving) return;
+            RegionalCrimeCase crime = Campaign.ActiveCrime;
+            if (crime == null) return;
+            bool sameSite = CrimeSceneIsActive(crime.property);
+            if (sameSite && crimeSuspect != null && MotelWalker.Distance(caretaker.Position, crimeSuspect.Position) < 3.3f)
+            {
+                Rect prompt = new Rect((screen.width - 420 * scale) * .5f, screen.height - margin - 49 * scale,
+                    420 * scale, 32 * scale);
+                Fill(prompt, Ink);
+                GUI.Label(new Rect(prompt.x + 9 * scale, prompt.y, prompt.width - 18 * scale, prompt.height),
+                    $"{crime.title} · Press {Binding(Control.Interact)} to speak with the suspect", detail);
+            }
+            else if (sameSite)
+                GUI.Label(new Rect(margin, screen.height - margin - 35 * scale, 480 * scale, 30 * scale),
+                    $"Security alert · {crime.title} reported · review County Map → Security", detail);
+        }
+    }
+}

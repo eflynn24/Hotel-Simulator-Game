@@ -741,6 +741,8 @@ namespace DesertLantern
             5 => Detergent,
             6 => Pillows,
             7 => Toiletries,
+            8 => Snacks,
+            9 => Drinks,
             _ => 0
         };
 

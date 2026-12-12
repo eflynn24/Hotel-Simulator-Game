@@ -335,14 +335,19 @@ namespace DesertLantern
                 return 0;
             }
 
-            bool stairs = contact.collider.name == "Stair walking surface";
-            float floor = stairs ? MotelWorld.StairTreadHeight(foot.z) : contact.point.y;
+            bool stairs = contact.collider.name == "Stair walking surface" ||
+                contact.collider.name == "Stair tread walking surface";
+            // On stairs, the ray hits the actual discrete tread collider. Use
+            // that plane for the ankle target instead of projecting onto the
+            // old continuous ramp height.
+            float floor = contact.point.y;
             float ankle = floor + sole;
-            if (stairs && toe != null)
+            if (stairs && toe != null && Physics.Raycast(toe.position + Vector3.up * .22f,
+                Vector3.down, out RaycastHit toeContact, .65f, GroundMask, QueryTriggerInteraction.Ignore))
             {
-                // When the ball crosses a riser first, compute the ankle
-                // height from the current boot pitch and its bind sole plane.
-                float toeFloor = MotelWorld.StairTreadHeight(toe.position.z);
+                // Sample the next physical tread when the ball crosses a riser
+                // before the ankle, so the foot clears the step instead of clipping.
+                float toeFloor = toeContact.point.y;
                 if (toeFloor > floor)
                     ankle = Mathf.Max(ankle, foot.y + toeFloor + toeRestHeight - toe.position.y);
             }
@@ -356,7 +361,7 @@ namespace DesertLantern
 
             // Use the recorded swing and toe-off to release an anchor before
             // the character reaches extension. Recast on turns or stairs.
-            bool canAnchor = moving && !stairs && !headingChanged && stance && clearance < .045f;
+            bool canAnchor = moving && !headingChanged && stance && clearance < .045f;
             if (canAnchor)
             {
                 if (!state.Planted)

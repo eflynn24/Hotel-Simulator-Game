@@ -46,10 +46,10 @@ namespace DesertLantern
         public static readonly PropertyOffer[] Offers =
         {
             new PropertyOffer(PropertyId.RoadsideMotel, PropertyId.None, PropertyLayout.Roadside, "Roadside Motel", 8, 0, 65, 230, "Learn the desk, room keys, housekeeping and guest service."),
-            new PropertyOffer(PropertyId.BudgetHotel, PropertyId.RoadsideMotel, PropertyLayout.BudgetLobby, RiversideHotelLayout.Name, RiversideHotelLayout.RoomCount, 1750, 85, 625, "Manage tiered rooms and continental breakfast."),
-            new PropertyOffer(PropertyId.BusinessHotel, PropertyId.BudgetHotel, PropertyLayout.WoodlandHotel, EvergreenLayout.Name, EvergreenLayout.RoomCount, 3400, 129, 1200, "Operate a woodland lodge with a pool, fitness center and conference service."),
+            new PropertyOffer(PropertyId.BudgetHotel, PropertyId.None, PropertyLayout.BudgetLobby, RiversideHotelLayout.Name, RiversideHotelLayout.RoomCount, 1750, 85, 625, "Manage tiered rooms and continental breakfast."),
+            new PropertyOffer(PropertyId.BusinessHotel, PropertyId.None, PropertyLayout.WoodlandHotel, EvergreenLayout.Name, EvergreenLayout.RoomCount, 3400, 129, 1200, "Operate a woodland lodge with a pool, fitness center and conference service."),
             new PropertyOffer(PropertyId.BoutiqueHotel, PropertyId.BusinessHotel, PropertyLayout.Dashboard, "Boutique Hotel", 60, 6800, 118, 980, "Customize suites and fulfill individual guest preferences."),
-            new PropertyOffer(PropertyId.LuxuryHotel, PropertyId.BoutiqueHotel, PropertyLayout.Dashboard, "Luxury Hotel", 60, 10500, 172, 1350, "Coordinate VIP stays, concierge, dining, pool, spa, villas and entertainment.")
+            new PropertyOffer(PropertyId.LuxuryHotel, PropertyId.None, PropertyLayout.UpscaleHotel, UpscaleHotelLayout.Name, UpscaleHotelLayout.RoomCount, 16800, 185, 4200, "Operate a 72-room city hotel with concierge, restaurant, cocktail lounge, pool, spa and events.")
         };
 
         [Serializable]
@@ -79,6 +79,8 @@ namespace DesertLantern
             public int luggage, serviceRequests, servedRequests, dirtyLinen, cleanLinen, noiseReports;
             public int condition = 100;
             public int valetPrice, extraValets, valetJobs, valetLate;
+            public int securityTier;
+            public bool insured;
             public PropertyIncident incident;
             public int incidentDay;
             public int breakfastDemand, breakfastServed, publicSoil, vendingStock, vendingWear;
@@ -108,8 +110,12 @@ namespace DesertLantern
             public List<Hotel> properties = new List<Hotel>();
             public List<VehicleRecord> vehicles = new();
             public List<PropertyInvoice> invoices = new List<PropertyInvoice>();
+            public List<CityBusinessOwnership> cityBusinesses = new List<CityBusinessOwnership>();
             public List<PropertyTransaction> ledger = new List<PropertyTransaction>();
             public List<UpdateNote> inbox = new List<UpdateNote>();
+            public List<RegionalCrimeCase> crimeCases = new();
+            public int nextCrimeMinute, nextCrimeId = 1;
+            public int communityReputation = 50, lawEnforcementTrust = 50, criminalRecord, arrests;
         }
 
         [Serializable]
@@ -172,6 +178,9 @@ namespace DesertLantern
             save.invoices ??= new List<PropertyInvoice>();
             save.ledger ??= new List<PropertyTransaction>();
             save.inbox ??= new List<UpdateNote>();
+            save.crimeCases ??= new List<RegionalCrimeCase>();
+            if (save.nextCrimeMinute <= 0)
+                save.nextCrimeMinute = Math.Max(MotelService.OpeningMinute + 180, data.minute + 120);
             lastSavedMinute = data.minute;
             foreach (Hotel record in save.properties)
                 if (record != null && record.propertyId != PropertyId.None)
@@ -311,6 +320,10 @@ namespace DesertLantern
         {
             if ((uint)property >= Offers.Length || Owned(property))
                 return false;
+            if (Offers[property].Layout == PropertyLayout.Dashboard)
+                return false;
+            if (Offers[property].Requires == PropertyId.None)
+                return true;
             int prerequisite = MapSlot(Offers[property].Requires);
             return prerequisite >= 0 && Owned(prerequisite) && Staffed(prerequisite);
         }
@@ -505,6 +518,7 @@ namespace DesertLantern
                             AdvanceHotelTasks(property);
                 }
                 from = next;
+                AdvanceRegionalCrime(next, foreground);
             }
 
             if (ClockMinute - lastSavedMinute >= 120)
@@ -554,6 +568,8 @@ namespace DesertLantern
             Hotel hotel = Business(property);
             PropertyOffer offer = Offers[property];
             IssueHotelBills(property);
+            if (hotel.insured)
+                Spend(hotel, Account.Maintenance, 6 + offer.Rooms / 18, "Business insurance premium");
             if (!HasEmployee(property, (int)StaffRole.Accountant))
                 AddNote(property, "Utility bills are ready to pay in Finances.");
             for (int role = 0; role < RoleCount(property); role++)

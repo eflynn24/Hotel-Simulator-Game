@@ -41,7 +41,8 @@ namespace DesertLantern
             MotelWalker.Distance(position, MotelWorld.OfficeApproach) < 1.6f;
         private string CurrentGuestModel => Guests[Occupied];
         private bool GuestWaiting => guest != null && !guestArriving && !escorting;
-        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition || valetPanel || lodgeLiftMenu || ridingLift || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom;
+        private bool Modal => showPause || showSettings || lanMenu || computerOpen || budgetComputer || budgetAcquisition ||
+            valetPanel || lodgeLiftMenu || ridingLift || receptionPanel != ReceptionPanel.None || inspectedRoom != NoRoom || crimeInteraction;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -68,6 +69,7 @@ namespace DesertLantern
                 var destination = PropertyTravelManager.Arrive();
                 arriveAtBudgetHotel = lan == null && destination == PropertyId.BudgetHotel;
                 arriveAtEvergreen = lan == null && destination == PropertyId.BusinessHotel;
+                arriveAtUpscaleHotel = lan == null && destination == PropertyId.LuxuryHotel;
                 if (lan == null && !Campaign.Started)
                     Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             }
@@ -125,6 +127,7 @@ namespace DesertLantern
 
             float delta = Time.deltaTime;
             UpdateRegionalTravel();
+            UpdateCrimeRuntime(delta);
             if (lan == null) UpdateFleet(delta);
             UpdateFirstDay();
             CheckComputerDestination();
@@ -142,7 +145,8 @@ namespace DesertLantern
                 if (!Modal && !vehicleAction && Input.GetKeyDown(Binding(Control.Interact)))
                 {
                     caretaker.Stand();
-                    if (!TryValetStation() && !InteractWithEvergreen() && !InteractWithBudgetHotel())
+                    if (!TryStartCrimeInteraction() && !TryValetStation() && !InteractWithEvergreen() &&
+                        !InteractWithBudgetHotel() && !InteractWithCityBusiness())
                         Interact();
                 }
                 if (!Modal && !Driving && Input.GetKeyDown(Binding(Control.Door)))
@@ -150,6 +154,9 @@ namespace DesertLantern
                     if (AtEvergreen) ToggleLodgeRoom();
                     else if (AtBudgetHotel)
                         ToggleRiversideDoor();
+                    else if (AtUpscaleHotel)
+                        ToggleUpscaleRoomDoor();
+                    else if (ToggleCityDoor()) { }
                     else
                     {
                         int door = NearRoom();
@@ -178,12 +185,14 @@ namespace DesertLantern
                     TickCounty(delta, PropertyId.BusinessHotel);
                 else if (IsAtRiversideSite && lan == null)
                     TickCounty(delta, PropertyId.BudgetHotel);
+                else if (IsAtUpscaleSite && lan == null)
+                    TickCounty(delta, PropertyId.LuxuryHotel);
                 else
                     AdvanceMotelClock(delta);
             }
             if (lan != null)
                 UpdateLan(delta);
-            else if (!showPause && !AtBudgetHotel && !AtEvergreen)
+            else if (!showPause && !AtBudgetHotel && !AtEvergreen && !AtUpscaleHotel)
                 UpdateServiceActors(delta);
         }
 
@@ -195,6 +204,7 @@ namespace DesertLantern
             {
                 UpdateRiversidePresentation(Time.deltaTime);
                 UpdateEvergreen(Time.deltaTime);
+                UpdateUpscale(Time.deltaTime);
             }
             if (caretaker != null || (lan != null && lan.IsHost))
                 UpdateServicePresentation(Time.deltaTime);
@@ -750,8 +760,16 @@ namespace DesertLantern
                     confirmReset = confirmExit = false;
                 else if (showPause)
                     SetPauseVisible(false);
-                else if (isMap && countySelection >= 0 && !lanMenu)
+                else if (isMap && (countySelection >= 0 || !string.IsNullOrEmpty(countyCitySelection)) && !lanMenu)
+                {
                     countySelection = -1;
+                    countyCitySelection = null;
+                }
+                else if (cityAcquisitionId != null)
+                {
+                    cityAcquisitionId = null;
+                    SetActorPause(false);
+                }
                 else if (receptionPanel != ReceptionPanel.None)
                     SetReceptionPanel(ReceptionPanel.None);
                 else if (lodgeLiftMenu)
@@ -760,6 +778,11 @@ namespace DesertLantern
                     SetBudgetComputer(false);
                 else if (budgetAcquisition)
                     SetBudgetAcquisition(false);
+                else if (upscaleAcquisition || upscaleElevatorMenu)
+                {
+                    upscaleAcquisition = upscaleElevatorMenu = false;
+                    SetActorPause(false);
+                }
                 else if (valetPanel)
                     SetValetPanel(null);
                 else if (computerOpen)
@@ -805,6 +828,8 @@ namespace DesertLantern
                 DrawEvergreen(screen, margin * hudScale, scale * hudScale);
             else if (AtBudgetHotel)
                 DrawBudgetLobby(screen, margin * hudScale, scale * hudScale);
+            else if (AtUpscaleHotel)
+                DrawUpscaleLobby(screen, margin * hudScale, scale * hudScale);
             else
                 DrawExterior(screen, margin * hudScale, scale * hudScale);
 
@@ -820,6 +845,12 @@ namespace DesertLantern
                 DrawBudgetComputer(screen, scale);
             else if (budgetAcquisition)
                 DrawBudgetAcquisition(screen, scale);
+            else if (upscaleAcquisition)
+                DrawUpscaleAcquisition(screen, scale);
+            else if (upscaleElevatorMenu)
+                DrawUpscaleElevator(screen, scale);
+            else if (!string.IsNullOrEmpty(cityAcquisitionId))
+                DrawCityAcquisition(screen, scale);
             else if (valetPanel)
                 DrawValetPanel(screen, scale);
             else if (showSettings)
@@ -828,6 +859,10 @@ namespace DesertLantern
                 DrawPause(screen, scale);
             else if (inspectedRoom != NoRoom)
                 DrawRoomDetails(screen, scale);
+            else if (crimeInteraction)
+                DrawCrimeInteraction(screen, scale);
+            if (!isMap)
+                DrawCrimeBanner(screen, margin, scale);
         }
 
         private int seenOnlineBookings = -1;
@@ -858,6 +893,7 @@ namespace DesertLantern
                 return;
 
             DrawForestMinimap(screen, margin, scale);
+            DrawCityDoorPrompt(screen, margin, scale);
 
             DrawGuestTags(scale);
             DrawReceptionKeys(scale);
@@ -998,6 +1034,8 @@ namespace DesertLantern
             }
             ReleaseRiversidePresentation();
             foreach (var worker in valets) worker.Walker.Dispose();
+            crimeSuspect?.Dispose();
+            policeOfficer?.Dispose();
             caretaker?.Dispose();
             bellhop?.Dispose();
             receptionist?.Dispose();

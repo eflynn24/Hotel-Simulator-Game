@@ -14,6 +14,9 @@ namespace DesertLantern
         private static readonly List<Vector3> HotelDriveSamples = ForestLayout.Sample(ForestRegion.HotelDrive, 1.4f);
         private static readonly List<Vector3> EvergreenDriveSamples = ForestLayout.Sample(EvergreenLayout.Drive, 1.4f);
         private static readonly List<Vector3> OverlookSamples = ForestLayout.Sample(ForestRegion.OverlookDrive, 1.4f);
+        private static readonly List<Vector3> UpscaleDriveSamples = ForestLayout.Sample(ForestRegion.UpscaleDrive, 1.4f);
+        private static readonly List<Vector3>[] CityRoadSamples =
+            System.Array.ConvertAll(ForestRegion.CityRoads, route => ForestLayout.Sample(route, 2f));
         private Texture2D minimap;
         private Texture2D playerArrow;
         private Color32[] mapPixels;
@@ -210,7 +213,9 @@ namespace DesertLantern
             {
                 DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.Hotel, "Riverside Hotel", new Color32(231, 191, 109, 255));
                 DrawRegionalMapMarker(mapRect, uiScale, EvergreenLayout.Origin, "Evergreen Lodge", new Color32(216, 188, 125, 255));
+                DrawRegionalMapMarker(mapRect, uiScale, UpscaleHotelLayout.Origin, "Grand Evergreen", new Color32(216, 188, 125, 255));
                 DrawRegionalMapMarker(mapRect, uiScale, ForestRegion.OverlookDrive[^1], "Cedar Overlook", new Color32(178, 203, 168, 255));
+                DrawNearbyBusinessMarkers(mapRect, uiScale);
             }
             y = mapRect.yMax + gap;
             float buttonGap = 5 * uiScale;
@@ -281,6 +286,8 @@ namespace DesertLantern
                 float variation = Mathf.PerlinNoise((wx + 370) * .042f, (wz + 250) * .042f);
                 mapPixels[y * width + x] = variation > .53f
                     ? new Color32(47, 66, 48, 255) : new Color32(39, 57, 42, 255);
+                if (ForestRegion.LakeSiteEdge(wx, wz) < 0)
+                    mapPixels[y * width + x] = new Color32(61, 111, 126, 255);
                 if (Mathf.Abs(wx - 3) < 33 && Mathf.Abs(wz - 1) < 19)
                     mapPixels[y * width + x] = new Color32(80, 84, 69, 255);
                 if (Mathf.Abs(wx) < 17.1f && wz > -15 && wz < 10)
@@ -297,6 +304,10 @@ namespace DesertLantern
                 DrawMapRoute(EvergreenDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(HotelDriveSamples, 6f, new Color32(46, 49, 46, 255), center, metersPerPixel);
                 DrawMapRoute(OverlookSamples, 5.5f, new Color32(112, 102, 81, 255), center, metersPerPixel);
+                DrawMapRoute(UpscaleDriveSamples, 7.5f, new Color32(46, 49, 46, 255), center, metersPerPixel);
+                for (int road = 0; road < CityRoadSamples.Length; road++)
+                    DrawMapRoute(CityRoadSamples[road], road == 0 ? 8.4f : 6.2f,
+                        new Color32(46, 49, 46, 255), center, metersPerPixel);
             }
             minimap.SetPixels32(mapPixels);
             minimap.Apply(false, false);
@@ -364,6 +375,17 @@ namespace DesertLantern
             var labelRect = new Rect(Mathf.Min(position.x + 5 * scale, map.xMax - 84 * scale),
                 Mathf.Clamp(position.y - 18 * scale, map.y, map.yMax - 16 * scale), 84 * scale, 16 * scale);
             GUI.Label(labelRect, name, navigationSectionStyle);
+        }
+
+        private void DrawNearbyBusinessMarkers(Rect map, float scale)
+        {
+            Vector3 center = Driving && playerCar != null ? playerCar.Position : caretaker.Position;
+            foreach (CityBusinessSite site in CityBusinessLayout.Sites)
+            {
+                if (Vector3.SqrMagnitude(site.Position - center) > 105 * 105) continue;
+                DrawRegionalMapMarker(map, scale, site.Position, site.Name,
+                    Campaign.CityOwned(site.Id) ? new Color32(106, 181, 118, 255) : site.SignColor);
+            }
         }
 
         private void DrawVehiclePrompt(Rect screen, float margin, float scale)

@@ -20,7 +20,8 @@ namespace DesertLantern
             if (lan != null || playerCar == null || caretaker == null)
                 return;
 
-            float x = arriveAtEvergreen ? EvergreenLayout.Origin.x : arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x;
+            float x = arriveAtUpscaleHotel ? UpscaleHotelLayout.Origin.x : arriveAtEvergreen ? EvergreenLayout.Origin.x :
+                arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x;
             if (regionalLoad != null)
             {
                 if (!regionalLoad.isDone)
@@ -49,13 +50,24 @@ namespace DesertLantern
                 yaw = 0;
                 PlaceCamera(1);
             }
+            if (arriveAtUpscaleHotel && upscaleBuilding != null)
+            {
+                arriveAtUpscaleHotel = false;
+                caretaker.Warp(UpscaleHotelLayout.Origin + UpscaleHotelLayout.Spawn);
+                caretaker.SetHeading(Quaternion.identity);
+                yaw = 0;
+                PlaceCamera(1);
+            }
             bool nearLodge = IsAtEvergreenSite;
             bool nearHotel = IsAtRiversideSite;
+            bool nearUpscale = IsAtUpscaleSite;
             var lastVisited = Campaign.LastVisitedProperty;
             if (nearLodge && lastVisited != PropertyId.BusinessHotel && Campaign.Owned(EvergreenSlot))
                 Campaign.Visit(EvergreenSlot);
             if (nearHotel && (!wasAtRegionalProperty || lastVisited != PropertyId.BudgetHotel) && Campaign.Owned(BudgetSlot))
                 Campaign.Visit(BudgetSlot);
+            if (nearUpscale && lastVisited != PropertyId.LuxuryHotel && Campaign.Owned(UpscaleSlot))
+                Campaign.Visit(UpscaleSlot);
             else if (lastVisited is PropertyId.BudgetHotel or PropertyId.BusinessHotel && Mathf.Abs(x) < 37 && Mathf.Abs(caretaker.Position.z) < 20)
                 Campaign.Visit(CountyPortfolio.MapSlot(PropertyId.RoadsideMotel));
             wasAtRegionalProperty = nearHotel;
@@ -64,7 +76,10 @@ namespace DesertLantern
             for (int index = 0; index < regionTiles.Length; index++)
             {
                 float start = ForestRegion.TileStart(index);
-                if (regionTiles[index] == null && x >= start - 180 && x <= start + ForestRegion.TileWidth + 180)
+                bool nearPlayer = x >= start - 180 && x <= start + ForestRegion.TileWidth + 180;
+                bool needsPoliceWorld = PoliceWorldAnchor(out float policeX) &&
+                    policeX >= start - 180 && policeX <= start + ForestRegion.TileWidth + 180;
+                if (regionTiles[index] == null && (nearPlayer || needsPoliceWorld))
                 {
                     loadingTile = index;
                     regionalLoad = SceneManager.LoadSceneAsync(ForestRegion.TileScene(index), LoadSceneMode.Additive);
@@ -74,11 +89,17 @@ namespace DesertLantern
             for (int index = 0; index < regionTiles.Length; index++)
             {
                 float start = ForestRegion.TileStart(index);
-                if (regionTiles[index] == null || x >= start - 240 && x <= start + ForestRegion.TileWidth + 240)
+                bool nearPlayer = x >= start - 240 && x <= start + ForestRegion.TileWidth + 240;
+                bool nearPolice = PoliceWorldAnchor(out float policeX) &&
+                    policeX >= start - 240 && policeX <= start + ForestRegion.TileWidth + 240;
+                if (regionTiles[index] == null || nearPlayer || nearPolice)
                     continue;
                 if (regionTiles[index] == regionalTerrain)
                     ReleaseRiversidePresentation();
                 if (regionTiles[index] == evergreenTerrain) ReleaseEvergreen();
+                if (regionTiles[index] == upscaleTerrain) ReleaseUpscale();
+                Transform tileRoot = regionTiles[index].transform.parent;
+                cityEntrances.RemoveAll(entrance => entrance == null || entrance.transform.IsChildOf(tileRoot));
                 world.ReleaseRegionalRoadNetwork(regionTiles[index]);
                 regionTiles[index] = null;
                 ConnectRegionalTiles();
@@ -101,6 +122,19 @@ namespace DesertLantern
                 throw new System.InvalidOperationException($"{region.name} needs a terrain tile.");
             ConnectRegionalTiles();
             world.BuildRegionalRoadNetwork(terrain);
+            world.BuildRegionalCity(terrain);
+            cityEntrances.AddRange(terrain.GetComponentsInChildren<CityBusinessEntrance>(true));
+            if (policeCruiser == null && CityBusinessLayout.TryGet("regional-police", out CityBusinessSite policeSite) &&
+                policeSite.Position.x >= terrain.transform.position.x &&
+                policeSite.Position.x < terrain.transform.position.x + terrain.terrainData.size.x)
+            {
+                Vector3 patrol = new(1512, terrain.SampleHeight(new Vector3(1512, 0, 95)) + terrain.transform.position.y, 95);
+                policeCruiser = world.CreateRegionalVehicle(patrol, Quaternion.Euler(0, 180, 0),
+                    "Evergreen County patrol cruiser", new Color32(34, 58, 78, 255));
+                AddFleetVehicle("county-patrol-cruiser", policeCruiser, PropertyId.None);
+                AddPoliceLightbar(policeCruiser);
+                policeCruiser.gameObject.SetActive(true);
+            }
             if (terrain == regionalTerrain)
             {
                 InitializeRiversideFleet();
@@ -112,6 +146,7 @@ namespace DesertLantern
                 UpdateHotelFacade();
             }
             if (terrain == evergreenTerrain) LoadEvergreen(terrain);
+            if (terrain == upscaleTerrain) LoadUpscale(terrain);
             BuildRegionalSigns(terrain);
             world.BuildRegionalRoadFurniture(terrain);
             Physics.SyncTransforms();
@@ -161,6 +196,12 @@ namespace DesertLantern
             Place("EVERGREEN LODGE", 869, 48, 5.6f, 0);
             Place("CEDAR OVERLOOK", 254, -117.5f, 4.7f, 0);
             Place("RIVERSIDE SCENIC ROUTE", 2057, -83, 6.3f, 83f);
+            Place("RURAL OUTSKIRTS", 287, -57, 7.8f, 90f);
+            Place("SUBURBAN DISTRICT", 620, -65, 8.4f, 90f);
+            Place("MAIN STREET", 1018, -23, 7.3f, 90f);
+            Place("CITY CENTER", 1402, -34, 7.0f, 90f);
+            Place("COMMERCIAL PARK", 1760, -39, 8.1f, 90f);
+            Place("LAKESIDE DISTRICT", 1970, -35, 8.0f, 90f);
 
             void Place(string caption, float x, float z, float width, float yaw)
             {
