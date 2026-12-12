@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace DesertLantern
@@ -5,8 +6,13 @@ namespace DesertLantern
     internal static class PropertyTravelManager
     {
         private static PropertyId pendingProperty;
+        private static Vector3? pendingOpenWorldPosition;
 
-        public static void Reset() => pendingProperty = PropertyId.None;
+        public static void Reset()
+        {
+            pendingProperty = PropertyId.None;
+            pendingOpenWorldPosition = null;
+        }
 
         public static bool Visit(PropertyId property)
         {
@@ -14,14 +20,29 @@ namespace DesertLantern
             if (slot < 0 || CountyPortfolio.Offers[slot].Layout == PropertyLayout.Dashboard)
                 return false;
             pendingProperty = property;
+            pendingOpenWorldPosition = null;
             SceneManager.LoadScene("ForestMotel");
             return true;
+        }
+
+        public static void ResumeOpenWorld(Vector3 position)
+        {
+            pendingProperty = PropertyId.RoadsideMotel;
+            pendingOpenWorldPosition = position;
+            SceneManager.LoadScene("ForestMotel");
+        }
+
+        public static Vector3? TakeOpenWorldPosition()
+        {
+            Vector3? position = pendingOpenWorldPosition;
+            pendingOpenWorldPosition = null;
+            return position;
         }
 
         public static PropertyId Arrive()
         {
             PropertyId property = pendingProperty == PropertyId.None ? PropertyId.RoadsideMotel : pendingProperty;
-            Reset();
+            pendingProperty = PropertyId.None;
             return property;
         }
 

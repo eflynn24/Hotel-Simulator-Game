@@ -26,7 +26,7 @@ namespace DesertLantern
         private int settingsTab, rebindControl = -1;
         private Vector2 settingsScroll;
         private string settingsDropdown;
-        private float cameraSensitivity, cameraFieldOfView, hudScale, masterVolume, ambienceVolume, effectsVolume;
+        private float cameraSensitivity, cameraFieldOfView, hudScale, minimapSize, masterVolume, ambienceVolume, effectsVolume;
         private bool muteAudio, interactionHints, shadows, antiAliasing, ambientOcclusion, highContrast;
         private bool showPause, confirmExit;
         private string pauseStatus;
@@ -55,8 +55,10 @@ namespace DesertLantern
             cameraSensitivity = Number("camera.sensitivity", 1, .25f, 2.5f);
             cameraFieldOfView = Number("camera.fov", 62, 45, 90);
             orbitDistance = Number("camera.distance", 4.8f, 1.65f, 10);
+            minimapZoom = Number("display.minimapZoom", 1f, .7f, 1.6f);
             brightness = Number(BrightnessKey, 1, .6f, 1f);
             hudScale = Number("display.hudScale", 1, .8f, 1.25f);
+            minimapSize = Number("display.minimapSize", 1, .8f, 1.35f);
             masterVolume = Number("audio.master", 1, 0, 1);
             ambienceVolume = Number("audio.ambience", 1, 0, 1);
             effectsVolume = Number("audio.effects", 1, 0, 1);
@@ -227,6 +229,8 @@ namespace DesertLantern
                     EditToggle(ref row, "Large text", LargeTextKey, ref largeText, scale);
                     EditToggle(ref row, "High contrast HUD", "display.contrast", ref highContrast, scale);
                     SettingSlider(ref row, "HUD scale", "display.hudScale", ref hudScale, .8f, 1.25f, scale);
+                    SettingSlider(ref row, "Mini-map size", "display.minimapSize", ref minimapSize, .8f, 1.35f, scale, "×");
+                    SettingSlider(ref row, "Mini-map zoom", "display.minimapZoom", ref minimapZoom, .7f, 1.6f, scale, "×");
                     break;
             }
             if (dropdown.width > 0)

@@ -10,8 +10,10 @@ namespace DesertLantern
     {
         public const float WalkSpeed = 1.5f;
         public const float RunSpeed = 3.5f;
-        private const float Acceleration = 9f;
-        private const float TurnSpeed = 435f;
+        private const float Acceleration = 7f;
+        private const float Braking = 10f;
+        private const float TurnSpeed = 360f;
+        private static int nextAgentIdentity;
         private static readonly int SpeedParameter = Animator.StringToHash("Speed");
         private static readonly int SeatParameter = Animator.StringToHash("Seated");
         private static readonly int DriverParameter = Animator.StringToHash("Driving");
@@ -28,6 +30,7 @@ namespace DesertLantern
         private Vector3 velocity;
         private float fallSpeed;
         private readonly Renderer[] characterRenderers;
+        private readonly float locomotionVariation;
         private Material housekeeperUniform;
         private bool hiddenForCamera;
         private bool presentationPaused;
@@ -85,7 +88,10 @@ namespace DesertLantern
             bodyModel = model.transform;
             characterRenderers = model.GetComponentsInChildren<Renderer>(true);
             model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            float phase = (StableHash(asset) % 1000) * .001f;
+            int identity = ++nextAgentIdentity;
+            uint seed = StableHash(asset + ":" + identity);
+            float phase = (seed % 10000) * .0001f;
+            locomotionVariation = asset == "Caretaker" ? 1f : .96f + ((seed >> 12) % 801) * .0001f;
             if (asset == "Housekeeper")
                 TintHousekeepingUniform();
             Animator animator = model.GetComponent<Animator>();
@@ -162,7 +168,10 @@ namespace DesertLantern
                 desiredVelocity = Vector3.ClampMagnitude(desiredVelocity, WalkSpeed);
             if (desiredVelocity.sqrMagnitude > .01f)
                 Sitting = false;
-            velocity = Vector3.MoveTowards(velocity, desiredVelocity, Acceleration * delta);
+            if (locomotionVariation != 1f)
+                desiredVelocity *= locomotionVariation;
+            float response = desiredVelocity.sqrMagnitude < velocity.sqrMagnitude ? Braking : Acceleration;
+            velocity = Vector3.MoveTowards(velocity, desiredVelocity, response * delta);
             Vector3 start = root.position;
             fallSpeed = Capsule.isGrounded ? -2f : Mathf.Max(-15f, fallSpeed - 24f * delta);
 

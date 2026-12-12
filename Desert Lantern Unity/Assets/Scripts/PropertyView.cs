@@ -52,6 +52,7 @@ namespace DesertLantern
             sessionEnded = false;
             PropertyTravelManager.Reset();
             regionalMapPosition = null;
+            regionalMapHeading = Quaternion.identity;
         }
 
         private void Awake()
@@ -67,7 +68,8 @@ namespace DesertLantern
             {
                 InitializeLan();
                 var destination = PropertyTravelManager.Arrive();
-                arriveAtBudgetHotel = lan == null && destination == PropertyId.BudgetHotel;
+                arriveAtOpenWorldPosition = PropertyTravelManager.TakeOpenWorldPosition();
+                arriveAtBudgetHotel = arriveAtOpenWorldPosition == null && lan == null && destination == PropertyId.BudgetHotel;
                 arriveAtEvergreen = lan == null && destination == PropertyId.BusinessHotel;
                 arriveAtUpscaleHotel = lan == null && destination == PropertyId.LuxuryHotel;
                 if (lan == null && !Campaign.Started)
@@ -104,6 +106,8 @@ namespace DesertLantern
                     yaw = 180;
                     PlaceCamera(1);
                     InitializeForestTravel();
+                    if (arriveAtOpenWorldPosition == null)
+                        StartWaypointRoute();
                 }
                 SpawnGuest();
             }
@@ -194,6 +198,8 @@ namespace DesertLantern
                 UpdateLan(delta);
             else if (!showPause && !AtBudgetHotel && !AtEvergreen && !AtUpscaleHotel)
                 UpdateServiceActors(delta);
+            if (lan == null && caretaker != null && !Modal)
+                TickWaypointNavigation(delta);
         }
 
         private void LateUpdate()
@@ -1109,6 +1115,7 @@ namespace DesertLantern
             CheckpointFleet();
             Campaign.Save();
             regionalMapPosition = caretaker?.Position;
+            regionalMapHeading = caretaker?.Orientation ?? Quaternion.identity;
             sessionEnded = true;
             PropertyTravelManager.ReturnToCounty();
         }

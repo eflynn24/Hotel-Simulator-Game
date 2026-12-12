@@ -9,6 +9,7 @@ namespace DesertLantern
         private AsyncOperation regionalLoad;
         private int loadingTile = -1;
         private bool arriveAtBudgetHotel;
+        private Vector3? arriveAtOpenWorldPosition;
         private bool wasAtRegionalProperty;
         private Renderer hotelFacade;
         private int shownRenovation = -1;
@@ -20,8 +21,8 @@ namespace DesertLantern
             if (lan != null || playerCar == null || caretaker == null)
                 return;
 
-            float x = arriveAtUpscaleHotel ? UpscaleHotelLayout.Origin.x : arriveAtEvergreen ? EvergreenLayout.Origin.x :
-                arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x;
+            float x = arriveAtOpenWorldPosition?.x ?? (arriveAtUpscaleHotel ? UpscaleHotelLayout.Origin.x : arriveAtEvergreen ? EvergreenLayout.Origin.x :
+                arriveAtBudgetHotel ? ForestRegion.Hotel.x : caretaker.Position.x);
             if (regionalLoad != null)
             {
                 if (!regionalLoad.isDone)
@@ -40,6 +41,7 @@ namespace DesertLantern
                 yaw = 0;
 
                 PlaceCamera(1);
+                StartWaypointRoute();
             }
 
             if (arriveAtEvergreen && evergreenBuilding != null)
@@ -49,6 +51,7 @@ namespace DesertLantern
                 caretaker.SetHeading(Quaternion.identity);
                 yaw = 0;
                 PlaceCamera(1);
+                StartWaypointRoute();
             }
             if (arriveAtUpscaleHotel && upscaleBuilding != null)
             {
@@ -57,6 +60,20 @@ namespace DesertLantern
                 caretaker.SetHeading(Quaternion.identity);
                 yaw = 0;
                 PlaceCamera(1);
+                StartWaypointRoute();
+            }
+            if (arriveAtOpenWorldPosition is Vector3 openWorldPosition)
+            {
+                int tile = ForestRegion.TileAt(openWorldPosition.x);
+                if (openWorldPosition.x <= ForestRegion.Seam || regionTiles[tile] != null)
+                {
+                    arriveAtOpenWorldPosition = null;
+                    caretaker.Warp(openWorldPosition);
+                    caretaker.SetHeading(regionalMapHeading);
+                    yaw = regionalMapHeading.eulerAngles.y;
+                    PlaceCamera(1);
+                    StartWaypointRoute();
+                }
             }
             bool nearLodge = IsAtEvergreenSite;
             bool nearHotel = IsAtRiversideSite;

@@ -116,6 +116,7 @@ namespace DesertLantern
             public List<RegionalCrimeCase> crimeCases = new();
             public int nextCrimeMinute, nextCrimeId = 1;
             public int communityReputation = 50, lawEnforcementTrust = 50, criminalRecord, arrests;
+            public string waypointId;
         }
 
         [Serializable]
@@ -150,9 +151,27 @@ namespace DesertLantern
         public PropertyId LastVisitedProperty => save.lastVisitedProperty;
         public bool Started => save.started;
         public IReadOnlyList<UpdateNote> Inbox => save.inbox;
+        public string WaypointId => save.waypointId;
         public int UnreadUpdates => Math.Min(save.inbox.Count, save.nextNote - save.readThrough);
 
         public void ReadUpdates() => save.readThrough = save.nextNote;
+
+        public bool SetWaypoint(string id)
+        {
+            if (!RegionalWorldLocations.TryGet(id, out _))
+                return false;
+            save.waypointId = id;
+            Save();
+            return true;
+        }
+
+        public void ClearWaypoint()
+        {
+            if (string.IsNullOrEmpty(save.waypointId))
+                return;
+            save.waypointId = null;
+            Save();
+        }
         public Hotel Business(int property) => Business(Offers[property].Id);
         public Hotel Business(PropertyId property) => registry[property];
         private static int MotelSlot => MapSlot(PropertyId.RoadsideMotel);

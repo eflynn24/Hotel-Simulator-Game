@@ -32,6 +32,7 @@ namespace DesertLantern
             public bool Planted;
             public Vector3 Anchor;
             public Vector3 PreviousLocalPosition;
+            public Vector3 PreviousWorldPosition;
             public Vector3 PreviousDirection;
             public bool Sampled;
             public float Weight;
@@ -323,8 +324,10 @@ namespace DesertLantern
             Vector3 local = transform.InverseTransformPoint(foot);
             float delta = Mathf.Max(Time.deltaTime, .001f);
             Vector3 localVelocity = state.Sampled ? (local - state.PreviousLocalPosition) / delta : Vector3.zero;
+            Vector3 worldFootVelocity = state.Sampled ? (foot - state.PreviousWorldPosition) / delta : Vector3.zero;
             bool headingChanged = state.Sampled && Vector3.Dot(transform.forward, state.PreviousDirection) < .997f;
             state.PreviousLocalPosition = local;
+            state.PreviousWorldPosition = foot;
             state.PreviousDirection = transform.forward;
             state.Sampled = true;
             if (!Physics.Raycast(foot + Vector3.up * .22f, Vector3.down, out RaycastHit contact,
@@ -354,21 +357,25 @@ namespace DesertLantern
             float clearance = foot.y - ankle;
             Vector3 target = new Vector3(foot.x, ankle, foot.z);
             bool moving = Speed > .25f;
-            bool stance = localVelocity.z < .15f && localVelocity.y < .30f;
+            // A planted foot moves backward relative to the animated pelvis at
+            // the same rate the capsule advances. Test the compensated velocity
+            // so the swing phase cannot be mistaken for ground contact.
+            bool stance = worldFootVelocity.sqrMagnitude < .42f * .42f && Mathf.Abs(localVelocity.y) < .32f;
             bool support = !moving || stance || clearance < 0;
             float contactRange = stairs ? .17f : .095f;
             float weight = support ? standing * Mathf.InverseLerp(contactRange, .025f, clearance) : 0;
 
             // Use the recorded swing and toe-off to release an anchor before
             // the character reaches extension. Recast on turns or stairs.
-            bool canAnchor = moving && !headingChanged && stance && clearance < .045f;
-            if (canAnchor)
+            bool canAnchor = moving && !headingChanged && stance && clearance < .065f;
+            if (state.Planted && (!moving || headingChanged || !stance || clearance > .12f))
+                state.Planted = false;
+            if (!state.Planted && canAnchor)
             {
-                if (!state.Planted)
-                    state.Anchor = target;
-                state.Planted = (state.Anchor - target).sqrMagnitude < .11f * .11f;
+                state.Anchor = target;
+                state.Planted = true;
             }
-            else
+            else if (!state.Planted)
                 state.Planted = false;
 
             state.Weight = Mathf.MoveTowards(state.Weight, weight, delta * (weight > state.Weight ? 18f : 24f));
